@@ -1,0 +1,2165 @@
+<!-- SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>, PwshLab, tareqdayya -->
+<!-- -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!--
+Kanri is an offline Kanban board app made using Tauri and Nuxt.
+Copyright (C) 2022-2025 trobonox <hello@trobo.dev>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
+
+<template>
+  <div>
+    <ModalCustomBackground
+      v-if="bgImageLoaded"
+      v-show="showCustomBgModal"
+      :background="bgCustom"
+      :bg-blur-prop="bgBlur"
+      :bg-brightness-prop="bgBrightness"
+      @closeModal="showCustomBgModal = false"
+      @resetBackground="resetBackground"
+      @setBackground="setBackgroundImage"
+      @setBlur="setBlur"
+      @setBrightness="setBrightness"
+    />
+    <ModalCardTags
+      v-show="editTagModalVisible"
+      :tags="board.globalTags || []"
+      @closeModal="editTagModalVisible = false"
+      @setTagColor="setTagColor"
+      @removeTag="removeTag"
+      @updateTagName="updateTagName"
+    />
+    <ModalEditCard
+      v-show="editCardModalVisible"
+      :card="currentlyActiveCardInfo.card"
+      :active="editCardModalVisible"
+      :column-id="currentlyActiveCardInfo.columnId"
+      :global-tags="board.globalTags || []"
+      :boards="boards"
+      :agent-name="board.agentName || 'ChatGPT'"
+      :board-id="board.id"
+      :fields="(board.customFields || []).filter((field) => !field.hidden)"
+      @archiveCard="archiveCard"
+      @saveTemplate="saveTemplate"
+      @setCardDetails="setCardDetails"
+      @closeModal="closeEditCardModal"
+      @setCardColor="setCardColor"
+      @setCardDescription="setCardDescription"
+      @setCardTasks="setCardTasks"
+      @setChecklists="setChecklists"
+      @convertTask="convertTaskToCard"
+      @moveCard="moveOpenCard"
+      @assignCard="assignCard"
+      @commentCard="commentCard"
+      @setCardTitle="setCardTitle"
+      @setCardPlanning="setCardPlanning"
+      @setCardDueDate="setCardDueDate"
+      @setCardTags="setCardTags"
+      @addGlobalTag="addGlobalTag"
+      @openTagEdit="editTagModalVisible = true"
+    />
+    <ModalRenameBoard
+      v-show="renameBoardModalVisible"
+      @closeModal="renameBoardModalVisible = false"
+      @renameBoard="renameBoard"
+    />
+    <ModalConfirmation
+      v-show="deleteBoardModalVisible"
+      close-button-text="Cancel"
+      confirm-button-text="Delete"
+      description="Are you sure you want to delete the board? This action is irreverisble."
+      :title="$t('pages.kanban.deleteBoardAction') + '?'"
+      @closeModal="deleteBoardModalVisible = false"
+      @confirmAction="deleteBoard"
+    />
+    <ModalConfirmation
+      v-show="removeColumnModalVisible"
+      close-button-text="Cancel"
+      confirm-button-text="Delete"
+      description="Are you sure you want to delete this column? This action is irreverisble."
+      :title="$t('components.kanban.column.deleteColumnAction') + '?'"
+      @closeModal="columnRemoveDialog.cancel()"
+      @confirmAction="columnRemoveDialog.confirm(true)"
+    />
+    <ModalConfirmation
+      v-show="removeCardModalVisible"
+      close-button-text="Cancel"
+      confirm-button-text="Delete"
+      description="Are you sure you want to delete this card? This action is irreverisble."
+      :title="$t('components.kanban.card.deleteCardAction') + '?'"
+      @closeModal="cardRemoveDialog.cancel()"
+      @confirmAction="cardRemoveDialog.confirm(true)"
+    />
+
+    <div :inert="editCardModalVisible">
+      <div class="kanri-board-toolbar absolute left-20 right-4 top-3 z-50 rounded-xl p-2.5">
+        <h1
+          v-if="!boardTitleEditing"
+          class="mb-1 w-full truncate rounded-md bg-transparent px-1 text-xl font-semibold tracking-tight"
+          data-board-focus-return
+          tabindex="-1"
+          @click="enableBoardTitleEditing()"
+        >
+          {{ board.title }}
+        </h1>
+        <input
+          v-if="boardTitleEditing"
+          ref="boardTitleInput"
+          v-model="board.title"
+          v-focus
+          class="bg-elevation-2 border-accent text-no-overflow mb-1 h-7 w-full rounded-md border px-1 text-xl outline-none"
+          maxlength="500"
+          type="text"
+          @blur="
+            boardTitleEditing = false;
+            emitter.emit('updateBoardPin', board);
+            updateStorage();
+          "
+          @keypress.enter="
+            boardTitleEditing = false;
+            emitter.emit('updateBoardPin', board);
+            updateStorage();
+          "
+        />
+
+        <div class="kanri-board-tools flex w-full flex-wrap items-center justify-between gap-2">
+          <div class="kanri-board-tools-main flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <KanbanSearchBar v-if="boardView !== 'git'" v-model="searchQuery" />
+            <Dropdown v-if="boardView !== 'git'" align="start">
+              <template #trigger>
+                <span
+                  class="bg-elevation-1 bg-elevation-2-hover text-normal inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm"
+                >
+                  <PhFunnelSimple class="size-4" />
+                  {{ $t(`pages.kanban.boardTools.filters.${boardFilter}`) }}
+                  <span
+                    v-if="boardFilter !== 'all' || searchQuery.trim()"
+                    class="text-dim-1"
+                  >
+                    {{ matchingCardCount }}
+                  </span>
+                </span>
+              </template>
+              <template #content>
+                <DropdownMenuRadioGroup v-model="boardFilter">
+                  <DropdownMenuRadioItem
+                    v-for="filter in boardFilters"
+                    :key="filter"
+                    :value="filter"
+                    class="bg-elevation-2-hover text-normal flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-elevation-3"
+                  >
+                    <span class="w-4 text-center" aria-hidden="true">{{
+                      boardFilter === filter ? "✓" : ""
+                    }}</span>
+                    {{ $t(`pages.kanban.boardTools.filters.${filter}`) }}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </template>
+            </Dropdown>
+            <div
+              class="kanri-view-switch text-normal flex max-w-full flex-wrap items-center rounded-lg p-0.5" role="group" :aria-label="$t('pages.kanban.boardTools.board')"
+            >
+              <button
+                type="button"
+                class="rounded px-2 py-1 text-sm"
+                :class="{
+                  'bg-elevation-3 font-semibold': boardView === 'board',
+                }"
+                :aria-pressed="boardView === 'board'"
+                @click="boardView = 'board'"
+              >
+                {{ $t("pages.kanban.boardTools.board") }}
+              </button>
+              <button
+                type="button"
+                class="rounded px-2 py-1 text-sm"
+                :class="{
+                  'bg-elevation-3 font-semibold': boardView === 'table',
+                }"
+                :aria-pressed="boardView === 'table'"
+                @click="boardView = 'table'"
+              >
+                {{ $t("pages.kanban.boardTools.table") }}
+              </button>
+              <button
+                type="button"
+                class="rounded px-2 py-1 text-sm"
+                :class="{
+                  'bg-elevation-3 font-semibold': boardView === 'calendar',
+                }"
+                :aria-pressed="boardView === 'calendar'"
+                @click="boardView = 'calendar'"
+              >
+                Calendar
+              </button>
+              <button
+                v-if="board.gitHistory"
+                type="button"
+                class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                :class="{ 'bg-elevation-3 font-semibold': boardView === 'git' }"
+                :aria-pressed="boardView === 'git'"
+                @click="boardView = 'git'"
+              >
+                <PhGitBranch class="size-4" aria-hidden="true" />
+                Git history
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-row items-center gap-2">
+            <KanbanNotificationBell
+              :state="notificationState"
+              @default-reminder="setDefaultReminder"
+              @desktop="setDesktopAlerts"
+              @read-all="markNotificationsRead"
+              @open-entry="openNotification"
+            />
+            <KanbanZoomAdjustment
+              v-if="boardView === 'board'"
+              v-model="columnZoomLevel"
+            />
+
+            <Dropdown align="end">
+              <template #trigger>
+                <button
+                  class="bg-elevation-1 bg-elevation-2-hover transition-button h-full rounded-md p-2"
+                  @click.prevent
+                >
+                  <EllipsisHorizontalIcon class="size-6" />
+                  <span class="sr-only">Board menu</span>
+                </button>
+              </template>
+
+              <template #content>
+                <div class="flex flex-col">
+                  <DropdownMenuItem
+                    v-for="item in managementViews"
+                    :key="item.view"
+                    class="text-normal block cursor-pointer rounded px-4 py-1.5 outline-none data-[highlighted]:bg-elevation-3"
+                    @select="boardView = item.view"
+                  >
+                    {{ item.label }}
+                  </DropdownMenuItem>
+                  <div class="my-1 border-t border-elevation-3"></div>
+                  <DropdownMenuItem
+                    class="kanri-menu-item"
+                    @select="showCustomBgModal = true"
+                  >
+                    <PhotoIcon class="size-5" />
+                    {{ $t("pages.kanban.changeBackground") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    class="kanri-menu-item"
+                    @select="editTagModalVisible = true"
+                  >
+                    <PhTag class="size-5" aria-hidden="true" />
+                    {{ $t("pages.kanban.editTags") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'celebrations'">
+                    <PhSparkle class="size-5" aria-hidden="true" />
+                    List celebrations
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'workflow'"><PhFlowArrow class="size-5" aria-hidden="true" /> Workflow rules</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="router.push('/workspace')"><PhCalendarCheck class="size-5" aria-hidden="true" /> Today &amp; search</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'bulk'"><PhArrowsLeftRight class="size-5" aria-hidden="true" /> Bulk move</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'timeline'"><PhChartBarHorizontal class="size-5" aria-hidden="true" /> Timeline</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'activity'"><PhClockCounterClockwise class="size-5" aria-hidden="true" /> Activity log</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'git'">
+                    <PhGitBranch class="size-5" aria-hidden="true" /> Git history
+                  </DropdownMenuItem>
+                  <DropdownMenuItem v-if="board.background?.photoCredit" class="kanri-menu-item" @select="openBackgroundCredit">
+                    <PhotoIcon class="size-5" aria-hidden="true" /> Photo credit{{ board.background.photoCredit.photographer ? ` · ${board.background.photoCredit.photographer}` : "" }}
+                  </DropdownMenuItem>
+                  <!-- Group 1: Board actions -->
+                  <DropdownMenuItem
+                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
+                    @click="renameBoardModal(getBoardIndex())"
+                  >
+                    <span class="text-dim-2"><PhPencil class="size-5" /></span>
+                    <span>{{ $t("pages.kanban.renameBoardAction") }}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
+                    @click="duplicateBoard"
+                  >
+                    <span class="text-dim-2"><PhCopy class="size-5" /></span>
+                    <span>{{ $t("pages.kanban.duplicateBoardAction") }}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
+                    @click="exportBoardToJson"
+                  >
+                    <span class="text-dim-2"><PhExport class="size-5" /></span>
+                    <span>{{ $t("pages.kanban.exportBoardAction") }}</span>
+                  </DropdownMenuItem>
+                  <div class="my-1 border-t border-elevation-3"></div>
+                  <!-- Group 2: Pin/unpin -->
+                  <DropdownMenuItem
+                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
+                    @click="toggleBoardPin"
+                  >
+                    <span class="text-dim-2">
+                      <PhPushPin class="size-5" />
+                    </span>
+                    <span v-if="!isPinned">{{
+                      $t("pages.kanban.pinBoardAction")
+                    }}</span>
+                    <span v-else>{{
+                      $t("pages.kanban.unpinBoardAction")
+                    }}</span>
+                  </DropdownMenuItem>
+                  <div class="my-1 border-t border-elevation-3"></div>
+                  <!-- Group 3: Danger zone -->
+                  <DropdownMenuItem
+                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2 text-red-500"
+                    @click="deleteBoardModal(getBoardIndex())"
+                  >
+                    <span>
+                      <PhTrash class="size-5" />
+                    </span>
+                    <span>{{ $t("pages.kanban.deleteBoardAction") }}</span>
+                  </DropdownMenuItem>
+                </div>
+              </template>
+            </Dropdown>
+          </div>
+        </div>
+      </div>
+
+      <KanbanListCelebration ref="listCelebration" />
+      <div v-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanGitHistory :settings="board.gitHistory" @update:settings="setGitHistory" />
+      </div>
+      <div v-else-if="boardView === 'celebrations'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanCelebrationSettings
+          :columns="activeColumns"
+          @change="setListCelebration"
+          @preview="listCelebration?.play($event)"
+        />
+      </div>
+      <div v-else-if="boardView === 'workflow'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" />
+      </div>
+      <div v-else-if="boardView === 'bulk'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
+      </div>
+      <div v-else-if="boardView === 'timeline'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanBoardTimeline :rows="matchingRows" @open-card="openEditCardModal" />
+      </div>
+      <div v-else-if="boardView === 'activity'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanBoardActivity :columns="board.columns" @open-card="openEditCardModal" />
+      </div>
+      <div v-else-if="managementMode" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanBoardManage
+          :board="board"
+          :mode="managementMode"
+          @restoreList="restoreList"
+          @restoreCard="restoreCard"
+          @useTemplate="useTemplate"
+          @removeTemplate="removeTemplate"
+          @addField="addField"
+          @renameField="renameField"
+          @removeField="toggleField"
+        />
+      </div>
+      <div
+        v-else-if="boardView === 'calendar'"
+        class="kanri-board-content h-screen overflow-auto px-4 pb-8"
+      >
+        <KanbanBoardCalendar
+          :rows="matchingRows"
+          :today="localDateKey(boardTime)"
+          @openCard="openEditCardModal"
+        />
+      </div>
+      <div
+        v-else-if="boardView === 'table'"
+        class="kanri-board-content h-screen overflow-auto px-4 pb-8"
+      >
+        <div
+          class="kanri-view-enter kanri-desktop-panel kanri-desktop-table bg-elevation-1 text-normal overflow-x-auto rounded-lg border border-elevation-3"
+        >
+          <table class="w-full min-w-[560px] text-left text-sm">
+            <thead class="bg-elevation-2">
+              <tr>
+                <th class="px-3 py-2" scope="col">
+                  {{ $t("pages.kanban.boardTools.card") }}
+                </th>
+                <th class="px-3 py-2" scope="col">
+                  {{ $t("pages.kanban.boardTools.column") }}
+                </th>
+                <th
+                  class="px-3 py-2"
+                  scope="col"
+                  :aria-sort="tableSort === 'due' ? 'ascending' : 'none'"
+                >
+                  <button
+                    type="button"
+                    class="underline-offset-2 hover:underline"
+                    @click="toggleTableSort('due')"
+                  >
+                    {{ $t("pages.kanban.boardTools.deadline")
+                    }}{{ tableSort === "due" ? " ↑" : "" }}
+                  </button>
+                </th>
+                <th
+                  class="px-3 py-2"
+                  scope="col"
+                  :aria-sort="tableSort === 'priority' ? 'descending' : 'none'"
+                >
+                  <button
+                    type="button"
+                    class="underline-offset-2 hover:underline"
+                    @click="toggleTableSort('priority')"
+                  >
+                    {{ $t("modals.editCard.priority")
+                    }}{{ tableSort === "priority" ? " ↓" : "" }}
+                  </button>
+                </th>
+                <th class="px-3 py-2" scope="col">
+                  {{ $t("modals.editCard.taskTitle") }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="{ card, column } in tableRows"
+                :key="`${column.id}:${card.id}`"
+                class="bg-elevation-2-hover border-t border-elevation-3"
+              >
+                <td class="px-3 py-2">
+                  <button
+                    type="button"
+                    class="text-left font-medium hover:underline"
+                    @click="openEditCardModal(column.id, card)"
+                  >
+                    <span
+                      v-if="card.isDueDateCompleted"
+                      class="mr-1 text-green-500"
+                      :aria-label="$t('modals.editCard.completed')"
+                      >✓</span
+                    >
+                    {{ card.name }}
+                  </button>
+                </td>
+                <td class="px-3 py-2">{{ column.title }}</td>
+                <td class="whitespace-nowrap px-3 py-2">
+                  {{ formatTableDate(card) }}
+                </td>
+                <td class="px-3 py-2">
+                  {{
+                    card.priority
+                      ? $t(`modals.editCard.priorityLevels.${card.priority}`)
+                      : "—"
+                  }}
+                </td>
+                <td class="px-3 py-2">
+                  {{
+                    card.tasks?.length
+                      ? `${card.tasks.filter((task) => task.finished).length}/${card.tasks.length}`
+                      : "—"
+                  }}
+                </td>
+              </tr>
+              <tr v-if="!tableRows.length">
+                <td colspan="5" class="px-3 py-6 text-center text-dim-1">
+                  {{ $t("pages.kanban.boardTools.empty") }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div v-else class="kanri-board-viewport relative isolate" :style="cssVars">
+        <div v-if="bgCustom" class="kanri-board-wallpaper" aria-hidden="true" />
+        <div
+          id="kanban-cols-container"
+          v-dragscroll:nochilddrag
+          class="custom-scrollbar-horizontal relative flex max-h-screen flex-col overflow-y-hidden"
+        >
+        <div class="kanri-board-content pointer-events-none h-full w-max min-w-full">
+          <div class="pointer-events-auto pl-8">
+            <div class="pt-4">
+              <Container
+                non-drag-area-selector="nodrag"
+                orientation="horizontal"
+                class="flex-row gap-2"
+                drag-handle-selector=".dragging-handle"
+                group-name="columns"
+                :get-ghost-parent="getGhostParent"
+                :get-child-payload="(index: number) => activeColumns[index]"
+                @drop="onDrop"
+              >
+                <Draggable
+                  v-for="(column, index) in activeColumns"
+                  :key="column.id"
+                >
+                  <KanbanColumn
+                    :id="column.id"
+                    :cards-list="column.cards"
+                    :agent-name="board.agentName || 'ChatGPT'"
+                    :class="
+                      draggingEnabled ? 'dragging-handle' : 'nomoredragging'
+                    "
+                    :col-index="index"
+                    :title="column.title"
+                    :zoom-level="columnZoomLevel"
+                    :add-to-top-button-shown="columnAddToTopButtonEnabled"
+                    :card-count-display-enabled="columnCardCountEnabled"
+                    :card-search-query="searchQuery"
+                    :board-filter="boardFilter"
+                    :board-time="boardTime.getTime()"
+                    @disableDragging="draggingEnabled = false"
+                    @enableDragging="draggingEnabled = true"
+                    @openEditCardModal="openEditCardModal"
+                    @removeCardWithConfirmation="removeCardWithConfirmation"
+                    @removeColumn="openColumnRemoveDialog(column.id)"
+                    @archiveColumn="archiveList"
+                    @removeColumnNoConfirmation="removeColumn"
+                    @setColumnEditIndex="setColumnEditIndex"
+                    @updateStorage="updateColumnProperties"
+                    @cardArrived="onDraggedCardArrival"
+                  />
+                </Draggable>
+                <div class="pr-8">
+                  <div
+                    class="nodrag bg-elevation-1 bg-elevation-2-hover mr-8 flex h-min cursor-pointer flex-row items-center gap-2 rounded-md p-2"
+                    @click="addColumn()"
+                  >
+                    <PlusIcon class="text-accent size-6" />
+                    <span :class="activeColumns.length === 0 ? '' : 'hidden'"
+                      >Add Column</span
+                    >
+                  </div>
+                </div>
+              </Container>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type {
+  Board,
+  Card,
+  Column,
+  CustomField,
+  Tag,
+} from "@/types/kanban-types";
+import type { Ref } from "vue";
+import { savedAgentProvider } from "@/utils/agentProvider";
+import { cardAssignees } from "@/utils/cardAssignees";
+import type { AgentJobResult, CardAssignee, CardComment, ListCelebration } from "@/types/kanban-types";
+
+import { useTauriStore } from "@/stores/tauriStore";
+
+import { applyDrag } from "@/utils/drag-n-drop";
+import emitter from "@/utils/emitter";
+import { generateUniqueID } from "@/utils/idGenerator";
+import { getAverageColor } from "~/utils/colorUtils";
+import { tagColor, tagStyle } from "@/utils/tagColors";
+import {
+  cardDueAt,
+  filterBoardCards,
+  type BoardFilter,
+} from "@/utils/boardCards";
+
+import { PhotoIcon } from "@heroicons/vue/24/outline";
+import { EllipsisHorizontalIcon, PlusIcon } from "@heroicons/vue/24/solid";
+import {
+  PhFunnelSimple,
+  PhTrash,
+  PhCopy,
+  PhPencil,
+  PhExport,
+  PhPushPin,
+  PhSparkle,
+  PhFlowArrow,
+  PhGitBranch,
+  PhArrowsLeftRight,
+  PhChartBarHorizontal,
+  PhClockCounterClockwise,
+  PhCalendarCheck,
+  PhTag,
+} from "@phosphor-icons/vue";
+
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import {
+  instantiateCard,
+  localDateKey,
+  recordCardActivity,
+  runScheduledCards,
+} from "@/utils/cardFeatures";
+import {
+  deadlineReminderOptions,
+  notificationStorageKey,
+  type BoardNotifications,
+  type DeadlineNotification,
+} from "@/utils/boardNotifications";
+import { normalize } from "@tauri-apps/api/path";
+import { useConfirmDialog, useNow } from "@vueuse/core";
+//@ts-expect-error this library doesn't have types
+import { Container, Draggable } from "vue3-smooth-dnd";
+import { useI18n } from "vue-i18n";
+
+const store = useTauriStore().store;
+const route = useRoute();
+const router = useRouter();
+
+const { t } = useI18n();
+
+const boards: Ref<Array<Board>> = ref([]);
+const board: Ref<Board> = ref({ columns: [], id: "123", title: "" });
+const notificationState = ref<BoardNotifications>({
+  defaultReminder: "off",
+  desktop: true,
+  inbox: [],
+});
+let notificationsLoaded = false;
+let readingReplies = false;
+let replyTimer: ReturnType<typeof setInterval> | undefined;
+const draggingEnabled = ref(true);
+const isPinned = ref(false);
+
+const searchQuery = ref("");
+const boardFilter = ref<BoardFilter>("all");
+const boardFilters: BoardFilter[] = [
+  "all",
+  "open",
+  "complete",
+  "overdue",
+  "week",
+];
+const boardTime = useNow({ interval: 60_000 });
+type ManagementView = "archive" | "templates" | "fields";
+const managementViews: Array<{ view: ManagementView; label: string }> = [
+  { view: "archive", label: "Archive" },
+  { view: "templates", label: "Card templates" },
+  { view: "fields", label: "Custom fields" },
+];
+const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | ManagementView>("board");
+const managementMode = computed(
+  () => managementViews.find((item) => item.view === boardView.value)?.view
+);
+const activeColumns = computed(() =>
+  board.value.columns.filter((column) => !column.archivedAt)
+);
+const listCelebration = ref<{
+  play: (effect: ListCelebration, point?: { x: number; y: number }) => void;
+} | null>(null);
+
+function setListCelebration(columnId: string, value: string) {
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  if (!column) return;
+  if (value === "off") delete column.celebration;
+  else if (value === "fireworks" || value === "confetti") column.celebration = value;
+  else return;
+  updateStorage();
+}
+
+function celebrateCardArrival(column: Column, point?: { x: number; y: number }) {
+  if (column.celebration) listCelebration.value?.play(column.celebration, point);
+}
+
+function applyListArrival(card: Card, column: Column) {
+  if (column.startDateOnArrival && !card.startDate) {
+    card.startDate = localDateKey(new Date());
+    recordCardActivity(card, "planning", "Start date set by workflow rule");
+    return true;
+  }
+  return false;
+}
+
+function onDraggedCardArrival(columnId: string, point: { x: number; y: number }, cardId?: string) {
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  const card = column?.cards.find((entry) => entry.id === cardId);
+  if (!column || !card) return;
+  if (applyListArrival(card, column)) updateStorage();
+  celebrateCardArrival(column, point);
+}
+
+function setAgentName(name: string) {
+  board.value.agentName = name.trim().slice(0, 60) || undefined;
+  updateStorage();
+}
+
+function assignCard(columnId: string, cardId: string | undefined, values: CardAssignee[]) {
+  mutateCardData(columnId, cardId, (card) => {
+    const hadAgent = cardAssignees(card).includes("agent");
+    card.assignees = [...new Set(values)];
+    if (!hadAgent && values.includes("agent")) card.agentAssignedAt = new Date().toISOString();
+    else if (!values.includes("agent")) delete card.agentAssignedAt;
+  }, "assignment");
+}
+
+async function commentCard(columnId: string, cardId: string | undefined, value: string, instruction?: string) {
+  const text = value.trim().slice(0, 8000);
+  const card = activeColumns.value.find((column) => column.id === columnId)?.cards.find((item) => item.id === cardId);
+  if (!text || !cardId || !card) return;
+  const boardId = board.value.id;
+  const id = generateUniqueID();
+  if (instruction && !cardAssignees(card).includes("agent")) {
+    card.assignees = [...cardAssignees(card), "agent"];
+    card.agentAssignedAt = new Date().toISOString();
+  }
+  (card.comments ??= []).push({ author: "me", id, text, at: new Date().toISOString(), request: Boolean(instruction) });
+  recordCardActivity(card, "comment");
+  await updateStorage();
+  if (!instruction) return;
+
+  const html = document.createElement("template");
+  html.innerHTML = (card.description ?? "").replace(/<\/(?:p|div|li|h[1-6])>/gi, "$& ");
+  const wantsMultipleCards = /\b(?:cards|tasks|all|both|every|each|selected)\b/i.test(instruction);
+  const context = {
+    cardId,
+    boardCards: wantsMultipleCards ? activeColumns.value.flatMap((list) =>
+      list.cards.filter((entry) => entry.id && !entry.archivedAt && entry.name !== "---")
+        .map((entry) => ({ id: entry.id, title: entry.name.slice(0, 180), list: list.title.slice(0, 120), completed: Boolean(entry.isDueDateCompleted) }))
+    ).slice(0, 100) : undefined,
+    title: card.name.slice(0, 500),
+    description: (html.content.textContent ?? "").slice(0, 6000),
+    checklist: (card.tasks ?? []).slice(0, 30).map((task) => ({ name: task.name.slice(0, 250), finished: task.finished })),
+    recentComments: (card.comments ?? []).filter((note) => note.id !== id && !note.failed)
+      .slice(-5).map((note) => ({ author: note.author, text: note.text.slice(0, 750) })),
+    list: activeColumns.value.find((column) => column.id === columnId)?.title,
+    lists: activeColumns.value.slice(0, 40).map(({ id, title }) => ({ id, title: title.slice(0, 120) })),
+  };
+  try {
+    await invoke("run_agent_mention", { request: { boardId, cardId, requestId: id, text: instruction, context, provider: await savedAgentProvider() } });
+    if (board.value.id === boardId) await collectAgentReplies();
+  } catch {
+    if (!notificationsLoaded || board.value.id !== boardId) return;
+    (card.comments ??= []).push({
+      id: generateUniqueID(), author: "agent", inReplyTo: id, failed: true,
+      text: "Kanri could not hand the request to Codex.", at: new Date().toISOString(),
+    });
+    await updateStorage();
+  }
+}
+
+type AgentCardJob = {
+  id: string;
+  type: "create" | "move";
+  title?: string;
+  cardId?: string;
+  columnId: string;
+  destinationBoardId?: string;
+};
+
+function createAgentCard(column: Column, title: string) {
+  const name = title.trim().slice(0, 500);
+  if (!name || name === "---") return;
+  const card: Card = { name, id: generateUniqueID() };
+  recordCardActivity(card, "created", "Created by AI agent");
+  applyListArrival(card, column);
+  column.cards = [card, ...column.cards];
+  return card;
+}
+
+function applyAgentCardJob(job: AgentCardJob): AgentJobResult | undefined {
+  if (!job || typeof job.id !== "string" || !/^[a-zA-Z0-9-]{1,120}$/.test(job.id) || typeof job.columnId !== "string") return;
+  const destinationBoard = boards.value.find((entry) => entry.id === (job.destinationBoardId ?? board.value.id));
+  const destination = destinationBoard?.columns.find((entry) => entry.id === job.columnId && !entry.archivedAt);
+  if (!destinationBoard || !destination) return { status: "failed", message: "The destination list is unavailable." };
+  if (job.type === "create" && typeof job.title === "string" && destinationBoard.id === board.value.id) {
+    const card = createAgentCard(destination, job.title);
+    return card
+      ? { status: "done", message: `Created ${card.name} in ${destination.title}.`, cardId: card.id, boardId: destinationBoard.id }
+      : { status: "failed", message: "Enter a card title." };
+  }
+  if (job.type === "move" && typeof job.cardId === "string") {
+    const source = activeColumns.value.find((entry) => entry.cards.some((card) => card.id === job.cardId && !card.archivedAt));
+    const card = source?.cards.find((entry) => entry.id === job.cardId);
+    if (!source || !card || !cardAssignees(card).includes("agent")) {
+      return { status: "failed", message: "The card is unavailable or no longer assigned to the agent." };
+    }
+    if (source !== destination) {
+      if (!moveBoardCard(source.id, job.cardId, destinationBoard, destination.id, true)) {
+        return { status: "failed", message: "Could not move the card." };
+      }
+      if (currentlyActiveCardInfo.card === card) {
+        if (destinationBoard.id === board.value.id) currentlyActiveCardInfo.columnId = destination.id;
+        else closeEditCardModal();
+      }
+      if (destinationBoard.id === board.value.id) void nextTick(() => celebrateCardArrival(destination));
+    }
+    return { status: "done", message: `Moved ${card.name} to ${destination.title}.`, cardId: card.id, boardId: destinationBoard.id };
+  }
+  return { status: "failed", message: "Unsupported card action." };
+}
+
+async function collectAgentReplies() {
+  if (!notificationsLoaded || readingReplies) return;
+  const boardId = board.value.id;
+  readingReplies = true;
+  try {
+    const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string; at?: string; action?: { complete?: boolean; moveTo?: string; updateCards?: Array<{ card_id: string; complete: boolean; move_to: string | null }>; createCards?: Array<{ title: string; list_id: string }> } }>>("read_agent_replies", { boardId });
+    if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(replies)) return;
+    let changed = false;
+    const notices: DeadlineNotification[] = [];
+    for (const reply of replies.sort((a, b) => String(a?.at).localeCompare(String(b?.at)))) {
+      if (!reply || typeof reply.id !== "string" || typeof reply.text !== "string" ||
+          typeof reply.cardId !== "string") continue;
+      const column = activeColumns.value.find((item) => item.cards.some((card) => card.id === reply.cardId));
+      const card = column?.cards.find((item) => item.id === reply.cardId);
+      if (!column || !card || card.archivedAt || card.comments?.some((item) => item.id === reply.id)) continue;
+      const request = reply.inReplyTo && card.comments?.find((item) => item.id === reply.inReplyTo && item.request);
+      if (reply.inReplyTo && !request) continue;
+      const at = reply.at && Number.isFinite(Date.parse(reply.at)) ? reply.at : new Date().toISOString();
+      const applied: string[] = [];
+      if (request && !reply.failed && card.id) {
+        const updates = Array.isArray(reply.action?.updateCards) ? reply.action.updateCards.slice(0, 100)
+          : [{ card_id: card.id, complete: reply.action?.complete === true, move_to: reply.action?.moveTo ?? null }];
+        const seen = new Set<string>();
+        let completedCount = 0;
+        let movedCount = 0;
+        let lastDestination: Column | undefined;
+        for (const update of updates) {
+          const id = update?.card_id;
+          if (typeof id !== "string" || seen.has(id)) continue;
+          seen.add(id);
+          const source = activeColumns.value.find((item) => item.cards.some((entry) => entry.id === id && !entry.archivedAt));
+          const subject = source?.cards.find((entry) => entry.id === id);
+          if (!source || !subject || subject.name === "---") continue;
+          const completed = update.complete === true && !subject.isDueDateCompleted;
+          if (completed) {
+            subject.isDueDateCompleted = true;
+            recordCardActivity(subject, "complete", "Completed by agent request");
+            completedCount++;
+          }
+          const targetId = update.move_to ?? (completed ? board.value.workflow?.completionDestination : undefined);
+          const target = activeColumns.value.find((item) => item.id === targetId);
+          if (target && moveBoardCard(source.id, id, board.value, target.id, true)) {
+            if (currentlyActiveCardInfo.card?.id === id) currentlyActiveCardInfo.columnId = target.id;
+            movedCount++;
+            lastDestination = target;
+          }
+        }
+        if (completedCount) applied.push(`Marked ${completedCount} ${completedCount === 1 ? "card" : "cards"} complete.`);
+        if (movedCount) applied.push(`Moved ${movedCount} ${movedCount === 1 ? "card" : "cards"}.`);
+        if (lastDestination) {
+          const target = lastDestination;
+          void nextTick(() => celebrateCardArrival(target));
+        }
+        for (const draft of Array.isArray(reply.action?.createCards) ? reply.action.createCards.slice(0, 5) : []) {
+          const list = activeColumns.value.find((item) => item.id === draft?.list_id);
+          const created = list && typeof draft?.title === "string" ? createAgentCard(list, draft.title) : undefined;
+          if (created && list) applied.push(`Created ${created.name} in ${list.title}.`);
+        }
+      }
+      (card.comments ??= []).push({
+        id: reply.id, author: "agent", text: reply.text.slice(0, 8000) + (applied.length ? `\n\n${applied.join(" ")}` : ""), at,
+        inReplyTo: reply.inReplyTo, failed: reply.failed === true,
+      });
+      changed = true;
+      if (!reply.failed) {
+        notices.push({ id: reply.id, cardId: card.id, columnId: column.id, title: card.name, dueAt: at, kind: "agent_reply", read: false });
+      }
+    }
+    if (notices.length) publishNotifications(notices);
+    if (changed) await updateStorage();
+    const jobs = await invoke<AgentCardJob[]>("read_agent_card_jobs", { boardId });
+    if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(jobs)) return;
+    let processedJobs = false;
+    for (const job of jobs) {
+      if (!job || Object.hasOwn(board.value.agentJobResults ?? {}, job.id)) continue;
+      const result = applyAgentCardJob(job);
+      if (!result) continue;
+      (board.value.agentJobResults ??= {})[job.id] = result;
+      processedJobs = true;
+    }
+    if (processedJobs) await updateStorage();
+  } catch (error) {
+    console.warn("Could not read agent replies", error);
+  } finally {
+    readingReplies = false;
+  }
+}
+
+function setChecklistCompletion(enabled: boolean) {
+  board.value.workflow = { ...board.value.workflow, completeChecklist: enabled };
+  updateStorage();
+}
+
+function setChecklistDestination(id: string) {
+  board.value.workflow = {
+    ...board.value.workflow,
+    checklistDestination: activeColumns.value.some((column) => column.id === id) ? id : undefined,
+  };
+  updateStorage();
+}
+
+function setCompletionDestination(id: string) {
+  board.value.workflow = {
+    ...board.value.workflow,
+    completionDestination: activeColumns.value.some((column) => column.id === id) ? id : "off",
+  };
+  updateStorage();
+}
+
+function setStartOnArrival(id: string, enabled: boolean) {
+  const column = activeColumns.value.find((entry) => entry.id === id);
+  if (!column) return;
+  column.startDateOnArrival = enabled;
+  updateStorage();
+}
+
+function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board, destinationId: string, batch = false) {
+  const source = activeColumns.value.find((column) => column.id === sourceId);
+  const destination = destinationBoard.columns.find((column) => column.id === destinationId && !column.archivedAt);
+  const card = source?.cards.find((item) => item.id === cardId && !item.archivedAt);
+  if (!source || !destination || !card || source === destination) return false;
+
+  if (destinationBoard.id !== board.value.id) {
+    // IDs are local to the destination board. Keep the card's labels and field definitions usable there.
+    if (destinationBoard.columns.some((column) => column.cards.some((item) => item.id === card.id))) card.id = generateUniqueID();
+    for (const tag of card.tags ?? []) {
+      if (!(destinationBoard.globalTags ?? []).some((item) => item.id === tag.id)) {
+        (destinationBoard.globalTags ??= []).push({ ...tag });
+      }
+    }
+    for (const field of board.value.customFields ?? []) {
+      if (card.fieldValues && field.id in card.fieldValues && !destinationBoard.customFields?.some((item) => item.id === field.id)) {
+        (destinationBoard.customFields ??= []).push({ ...field });
+      }
+    }
+    destinationBoard.lastEdited = new Date();
+  }
+
+  source.cards = source.cards.filter((item) => item !== card);
+  destination.cards = [card, ...destination.cards];
+  recordCardActivity(card, "moved", destination.title);
+  applyListArrival(card, destination);
+  if (batch) return true;
+  const saved = updateStorage();
+
+  if (destinationBoard.id === board.value.id) {
+    void nextTick(() => celebrateCardArrival(destination));
+  }
+  return saved ?? Promise.resolve();
+}
+
+function bulkMove(cardIds: string[], destinationId: string) {
+  const destination = activeColumns.value.find((column) => column.id === destinationId);
+  if (!destination) return;
+  const ids = new Set(cardIds);
+  const targets = activeColumns.value.flatMap((column) =>
+    column.cards.filter((card) => card.id && ids.has(card.id)).map((card) => ({ column, card }))
+  );
+  let moved = false;
+  for (const { column, card } of targets.reverse()) {
+    if (card.id && moveBoardCard(column.id, card.id, board.value, destination.id, true)) moved = true;
+  }
+  if (moved) {
+    updateStorage();
+    void nextTick(() => celebrateCardArrival(destination));
+  }
+}
+
+async function moveOpenCard(destinationBoardId: string, destinationId: string) {
+  const cardId = currentlyActiveCardInfo.card?.id;
+  const destinationBoard = boards.value.find((entry) => entry.id === destinationBoardId);
+  if (!cardId || !destinationBoard) return;
+  const saved = moveBoardCard(currentlyActiveCardInfo.columnId, cardId, destinationBoard, destinationId);
+  if (!saved) return;
+  closeEditCardModal();
+  await saved;
+  if (destinationBoardId !== board.value.id) router.push({ path: `/kanban/${destinationBoardId}`, query: { card: currentlyActiveCardInfo.card?.id } });
+}
+
+function setChecklists(columnId: string, cardId: string | undefined, checklists: Card["checklists"]) {
+  mutateCardData(columnId, cardId, (card) => { card.checklists = checklists; }, "checklist");
+}
+
+function convertTaskToCard(columnId: string, cardId: string | undefined, taskId: string) {
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  const original = column?.cards.find((entry) => entry.id === cardId);
+  const task = original?.tasks?.find((entry) => entry.id === taskId);
+  if (!column || !original || !task) return;
+  const due = task.dueDate ? new Date(`${task.dueDate}T23:59:00`) : null;
+  const next: Card = {
+    id: generateUniqueID(),
+    name: task.name,
+    dueDate: due && Number.isFinite(due.getTime()) ? due.toISOString() : undefined,
+    isDueDateCompleted: task.finished,
+  };
+  original.tasks = original.tasks?.filter((entry) => entry.id !== taskId);
+  recordCardActivity(original, "checklist", `Converted to card: ${task.name}`);
+  recordCardActivity(next, "created", "Converted from a checklist item");
+  column.cards = [
+    ...column.cards.slice(0, column.cards.indexOf(original) + 1),
+    next,
+    ...column.cards.slice(column.cards.indexOf(original) + 1),
+  ];
+  updateStorage();
+}
+
+const tableSort = ref<"due" | "priority" | null>(null);
+const priorities = { low: 1, normal: 2, high: 3, urgent: 4 };
+
+const matchingRows = computed(() =>
+  activeColumns.value.flatMap((column) =>
+    filterBoardCards(
+      column.cards,
+      searchQuery.value,
+      boardFilter.value,
+      boardTime.value.getTime()
+    )
+      .filter((card) => card.name !== "---")
+      .map((card) => ({ card, column }))
+  )
+);
+const matchingCardCount = computed(() => matchingRows.value.length);
+
+function sortableDueDate(card: Card) {
+  const date = cardDueAt(card);
+  return Number.isFinite(date) ? date : Number.MAX_SAFE_INTEGER;
+}
+
+const tableRows = computed(() => {
+  if (tableSort.value === "due") {
+    return [...matchingRows.value].sort(
+      (a, b) => sortableDueDate(a.card) - sortableDueDate(b.card)
+    );
+  }
+  if (tableSort.value === "priority") {
+    return [...matchingRows.value].sort(
+      (a, b) =>
+        (b.card.priority ? priorities[b.card.priority] : 0) -
+        (a.card.priority ? priorities[a.card.priority] : 0)
+    );
+  }
+  return matchingRows.value;
+});
+
+function toggleTableSort(sort: "due" | "priority") {
+  tableSort.value = tableSort.value === sort ? null : sort;
+}
+
+function formatTableDate(card: Card) {
+  const date = cardDueAt(card);
+  return Number.isFinite(date) ? new Date(date).toLocaleDateString() : "—";
+}
+
+const boardTitleEditing = ref(false);
+const boardTitleInput: Ref<HTMLInputElement | null> = ref(null);
+
+const columnCardAddMode = ref(false);
+const columnTitleEditing = ref(false);
+const columnEditIndex = ref(0);
+const columnZoomLevel = ref(0);
+const columnAddToTopButtonEnabled = ref(false);
+const columnCardCountEnabled = ref(false);
+
+const bgCustom = ref("");
+const bgCustomNoResolution = ref("");
+const showCustomBgModal = ref(false);
+const bgImageLoaded = ref(false);
+const bgBlur = ref("8px");
+const bgBrightness = ref("100%");
+
+const editCardModalVisible = ref(false);
+
+const currentlyActiveCardInfo: {
+  card: Card | null;
+  columnId: string;
+} = reactive({ card: null, columnId: "" });
+
+const removeColumnModalVisible = ref(false);
+const removeCardModalVisible = ref(false);
+const deleteBoardModalVisible = ref(false);
+const renameBoardModalVisible = ref(false);
+
+const editTagModalVisible = ref(false);
+
+const columnRemoveDialog = useConfirmDialog(removeColumnModalVisible);
+const cardRemoveDialog = useConfirmDialog(removeCardModalVisible);
+
+const cssVars = computed(() => {
+  return {
+    "--bg-brightness": bgBrightness.value,
+    "--bg-custom-image": `url("${bgCustom.value}")`,
+    "--blur-intensity": bgBlur.value,
+  };
+});
+
+onMounted(async () => {
+  await loadCurrentBoard();
+  if (board.value.gitHistory?.openByDefault && !route.query.card && !route.query.list) boardView.value = "git";
+  openLinkedCard();
+  if (!boards.value.some((entry) => entry.id === board.value.id)) return;
+  const savedNotifications = await store.get<BoardNotifications>(
+    notificationStorageKey(board.value.id)
+  );
+  if (savedNotifications) notificationState.value = savedNotifications;
+  notificationsLoaded = true;
+  void collectAgentReplies();
+  replyTimer = setInterval(collectAgentReplies, 4000);
+  checkScheduledCards();
+
+  //@ts-expect-error TODO: fix types for column zoom parameter
+  const columnZoom: null | number = await store.get("columnZoomLevel");
+
+  if (columnZoom == null) {
+    await store.set("columnZoomLevel", 0);
+    columnZoomLevel.value = 0;
+  } else {
+    columnZoomLevel.value = columnZoom;
+  }
+
+  columnAddToTopButtonEnabled.value =
+    (await store.get("addToTopOfColumnButtonEnabled")) || false;
+  columnCardCountEnabled.value =
+    (await store.get("displayColumnCardCountEnabled")) || false;
+
+  const pinned = ((await store.get("pins")) as Array<{ id: string }>) || [];
+  isPinned.value = !!findObjectById(pinned, board.value.id);
+
+  if (board.value.background) {
+    bgCustomNoResolution.value = board.value.background.src;
+
+    const pathTauriObject = await normalize(board.value.background.src);
+    let bgImageExists = false;
+    try {
+      bgImageExists = await exists(pathTauriObject);
+    } catch (e) {
+      console.warn(
+        "Background image might not exist, might be from an imported board from another device"
+      );
+      console.info(e);
+      bgImageExists = false;
+    }
+
+    if (!bgImageExists) {
+      console.warn(
+        "Background image does not exist, removing background image from board"
+      );
+      board.value.background = null; // completely remove leftover traces of the background image
+      updateStorage();
+
+      return; // don't set any more values regarding background
+    }
+
+    try {
+      bgCustom.value = convertFileSrc(board.value.background.src);
+    } catch (e) {
+      console.error("Error converting file src: ", e);
+      bgCustom.value = "";
+    }
+
+    bgBlur.value = board.value.background.blur;
+    bgBrightness.value = board.value.background.brightness;
+  }
+  nextTick(() => (bgImageLoaded.value = true));
+
+  await getBoardTitleTextColor();
+
+  document.addEventListener("keydown", keyDownListener);
+
+  emitter.emit("openKanbanPage");
+
+  columnEditIndex.value =
+    board.value.columns.length !== 0 ? board.value.columns.length - 1 : -1;
+
+  emitter.on("columnActionDone", () => {
+    columnCardAddMode.value = false;
+    columnTitleEditing.value = false;
+  });
+});
+
+/**
+ * Keyboard shortcut handler + utility methods
+ */
+
+onBeforeUnmount(async () => {
+  notificationsLoaded = false;
+  clearInterval(replyTimer);
+  document.removeEventListener("keydown", keyDownListener);
+  emitter.emit("closeKanbanPage");
+
+  emitter.off("columnActionDone");
+});
+
+/**
+ * Loads board: loads board from storage and sets it as the current board. (can be extended with custom storage functionality later on)
+ */
+const loadCurrentBoard = async () => {
+  boards.value = (await store.get("boards")) || [];
+
+  const savedBoard = boards.value.find((entry) => entry.id === route.params.id);
+  if (!savedBoard) {
+    console.error("Could not resolve board!");
+    router.push("/");
+    return;
+  }
+  board.value = savedBoard;
+  const workflow = savedBoard.workflow;
+  const migratedCompletionRule = Boolean(workflow?.completeChecklist && workflow.checklistDestination && workflow.completionDestination === undefined);
+  if (workflow && migratedCompletionRule) workflow.completionDestination = workflow.checklistDestination;
+  let assignedId = false;
+  for (const tag of savedBoard.globalTags ?? []) {
+    if (!tag.id) {
+      tag.id = generateUniqueID();
+      assignedId = true;
+    }
+  }
+  for (const column of savedBoard.columns) {
+    for (const card of column.cards) {
+      if (!card.id) {
+        card.id = generateUniqueID();
+        assignedId = true;
+      }
+    }
+  }
+  const tagsRepaired = synchronizeBoardTags(savedBoard);
+  if (assignedId || tagsRepaired || migratedCompletionRule) updateStorage();
+};
+
+enum shortcutKeys {
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "d",
+  "n",
+  "t",
+  "h",
+  "l",
+  "+",
+  "-",
+}
+
+const setColumnEditIndex = (columnIndex: number, eventType: string) => {
+  columnEditIndex.value = columnIndex;
+
+  switch (eventType) {
+    case "card-add":
+      columnCardAddMode.value = true;
+      break;
+
+    case "title-edit":
+      columnTitleEditing.value = true;
+      break;
+
+    default:
+      break;
+  }
+};
+
+const increaseZoomLevel = () => {
+  if (columnZoomLevel.value + 1 > 2) return;
+  columnZoomLevel.value++;
+  store.set("columnZoomLevel", columnZoomLevel.value);
+};
+
+const decreaseZoomLevel = () => {
+  if (columnZoomLevel.value - 1 < -1) return;
+  columnZoomLevel.value--;
+  store.set("columnZoomLevel", columnZoomLevel.value);
+};
+
+const keyDownListener = (e: KeyboardEvent) => {
+  if (editCardModalVisible.value || boardView.value !== "board") return;
+
+  const controlOrMetaPressed: boolean = e.ctrlKey || e.metaKey;
+  const controlIsOnlyKeyPressed: boolean =
+    e.key == "Control" && e.location == 1;
+  const metaIsOnlyKeyPressed: boolean = e.key == "Meta";
+
+  // Disable reloads to prevent unintended data loss
+  if (e.key === "F5" || (controlOrMetaPressed && e.key === "R")) {
+    e.preventDefault();
+  }
+
+  // All shortcuts need control as a required key, but we don't want only control to trigger something
+  if (!controlOrMetaPressed || controlIsOnlyKeyPressed || metaIsOnlyKeyPressed)
+    return;
+
+  // We do not want to override any shortcuts except the ones we mapped in the app
+  if (!Object.keys(shortcutKeys).includes(e.key)) return;
+
+  // Arrow key left to decrease
+  if ((e.key === "ArrowLeft" || e.key === "h") && e.altKey) {
+    if (columnEditIndex.value === 0 && activeColumns.value.length !== 0) {
+      columnEditIndex.value = activeColumns.value.length - 1;
+    } else {
+      columnEditIndex.value--;
+    }
+  }
+
+  // Arrow key right to increase
+  if ((e.key === "ArrowRight" || e.key === "l") && e.altKey) {
+    if (
+      columnEditIndex.value == activeColumns.value.length - 1 &&
+      activeColumns.value.length !== 0
+    ) {
+      columnEditIndex.value = 0;
+    } else {
+      columnEditIndex.value++;
+    }
+  }
+
+  // Ctrl + B for new board
+  if (e.key === "b") {
+    addColumn();
+    scrollView();
+    return;
+  }
+
+  if (e.key === "+") {
+    increaseZoomLevel();
+  }
+
+  if (e.key === "-") {
+    decreaseZoomLevel();
+  }
+
+  const columnID =
+    activeColumns.value.length !== 0 &&
+    activeColumns.value[columnEditIndex.value]
+      ? activeColumns.value[columnEditIndex.value].id
+      : "-1";
+
+  if (columnID === "-1") return; // Guard clause to prevent impossible actions
+
+  // ctrl + d for deleting the last column
+  if (e.key === "d") {
+    columnEditIndex.value =
+      activeColumns.value.length !== 0 ? activeColumns.value.length - 1 : -1;
+    const lastColumnID = activeColumns.value[columnEditIndex.value].id;
+
+    openColumnRemoveDialog(lastColumnID);
+    return;
+  }
+
+  // ctrl + t for enabling title editing for the last column
+  if (e.key === "t" || (columnTitleEditing.value === true && e.altKey)) {
+    columnTitleEditing.value = true;
+    emitter.emit("enableColumnTitleEditing", columnID);
+    return;
+  }
+
+  // ctrl + n for new card in the last column
+  if (e.key === "n" || (columnCardAddMode.value === true && e.altKey)) {
+    columnCardAddMode.value = true;
+    emitter.emit("enableColumnCardAddMode", columnID);
+    return;
+  }
+};
+
+/**
+ * Utility methods for drag and drop and misc.
+ */
+
+const scrollView = () => {
+  const columns = document.getElementsByClassName("kanban-column");
+  if (!columns || columns.length === 0) return;
+
+  columns[columns.length - 1].scrollIntoView({
+    behavior: "smooth",
+    inline: "end",
+  });
+};
+
+const onDrop = (dropResult: object) => {
+  const moved = applyDrag(activeColumns.value, dropResult);
+  board.value.columns = [
+    ...moved,
+    ...board.value.columns.filter((column) => column.archivedAt),
+  ];
+  updateStorage();
+};
+
+/**
+ * Get the text color with the correct contrast if a background image is set
+ */
+const getBoardTitleTextColor = async () => {
+  if (bgCustom.value == null || !/\S/.test(bgCustom.value)) return;
+
+  const averageColorFromBackground = await getAverageColor(bgCustom.value);
+  const hexColor = rgbToHex(
+    averageColorFromBackground[0],
+    averageColorFromBackground[1],
+    averageColorFromBackground[2]
+  );
+
+};
+
+/**
+ * Kanban card utility methods for editing, deleting, etc.
+ */
+
+type CardMutateFunction = (card: Card) => void;
+
+const mutateCardData = (
+  columnId: string,
+  cardId: string | undefined,
+  mutateCard: CardMutateFunction,
+  action?: string,
+  detail?: string
+) => {
+  const column = findObjectById<Column>(board.value.columns, columnId);
+  if (!column) {
+    console.error(`Column with ID ${columnId} not found`);
+    return;
+  }
+  if (column.cards.length === 0) {
+    console.error(`No cards in column with ID ${columnId}`);
+    return;
+  }
+
+  if (!cardId) {
+    console.error(`Card ID is undefined`);
+    return;
+  }
+
+  const card = findObjectById<Card>(column.cards, cardId);
+  if (!card) {
+    console.error(`Card with ID ${cardId} not found`);
+    return;
+  }
+
+  const before = action ? JSON.stringify(card) : "";
+  mutateCard(card);
+  if (action) {
+    if (JSON.stringify(card) === before) return;
+    recordCardActivity(card, action, detail);
+  }
+  updateColumnProperties(column);
+};
+
+const setCardTitle = (
+  columnId: string,
+  cardId: string | undefined,
+  title: string
+) => {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.name = title;
+    },
+    "title"
+  );
+};
+
+const setCardDescription = (
+  columnId: string,
+  cardId: string | undefined,
+  description: string
+) => {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.description = description;
+    },
+    "description"
+  );
+};
+
+const setCardColor = (
+  columnId: string,
+  cardId: string | undefined,
+  color: string
+) => {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.color = color;
+    },
+    "color"
+  );
+};
+
+const setCardTasks = (
+  columnId: string,
+  cardId: string | undefined,
+  tasks: Card["tasks"],
+  checkedItem = false
+) => {
+  const existing = activeColumns.value.find((column) => column.id === columnId)?.cards.find((card) => card.id === cardId);
+  const justFinished = checkedItem && Boolean(tasks?.length) &&
+    tasks?.every((task) => task.finished) && existing?.tasks?.some((task) => !task.finished);
+  mutateCardData(columnId, cardId, (card) => {
+    card.tasks = tasks;
+    if (justFinished && board.value.workflow?.completeChecklist && !card.isDueDateCompleted) {
+      card.isDueDateCompleted = true;
+      recordCardActivity(card, "complete", "Completed by workflow rule");
+    }
+  }, "checklist");
+  const destination = board.value.workflow?.checklistDestination ??
+    (board.value.workflow?.completeChecklist ? board.value.workflow.completionDestination : undefined);
+  if (justFinished && cardId && destination &&
+    moveBoardCard(columnId, cardId, board.value, destination)) {
+    closeEditCardModal();
+  }
+};
+
+const setCardPlanning = (
+  columnId: string,
+  cardId: string | undefined,
+  planning: Pick<Card, "priority" | "startDate">
+) => {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.priority = planning.priority;
+      card.startDate = planning.startDate;
+    },
+    "planning"
+  );
+};
+
+const setCardDueDate = (
+  columnId: string,
+  cardId: string | undefined,
+  dueDate: Date | null,
+  isCounterRelative: boolean,
+  isCompleted: boolean
+) => {
+  const existing = board.value.columns
+    .find((entry) => entry.id === columnId)
+    ?.cards.find((card) => card.id === cardId);
+  const completionChanged =
+    Boolean(existing?.isDueDateCompleted) !== isCompleted;
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.dueDate = dueDate;
+      card.isDueDateCounterRelative = isCounterRelative;
+      card.isDueDateCompleted = isCompleted;
+    },
+    completionChanged ? (isCompleted ? "complete" : "reopened") : "deadline"
+  );
+  const destination = board.value.workflow?.completionDestination;
+  if (existing && cardId && isCompleted && completionChanged && destination &&
+      moveBoardCard(columnId, cardId, board.value, destination)) {
+    closeEditCardModal();
+  }
+};
+
+const setCardTags = (
+  columnId: string,
+  cardId: string | undefined,
+  tags: Array<Tag>
+) => {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.tags = tags;
+    },
+    "tags"
+  );
+};
+
+const addGlobalTag = (tag: Tag) => {
+  const globalTags = board.value.globalTags || [];
+  if (globalTags.some((el) => el.text === tag.text)) {
+    return;
+  }
+
+  if (!board.value.globalTags) {
+    board.value.globalTags = [];
+  }
+  board.value.globalTags.push(tag);
+
+  updateStorage();
+};
+
+const removeTag = (tagId: string) => {
+  const globalTags = board.value.globalTags || [];
+  const index = globalTags.findIndex((el) => el.id === tagId);
+
+  if (index !== -1) {
+    board.value.globalTags?.splice(index, 1);
+  }
+};
+
+function synchronizeBoardTags(target: Board) {
+  const global = target.globalTags ?? [];
+  const cards = [...target.columns.flatMap((column) => column.cards), ...(target.cardTemplates ?? [])];
+  let changed = false;
+  for (const tag of global) {
+    const style = tagStyle(tag);
+    if (tag.style !== style) {
+      tag.style = style;
+      changed = true;
+    }
+  }
+  for (const card of cards) {
+    for (const tag of card.tags ?? []) {
+      const current = global.find((item) => tag.id ? item.id === tag.id : item.text === tag.text);
+      const color = current ? tagColor(current) : tagColor(tag);
+      const style = current ? tagStyle(current) : tagStyle(tag);
+      const text = current?.text ?? tag.text;
+      const id = current?.id ?? tag.id;
+      if (tag.color === color && tag.style === style && tag.text === text && tag.id === id) continue;
+      Object.assign(tag, { color, style, text, id });
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+const setTagColor = (tagId: string | undefined, color: string) => {
+  const tag = board.value.globalTags?.find((item) => item.id === tagId);
+  if (!tag || !/^#[\da-f]{6}$/i.test(color)) return;
+  tag.color = color;
+  synchronizeBoardTags(board.value);
+  updateStorage();
+};
+
+const updateTagName = (tagId: string, newName: string) => {
+  const tag = board.value.globalTags?.find((item) => item.id === tagId);
+  if (!tag) return;
+  tag.text = newName;
+  synchronizeBoardTags(board.value);
+  updateStorage();
+};
+
+type CardDetails = Partial<
+  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes">
+>;
+
+function setCardDetails(
+  columnId: string,
+  cardId: string | undefined,
+  patch: CardDetails,
+  action: string,
+  detail?: string
+) {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      Object.assign(card, patch);
+      if ("reminderMinutes" in patch) card.remindedFor = undefined;
+    },
+    action,
+    detail
+  );
+}
+
+function archiveCard(columnId: string, cardId?: string) {
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      card.archivedAt = new Date().toISOString();
+    },
+    "archived"
+  );
+  closeEditCardModal();
+}
+
+function restoreCard(columnId: string, cardId?: string) {
+  const column = board.value.columns.find((entry) => entry.id === columnId);
+  if (!column || !cardId) return;
+  delete column.archivedAt;
+  mutateCardData(
+    columnId,
+    cardId,
+    (card) => {
+      delete card.archivedAt;
+    },
+    "restored"
+  );
+}
+
+function archiveList(columnId: string) {
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  if (!column) return;
+  column.archivedAt = new Date().toISOString();
+  columnEditIndex.value = 0;
+  updateStorage();
+}
+
+function restoreList(columnId: string) {
+  const column = board.value.columns.find((entry) => entry.id === columnId);
+  if (!column) return;
+  delete column.archivedAt;
+  updateStorage();
+}
+
+function saveTemplate(card: Card) {
+  const template = instantiateCard(card, "template");
+  template.activity = undefined;
+  board.value.cardTemplates = [...(board.value.cardTemplates || []), template];
+  updateStorage();
+  closeEditCardModal();
+  boardView.value = "templates";
+}
+
+function useTemplate(template: Card, columnId: string) {
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  if (!column) return;
+  const card = instantiateCard(template, "template");
+  column.cards.push(card);
+  updateStorage();
+  boardView.value = "board";
+  openEditCardModal(column.id, card);
+}
+
+function removeTemplate(cardId?: string) {
+  if (!cardId) return;
+  board.value.cardTemplates = board.value.cardTemplates?.filter(
+    (template) => template.id !== cardId
+  );
+  updateStorage();
+}
+
+function addField(name: string, kind: CustomField["kind"]) {
+  board.value.customFields = [
+    ...(board.value.customFields || []),
+    { id: generateUniqueID(), name, kind },
+  ];
+  updateStorage();
+}
+
+function renameField(id: string, name: string) {
+  const field = board.value.customFields?.find((entry) => entry.id === id);
+  if (!field) return;
+  field.name = name;
+  updateStorage();
+}
+
+function toggleField(id: string) {
+  const field = board.value.customFields?.find((entry) => entry.id === id);
+  if (!field) return;
+  field.hidden = !field.hidden;
+  updateStorage();
+}
+
+function saveNotifications() {
+  void store
+    .set(notificationStorageKey(board.value.id), notificationState.value)
+    .then(() => store.save())
+    .catch(console.warn);
+}
+
+function setDefaultReminder(value: string) {
+  if (!deadlineReminderOptions.some((option) => option.value === value)) return;
+  notificationState.value.defaultReminder = value;
+  saveNotifications();
+  checkScheduledCards();
+}
+
+function setDesktopAlerts(enabled: boolean) {
+  notificationState.value.desktop = enabled;
+  saveNotifications();
+}
+
+function markNotificationsRead() {
+  for (const entry of notificationState.value.inbox) entry.read = true;
+  saveNotifications();
+}
+
+function openNotification(entry: DeadlineNotification) {
+  entry.read = true;
+  saveNotifications();
+
+  const preferred = board.value.columns.find((column) => column.id === entry.columnId);
+  const knownColumn = entry.cardId
+    ? board.value.columns.find((column) => column.cards.some((card) => card.id === entry.cardId))
+    : preferred;
+  const card = knownColumn?.cards.find((card) =>
+    entry.cardId ? card.id === entry.cardId : card.name === entry.title && card.dueDate === entry.dueAt
+  );
+  if (knownColumn && card) openEditCardModal(knownColumn.id, card);
+}
+
+function checkScheduledCards() {
+  if (!notificationsLoaded) return;
+  const state = notificationState.value;
+  const { reminders, changed } = runScheduledCards(
+    board.value.columns,
+    Date.now(),
+    state.defaultReminder === "off" ? undefined : Number(state.defaultReminder)
+  );
+  const mine = reminders.filter((reminder) => {
+    const column = activeColumns.value.find((item) => item.id === reminder.columnId);
+    const card = column?.cards.find((item) => item.id === reminder.cardId);
+    return card && cardAssignees(card).includes("me");
+  });
+  if (changed) updateStorage();
+  publishNotifications(mine);
+}
+
+function publishNotifications(entries: DeadlineNotification[]) {
+  const state = notificationState.value;
+  const fresh = entries.filter((entry) => !state.inbox.some((saved) => saved.id === entry.id));
+  if (!fresh.length) return;
+  state.inbox = [...fresh.slice().reverse(), ...state.inbox];
+  saveNotifications();
+  if (!state.desktop) return;
+  for (const entry of fresh) {
+    invoke("card_deadline_notice", {
+      title: entry.title,
+      message: entry.kind === "agent_reply"
+        ? `${board.value.agentName || "ChatGPT"} left a comment`
+        : `Deadline: ${new Date(entry.dueAt).toLocaleString()}`,
+    }).catch(console.warn);
+  }
+}
+
+watch(boardTime, checkScheduledCards);
+
+// Kanban card modal
+const openEditCardModal = (columnId: string, el: Card) => {
+  currentlyActiveCardInfo.columnId = columnId;
+  currentlyActiveCardInfo.card = el;
+
+  nextTick(() => {
+    editCardModalVisible.value = true;
+    draggingEnabled.value = false;
+  });
+};
+
+function openLinkedCard() {
+  const { card: id, list, index } = route.query;
+  if (typeof id === "string") {
+    const column = activeColumns.value.find((entry) => entry.cards.some((card) => card.id === id && !card.archivedAt));
+    const card = column?.cards.find((entry) => entry.id === id);
+    if (column && card) openEditCardModal(column.id, card);
+  } else if (typeof list === "string" && typeof index === "string" && /^\d+$/.test(index)) {
+    const column = activeColumns.value.find((entry) => entry.id === list);
+    const card = column?.cards[Number(index)];
+    if (column && card && !card.archivedAt && card.name !== "---") openEditCardModal(column.id, card);
+  }
+}
+watch(() => route.query, openLinkedCard);
+
+const closeEditCardModal = () => {
+  editCardModalVisible.value = false;
+  draggingEnabled.value = true;
+  emitter.emit("columnDraggingOn");
+};
+
+const removeCardWithConfirmation = async (
+  columnId: string,
+  cardId: string | undefined,
+  cardRef: Ref<HTMLElement | null>
+) => {
+  const cards = board.value.columns.filter((obj: Column) => {
+    return obj.id === columnId;
+  })[0].cards;
+
+  const cardIndex = cards.findIndex((c) => c.id === cardId);
+  if (cardIndex === -1) {
+    return;
+  }
+
+  const card = cards[cardIndex];
+
+  emitter.emit("openModalWithCustomDescription", {
+    description: t("components.kanban.card.deleteCardConfirmation", {
+      cardName: card.name,
+    }),
+  });
+
+  const { isCanceled } = await cardRemoveDialog.reveal();
+  if (!isCanceled) {
+    if (!cardRef.value) return;
+
+    const oldClasses = cardRef.value.classList.value;
+    cardRef.value.classList.value = oldClasses + " card-hidden";
+
+    setTimeout(() => {
+      const column = findObjectById<Column>(board.value.columns, columnId);
+      column.cards.splice(cardIndex, 1);
+      updateColumnProperties(column);
+
+      if (!cardRef.value) return;
+      cardRef.value.classList.value = oldClasses;
+    }, 250);
+  }
+
+  draggingEnabled.value = true;
+  emitter.emit("columnDraggingOn");
+};
+
+/**
+ * Utility methods for creating, deleting and updating columns
+ * Also includes methods to open modals which are used
+ */
+
+const addColumn = () => {
+  const column = {
+    cards: [],
+    id: generateUniqueID(),
+    title: "New Column",
+  };
+
+  board.value.columns.push(column);
+  columnEditIndex.value++;
+  updateStorage();
+};
+
+const openColumnRemoveDialog = async (columnID: string) => {
+  const column = board.value.columns.filter((obj: Column) => {
+    return obj.id === columnID;
+  })[0];
+  emitter.emit("openModalWithCustomDescription", {
+    description: t("components.kanban.column.deleteColumnConfirmation", {
+      columnName: column.title,
+    }),
+  });
+
+  const { isCanceled } = await columnRemoveDialog.reveal();
+  if (!isCanceled) {
+    removeColumn(columnID);
+  }
+
+  draggingEnabled.value = true;
+  emitter.emit("columnDraggingOn");
+};
+
+const removeColumn = (columnID: string) => {
+  const column = board.value.columns.filter((obj: Column) => {
+    return obj.id === columnID;
+  })[0];
+
+  // TODO: check if using an index instead of the ID is an issue here
+  const columnIndex = board.value.columns.indexOf(column);
+  board.value.columns.splice(columnIndex, 1);
+  columnEditIndex.value--;
+  updateStorage();
+};
+
+const updateColumnProperties = (columnObj: Column) => {
+  const boardSaved: Board = board.value;
+  const column = boardSaved.columns.filter((obj: Column) => {
+    return obj.id === columnObj.id;
+  })[0];
+
+  // TODO: check if using an index instead of the ID is an issue here
+  const columnIndex = boardSaved.columns.indexOf(column);
+  if (columnIndex < 0) return;
+  Object.assign(boardSaved.columns[columnIndex], columnObj);
+
+  board.value = boardSaved;
+  updateStorage();
+};
+
+/**
+ * Main method for updating the persistent storage, overrides old board with new one and saves to tauri store
+ */
+function setGitHistory(settings: Board["gitHistory"]) {
+  board.value.gitHistory = settings;
+  void updateStorage();
+}
+
+const updateStorage = () => {
+  // TODO!!!: add safety measures to prevent potential overrides of the global boards with the empty array which is a fallback value for the vue ref
+
+  const currentBoard = boards.value.filter((obj: Board) => {
+    return obj.id === board.value.id;
+  })[0];
+
+  const currentBoardIndex = boards.value.indexOf(currentBoard);
+  if (currentBoardIndex < 0) return;
+  board.value.lastEdited = new Date();
+  boards.value[currentBoardIndex] = board.value; // Override old board with new one
+  return store.set("boards", boards.value).then(() => store.save()).catch(console.warn);
+};
+
+/**
+ * Utility methods for altering board (delete, export, etc.)
+ */
+
+const exportBoardToJson = async () => {
+  const filePath = await save({
+    defaultPath: `./${new Date().toISOString().slice(0, 10)}_kanri_board_${board.value.id}_export.json`,
+    filters: [
+      {
+        extensions: ["json"],
+        name: "JSON File",
+      },
+    ],
+    title: "Select file to export data to",
+  });
+
+  const fileContents = JSON.stringify(board.value, null, 2);
+
+  if (filePath == null) return;
+  await writeTextFile(filePath, fileContents);
+};
+
+const renameBoardModal = (index: number) => {
+  const selectedBoard = boards.value[index];
+  if (selectedBoard == null) {
+    return console.error("Could not find board with index: ", index);
+  }
+
+  emitter.emit("openBoardRenameModal", { board: selectedBoard, index: index });
+  renameBoardModalVisible.value = true;
+};
+
+const renameBoard = (index: number, name: string) => {
+  if (boards.value[index] == null) {
+    return console.error("Could not find board with index: ", index);
+  }
+
+  boards.value[index].title = name;
+  boards.value[index].lastEdited = new Date();
+  store.set("boards", boards.value);
+
+  // update board pin (to reflect new name)
+  emitter.emit("updateBoardPin", boards.value[index]);
+};
+
+const duplicateBoard = () => {
+  const newBoard = JSON.parse(JSON.stringify(board.value));
+  newBoard.id = generateUniqueID();
+  newBoard.title = newBoard.title + " (duplicate)";
+  boards.value.push(newBoard);
+  store.set("boards", boards.value);
+
+  router.push("/");
+};
+
+const deleteBoardModal = (index: number | undefined) => {
+  if (index == undefined)
+    return console.error("Undefined board to delete, this should not happen!");
+
+  const selectedBoard = boards.value[index];
+  if (selectedBoard == null) {
+    return console.error("Could not find board with index: ", index);
+  }
+
+  emitter.emit("openBoardDeleteModal", {
+    description: t("pages.kanban.deleteBoardConfirmation", {
+      boardName: selectedBoard.title,
+    }),
+    index: index,
+  });
+  deleteBoardModalVisible.value = true;
+};
+
+const deleteBoard = async (boardIndex: number | undefined) => {
+  if (!deleteBoardModalVisible.value) return;
+  if (boardIndex === -1 || boardIndex == undefined) return;
+
+  // Remove board pin before deleting
+  if (isPinned.value) {
+    emitter.emit("toggleBoardPin", board.value);
+  }
+
+  boards.value.splice(boardIndex, 1);
+  store.set("boards", boards.value);
+
+  router.push("/");
+};
+
+const enableBoardTitleEditing = () => {
+  boardTitleEditing.value = true;
+};
+
+const getBoardIndex = () => {
+  return boards.value.indexOf(board.value);
+};
+
+const toggleBoardPin = () => {
+  emitter.emit("toggleBoardPin", board.value);
+  isPinned.value = !isPinned.value;
+};
+
+/**
+ * Board background utilities
+ */
+
+function openBackgroundCredit() {
+  const url = board.value.background?.photoCredit?.url;
+  if (url) invoke("open_card_link", { url }).catch(console.warn);
+}
+
+const setBackgroundImage = async (img: string) => {
+  bgCustomNoResolution.value = img;
+  bgCustom.value = convertFileSrc(img);
+  board.value.background = {
+    blur: bgBlur.value,
+    brightness: bgBrightness.value,
+    src: bgCustomNoResolution.value,
+  };
+  updateStorage();
+  await getBoardTitleTextColor();
+};
+
+const resetBackground = () => {
+  bgCustom.value = "";
+  bgBlur.value = "8px";
+  bgBrightness.value = "100%";
+
+  delete board.value.background;
+  updateStorage();
+
+};
+
+const setBlur = (blurAmount: string) => {
+  bgBlur.value = blurAmount;
+  board.value.background = {
+    ...board.value.background,
+    blur: bgBlur.value,
+    brightness: bgBrightness.value,
+    src: bgCustomNoResolution.value,
+  };
+  updateStorage();
+};
+
+const setBrightness = (brightnessAmount: string) => {
+  bgBrightness.value = brightnessAmount;
+  board.value.background = {
+    ...board.value.background,
+    blur: bgBlur.value,
+    brightness: bgBrightness.value,
+    src: bgCustomNoResolution.value,
+  };
+  updateStorage();
+};
+
+const getGhostParent = () => {
+  return document.getElementById("kanban-cols-container");
+};
+</script>
+
+<style scoped>
+.smooth-dnd-container.horizontal {
+  display: flex;
+  z-index: 1;
+}
+
+#kanban-cols-container {
+  height: 100vh;
+}
+
+.kanri-board-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--bg-custom-image) center / cover no-repeat;
+  filter: blur(var(--blur-intensity)) brightness(var(--bg-brightness));
+  clip-path: inset(0);
+}
+</style>

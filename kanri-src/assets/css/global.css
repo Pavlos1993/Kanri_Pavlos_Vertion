@@ -1,0 +1,203 @@
+/* Hallmark · checked: 2026-12-05 · genre: modern-minimal (inferred)
+   built: the project · shape: app screen · redesign: polish */
+/* SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Kanri is an offline Kanban board app made using Tauri and Nuxt.
+Copyright (C) 2022-2025 trobonox <hello@trobo.dev>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+/* Shared semantic roles for the workspace and legacy saved card swatches. */
+:root {
+  --kanri-startup-surface: #111112;
+  --kanri-dialog-scrim: rgb(39 39 42 / 40%);
+  --kanri-focus-light: #fff;
+  --kanri-focus-dark: #143675;
+  --kanri-selection: #bae6fd;
+  --kanri-selection-ink: #020617;
+  --kanri-priority-low: #e2e8f0;
+  --kanri-priority-high: #fde68a;
+  --kanri-priority-urgent: #fecdd3;
+  --kanri-success: #22c55e;
+  --kanri-overdue: #b91c1c;
+  --kanri-checklist: #e9d5ff;
+  --kanri-inline-code: rgb(0 0 0 / 10%);
+  --kanri-code-surface: #0d0d0d;
+  --kanri-code-ink: #fff;
+  --kanri-code-font: "JetBrainsMono", monospace;
+  --kanri-card-pink: #db2777;
+  --kanri-card-red: #dc2626;
+  --kanri-card-orange: #ea580c;
+  --kanri-card-yellow: #ca8a04;
+  --kanri-card-green: #16a34a;
+  --kanri-card-teal: #0d9488;
+  --kanri-card-blue: #2563eb;
+  --kanri-card-purple: #9333ea;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  overscroll-behavior: none;
+  scroll-behavior: smooth;
+  background-color: var(--kanri-startup-surface);
+}
+
+.smooth-dnd-container {
+  min-height: 40px !important;
+}
+
+body:has(.disable-animations) * {
+  -webkit-transition: none !important;
+  -moz-transition: none !important;
+  -o-transition: none !important;
+  transition: none !important;
+}
+
+.modal-scrim {
+  background-color: var(--kanri-dialog-scrim);
+}
+.priority-ink {
+  color: var(--kanri-selection-ink);
+}
+.priority-low {
+  background-color: var(--kanri-priority-low);
+}
+.priority-normal {
+  background-color: var(--kanri-selection);
+}
+.priority-high {
+  background-color: var(--kanri-priority-high);
+}
+.priority-urgent {
+  background-color: var(--kanri-priority-urgent);
+}
+.kanri-success-text {
+  color: var(--kanri-success);
+}
+.kanri-success-fill {
+  background-color: var(--kanri-success);
+}
+.kanri-overdue {
+  background-color: var(--kanri-overdue);
+}
+.kanri-swatch:hover {
+  filter: brightness(0.85);
+}
+
+:where(.default-layout)
+  :is(
+    button,
+    [role="button"],
+    a[href],
+    input,
+    select,
+    textarea,
+    summary,
+    [contenteditable="true"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible,
+.peer:focus-visible + .kanri-priority-choice {
+  outline: 2px solid var(--kanri-focus-light);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--kanri-focus-dark);
+  transition: none;
+}
+
+.peer:checked + .kanri-priority-choice {
+  background: var(--kanri-selection);
+  color: var(--kanri-selection-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.kanri-editor-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-dim-3) var(--elevation-1);
+  scrollbar-gutter: stable;
+}
+
+.kanri-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1rem;
+  border-radius: 0.375rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.kanri-menu-item:is(:focus-visible, [data-highlighted]) {
+  background: var(--elevation-2);
+}
+
+.kanri-calendar-event {
+  background-color: var(--elevation-3);
+}
+.kanri-calendar-event:hover {
+  background-color: var(--elevation-2);
+}
+.kanri-calendar-event-kind {
+  width: fit-content;
+  padding: 0 0.25rem;
+  border-radius: 0.2rem;
+  background: var(--kanri-selection);
+  color: var(--kanri-selection-ink);
+}
+.kanri-calendar-event[data-kind="Deadline"] .kanri-calendar-event-kind {
+  background: var(--kanri-priority-high);
+}
+.kanri-calendar-event[data-kind="Checklist"] .kanri-calendar-event-kind {
+  background: var(--kanri-checklist);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.default-layout .bg-pink-600 {
+  background-color: var(--kanri-card-pink);
+}
+.default-layout .bg-red-600 {
+  background-color: var(--kanri-card-red);
+}
+.default-layout .bg-orange-600 {
+  background-color: var(--kanri-card-orange);
+}
+.default-layout .bg-yellow-600 {
+  background-color: var(--kanri-card-yellow);
+}
+.default-layout .bg-green-600 {
+  background-color: var(--kanri-card-green);
+}
+.default-layout .bg-teal-600 {
+  background-color: var(--kanri-card-teal);
+}
+.default-layout .bg-blue-600 {
+  background-color: var(--kanri-card-blue);
+}
+.default-layout .bg-purple-600 {
+  background-color: var(--kanri-card-purple);
+}

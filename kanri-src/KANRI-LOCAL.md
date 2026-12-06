@@ -1,0 +1,49 @@
+# Kanri local user guide
+
+## Plan a board and choose a background
+
+Open **Home → Plan with AI**. Describe the project, revise the draft in chat or directly in the preview, and select **Create board** when ready. Select **Use your own image** to choose a local background.
+
+**Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key to the Linux keyring.
+
+## View Git history
+
+In **New board** or **Plan with AI**, select **Add a Git history view**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
+
+The local, read-only view requires Git on your computer. It shows commits, merges, branches, tags, and already fetched remote-tracking branches. Select a commit to see its message and changed files. Use **Refresh** after Git activity and **Load older commits** to see more history. Kanri displays up to 2,000 commits. Push events, pull requests, and forks require a hosting service connection.
+
+## Ask the agent
+
+Open a card and expand **Comments**. Type `@` or click **@ Mention**. Pick the agent, write a request, and select **Send**. Kanri sends the request, card text, and recent comments to the selected agent provider. The comment shows whether the agent is awaiting a reply, replied, or failed.
+
+Try one of these requests:
+
+- `@ChatGPT Review this card and write a three-step plan.`
+- `@ChatGPT Create a card titled Review the plan in To do.`
+- `@ChatGPT Move this card to Done.`
+- `@ChatGPT Mark this card complete.`
+- `@ChatGPT Mark all fishing cards complete and move them to Done.`
+
+You can ask the agent to create a set of cards from a plan. If you skip the destination, it uses an available To do, Todo, or Inbox list.
+
+Bulk requests include titles and list locations for up to 100 active cards on the current board.
+
+Replies can contain headings, lists, tables, links, and code. Kanri shows the new reply under the board bell. **Bell → Rules → Show desktop alerts** also enables Ubuntu alerts for replies. Kanri imports replies and runs queued card actions while the relevant board is open. If you leave the board, open it again to collect a pending reply or job.
+
+## Use the MCP connector
+
+Restart the MCP client after an update to discover new tools. Use `list_boards` to get board and list IDs.
+
+- `agent_inbox` lists assigned cards and their events. Open a card with `get_card` and post a reply with `post_agent_comment`.
+- `create_card` queues a card on the destination board. `move_card` queues a move on the source board and accepts a destination board for cross-board moves. The card must be assigned to the agent when the move is applied.
+- `get_card_job` reports `queued`, `done`, or `failed`. For a retry, pass the same UUID as `requestId` to avoid submitting two jobs.
+
+## Plan, organize, and find cards
+
+Open **Board menu → Activity log** for recent changes across the board. Select an active card name to open it.
+
+- **Board menu → Workflow rules** sets separate destinations for checking the last checklist item and marking a card complete. You can also set start dates on arrival and name the AI assignee.
+- **Board menu → Bulk move**, **Timeline**, and **List celebrations** handle groups of cards, date ranges, and effects when cards enter a list. **Edit Tags** lets you use swatches or a custom color.
+- **Today & search** opens from Home or the board menu. It includes Quick Capture, due dates across boards, saved searches, and assignee filters.
+- On a card, use **Description** for rich text, pasted images, and local attachments. Add named checklists or use **To card** to promote an item. **Assignees** and **Move card** let you change ownership and location.
+- Use **Bell → Rules** for the board default deadline reminder and desktop alerts. Override the deadline reminder in **Reminders and repeat** on the card. Deadline reminders are checked while the board is open.

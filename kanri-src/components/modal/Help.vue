@@ -1,0 +1,419 @@
+<!-- SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>, gitoak -->
+<!-- -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!--
+Kanri is an offline Kanban board app made using Tauri and Nuxt.
+Copyright (C) 2022-2025 trobonox <hello@trobo.dev>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
+
+<template>
+  <Modal @closeModal="$emit('closeModal')">
+    <template #content>
+      <main class="max-h-[calc(100dvh-5rem)] max-w-3xl overflow-y-auto pr-3">
+        <div class="flex flex-row items-start justify-between">
+          <h1 class="pointer-events-auto pr-5 text-2xl font-bold">
+            {{ $t("modals.help.title") }}
+          </h1>
+          <XMarkIcon
+            class="text-accent-hover size-6 cursor-pointer"
+            @click="$emit('closeModal')"
+          />
+        </div>
+        <h2 class="text-md text-dim-3 mb-4">
+          {{ $t("modals.help.resources") }}
+        </h2>
+        <section class="mb-5 space-y-2" aria-label="Local Kanri features">
+          <h3 class="text-xl font-bold">Using Kanri</h3>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Plan a board with AI</summary>
+            <p class="mt-2">From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Select Use your own image to choose a background from your computer.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Agent and MCP connections</summary>
+            <p class="mt-2">Open Settings → Connections to copy the local MCP client configuration or select Local Codex, OpenAI API, or Claude API. That provider powers Plan with AI and card mentions independently of MCP.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Git history</summary>
+            <p class="mt-2">When creating a board, select Add a Git history view and choose the top-level folder of a local repository. Select Open in Git history to see it first when you open the board. On existing boards, open Board menu → Git history to enable it.</p>
+            <p class="mt-2">The graph shows local commits, merges, and branch and tag labels. Select a commit to see its message and changed files. Use Repository settings to change the folder or opening view. Refresh rereads local history, including any remote-tracking branches already fetched by Git. Push events, forks, and pull requests aren’t part of local history.</p>
+          </details>
+          <details open class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Ask the agent</summary>
+            <p class="mt-2">Open a card → Comments. Type <kbd>@</kbd> or click <strong>@ Mention</strong>, choose the agent, write your request, then click <strong>Send</strong>. For example, “Create a card titled Review notes in To do” or “Move this card to Done”.</p>
+            <p class="mt-2">Replies appear as Markdown on the card. The board bell shows a new reply, and the optional desktop alert uses the same notification settings as deadline reminders. Keep the board open for Kanri to receive replies as they arrive. Automatic mentions use your selected agent provider.</p>
+            <p class="mt-2">A connected MCP agent can read its inbox, reply, and queue create or move jobs. Open the source board for moves or the destination board for new cards, then check the job result. The agent can move cards assigned to it through MCP. A card mention can also request bulk completion and moves on the current board.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Boards, lists, and workflows</summary>
+            <p class="mt-2">Use the board menu for Workflow rules, Bulk move, Timeline, List celebrations, Activity log, and Edit Tags. The Workflow rules screen has separate triggers for checklist completion, marking a card complete, and entering a list.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Today, search, and Quick Capture</summary>
+            <p class="mt-2">Open Today &amp; search from Home or the board menu. Check due dates across boards, capture a task to file later, or filter and save a search by priority, status, or assignee.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Inside a card</summary>
+            <p class="mt-2">Use the description toolbar for formatting, images, and inline files. Create named checklists and use To card to convert an item. Expand Assignees, Move card, or Reminders and repeat to configure the card.</p>
+          </details>
+        </section>
+        <h3 class="mb-2 text-xl font-bold">
+          {{ $t("modals.help.shortcuts") }}
+        </h3>
+        <ul class="ml-2 flex flex-col gap-2">
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              b
+            </kbd>
+            {{ $t("modals.help.ctrl+b") }}
+          </li>
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              d
+            </kbd>
+            {{ $t("modals.help.ctrl+d") }}
+          </li>
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              t
+            </kbd>
+            {{ $t("modals.help.ctrl+t") }}
+          </li>
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              n
+            </kbd>
+            {{ $t("modals.help.ctrl+n") }}
+          </li>
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 3h6l6 18h6" />
+                <path d="M14 3h7" />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              alt
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              &lt;
+            </kbd>
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              &gt;
+            </kbd>
+            {{ $t("modals.help.ctrl+alt+<>") }}
+          </li>
+          <li>
+            <kbd
+              v-if="osType === 'darwin'"
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-2 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              <svg
+                class="size-3 shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"
+                />
+              </svg>
+            </kbd>
+            <kbd
+              v-else
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              {{ $t("modals.help.ctrlKey") }}
+            </kbd>
+            +
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              +
+            </kbd>
+            <kbd
+              class="inline-flex min-h-[30px] items-center justify-center rounded-md border border-gray-200 bg-white px-1.5 py-1 font-mono text-sm text-gray-800 shadow-[0px_2px_0px_0px_rgba(0,0,0,0.08)] dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 dark:shadow-[0px_2px_0px_0px_rgba(255,255,255,0.1)]"
+            >
+              -
+            </kbd>
+            {{ $t("modals.help.ctrl++-") }}
+          </li>
+        </ul>
+        <h3 class="mb-2 mt-4 text-xl font-bold">
+          {{ $t("modals.help.support") }}
+        </h3>
+        <div class="flex flex-row gap-3">
+          <a
+            href="https://www.kanriapp.com/getting-started/faq"
+            target="_blank"
+            class="border-elevation-3 bg-elevation-3-hover flex flex-row items-center gap-2 rounded-md border px-4 py-1.5 transition-colors duration-300"
+          >
+            <BookOpenIcon class="size-6" />
+            {{ $t("modals.help.docs") }}
+          </a>
+          <a
+            href="https://github.com/trobonox/kanri/issues"
+            target="_blank"
+            class="border-elevation-3 bg-elevation-3-hover flex flex-row items-center gap-2 rounded-md border px-4 py-1.5 transition-colors duration-300"
+          >
+            <IconGithub class="size-6" />
+            {{ $t("modals.help.github") }}
+          </a>
+          <a
+            href="https://discord.gg/AVqHrvxB9C"
+            target="_blank"
+            class="border-elevation-3 bg-elevation-3-hover flex flex-row items-center gap-2 rounded-md border px-4 py-1.5 transition-colors duration-300"
+          >
+            <IconDiscord class="size-6" />
+            {{ $t("modals.help.discord") }}
+          </a>
+        </div>
+        <h3 class="mb-1 mt-4 text-xl font-bold">
+          {{ $t("modals.help.creditsTitle") }}
+        </h3>
+        <div class="block max-w-2xl">
+          <p class="text-dim-2 text-sm">
+            {{ $t("modals.help.creditsText1") }}
+            <br />
+          </p>
+          <p class="text-dim-2 text-sm">
+            {{ $t("modals.help.creditsText2") }}
+          </p>
+        </div>
+        <p class="mb-2 pt-2">
+          {{ $t("modals.help.copyrights", { email: "hello@trobo.dev" }) }}<br />
+          <span class="text-lg font-bold">Kanri </span>
+          <span class="text-accent-lighter">
+            {{
+              $t("modals.help.version", {
+                major: versionInfo.buildMajor,
+                minor: versionInfo.buildMinor,
+                revision: versionInfo.buildRevision,
+              })
+            }}
+          </span>
+          -
+          <nuxt-link
+            class="text-accent text-accent-darker-hover"
+            to="/licenses"
+            @click="$emit('closeModal')"
+          >
+            {{ $t("modals.help.thirdPartyLicenseNotices") }}
+          </nuxt-link>
+        </p>
+      </main>
+    </template>
+  </Modal>
+</template>
+
+<script setup lang="ts">
+import Modal from "@/components/Modal.vue";
+import versionInfo from "@/version_info.json";
+import { XMarkIcon } from "@heroicons/vue/24/solid";
+import { BookOpenIcon } from "@heroicons/vue/24/outline";
+import { platform } from "@tauri-apps/plugin-os";
+
+const osType = ref("");
+
+onMounted(async () => {
+  osType.value = platform();
+});
+
+defineEmits<{
+  (e: "closeModal"): void;
+}>();
+</script>
+
+<style scoped>
+ul {
+  list-style-type: circle;
+  list-style-position: inside;
+}
+</style>
