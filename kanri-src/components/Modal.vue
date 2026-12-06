@@ -19,7 +19,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
 <template>
-  <transition name="modal-fade">
+  <transition name="modal-fade" :css="animate">
     <div
       :class="{ 'modal-scrim-strong': !blurBackground }"
       class="modal z-huge size-screen inset-0 flex flex-col items-center justify-center modal-scrim bg-clip-padding"
@@ -49,10 +49,12 @@ const props = withDefaults(
     manageFocus?: boolean;
     active?: boolean;
     labelledBy?: string;
+    animate?: boolean;
   }>(),
   {
     blurBackground: true,
     clickOutsideToClose: true,
+    animate: true,
   }
 );
 

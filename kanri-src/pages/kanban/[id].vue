@@ -1831,10 +1831,8 @@ const openEditCardModal = (columnId: string, el: Card) => {
   currentlyActiveCardInfo.columnId = columnId;
   currentlyActiveCardInfo.card = el;
 
-  nextTick(() => {
-    editCardModalVisible.value = true;
-    draggingEnabled.value = false;
-  });
+  editCardModalVisible.value = true;
+  draggingEnabled.value = false;
 };
 
 function openLinkedCard() {

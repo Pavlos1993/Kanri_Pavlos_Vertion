@@ -19,6 +19,7 @@ limitations under the License.
   <Modal
     :blur-background="false"
     :active="active"
+    :animate="false"
     manage-focus
     labelled-by="kanri-card-dialog-title"
     @closeModal="closeEditor"
@@ -198,11 +199,12 @@ limitations under the License.
                       </h3>
                       <div class="flex w-full flex-row gap-4">
                         <input
-                          v-model="customColor"
+                          :value="customColor"
+                          @input="updateCustomColor(($event.target as HTMLInputElement).value)"
                           class="w-20"
                           type="color"
                         />
-                        <HexColorInput v-model="customColor" />
+                        <HexColorInput :model-value="customColor" @update:model-value="updateCustomColor" />
                       </div>
                     </div>
                   </div>
@@ -404,6 +406,7 @@ limitations under the License.
             </div>
             <ProgressRoot
               v-if="tasks.length"
+              :key="card?.id"
               :model-value="getTaskPercentage"
               :aria-label="$t('modals.editCard.taskTitle')"
               class="bg-elevation-2 relative mb-4 h-2 w-[96%] overflow-hidden rounded-full"
@@ -1017,6 +1020,16 @@ const updateCardPlanning = () => {
 };
 
 const updateDueDate = () => {
+  const card = props.card;
+  if (!card) return;
+  const storedDate = card.dueDate ? new Date(card.dueDate).getTime() : null;
+  const date = dueDate.value?.getTime() ?? null;
+  const storedRelative = card.isDueDateCounterRelative ?? settingsStore.defaultRelativeDueDatesEnabled;
+  if (
+    date === (storedDate !== null && Number.isFinite(storedDate) ? storedDate : null) &&
+    isDueDateCounterRelative.value === storedRelative &&
+    isDueDateCompleted.value === Boolean(card.isDueDateCompleted)
+  ) return;
   emit(
     "setCardDueDate",
     columnID.value,
@@ -1067,11 +1080,11 @@ const setCardColor = (
 const dateToLocalFormat = (date: Date) =>
   date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-watch(customColor, (newVal, oldVal) => {
-  if (newVal !== oldVal) {
-    setCardColor(columnID.value, props.card?.id, newVal);
-  }
-});
+function updateCustomColor(color: string) {
+  if (color === customColor.value) return;
+  customColor.value = color;
+  setCardColor(columnID.value, props.card?.id, color);
+}
 
 watch(
   () => props.card?.id,
@@ -1080,7 +1093,8 @@ watch(
   }
 );
 
-watch(props, (newVal) => {
+watch([() => props.card, () => props.columnId, () => props.globalTags], () => {
+  const newVal = props;
   if (newVal) {
     if (!newVal.card) return;
 

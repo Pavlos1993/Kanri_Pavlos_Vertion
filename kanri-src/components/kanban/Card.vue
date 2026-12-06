@@ -38,21 +38,17 @@ limitations under the License.
           class="flex w-full flex-row items-start justify-between"
         >
           <div class="mr-2 w-full min-w-0">
-            <ClickCounter
-              v-if="!cardNameEditMode"
-              @double-click="enableCardEditMode"
-              @single-click="$emit('openEditCardModal', card)"
+            <hr v-if="!cardNameEditMode && name === '---'" class="mt-0.5" @dblclick="enableCardEditMode" />
+            <button
+              v-else-if="!cardNameEditMode"
+              ref="cardNameText"
+              type="button"
+              class="block w-full break-words rounded-sm text-left"
+              @click="$emit('openEditCardModal', card)"
+              @keydown.f2.prevent="enableCardEditMode"
             >
-              <hr v-if="name === '---'" class="mt-0.5" />
-              <button
-                v-else
-                ref="cardNameText"
-                type="button"
-                class="block w-full break-words rounded-sm text-left"
-              >
-                {{ name }}
-              </button>
-            </ClickCounter>
+              {{ name }}
+            </button>
             <textarea
               v-else
               ref="cardNameInput"

@@ -143,7 +143,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         containerSpacingClass,
       ]"
       drag-class="kanri-card-pickup cursor-grabbing"
-      :animation-duration="cardMotionEnabled ? 125 : 0"
+      :animation-duration="cardMotionEnabled ? 65 : 0"
       :drop-placeholder="cardDropPlaceholder"
       drag-handle-selector=".kanbancard-drag"
       group-name="cards"
@@ -340,23 +340,6 @@ const cardMotionEnabled = computed(
 const cardDropPlaceholder = {
   className: "kanri-card-drop-slot",
   showOnTop: true,
-};
-
-const animateCardArrival = async (cardId?: string) => {
-  if (!cardId || !cardMotionEnabled.value) return;
-  await nextTick();
-  if (!cardMotionEnabled.value) return;
-  const card = columnDOMElement.value?.querySelector(
-    `[data-kanri-card-id="${CSS.escape(cardId)}"] > .kanban-card:not(.separator-card)`
-  );
-  card?.animate(
-    [
-      { transform: "translateY(3px) scale(0.975)", opacity: 0.78 },
-      { transform: "translateY(-1px) scale(1.008)", opacity: 1, offset: 0.62 },
-      { transform: "none", opacity: 1 },
-    ],
-    { duration: 170, easing: "cubic-bezier(0.2, 0.75, 0.25, 1)" }
-  );
 };
 
 function announceArrival(cardId?: string) {
@@ -714,9 +697,6 @@ const onDrop = (dropResult: any) => {
   ];
   updateStorage();
   if (enteredList) announceArrival(dropResult.payload.id);
-  if (dropResult.addedIndex !== null && dropResult.addedIndex !== dropResult.removedIndex) {
-    void animateCardArrival(dropResult.payload?.id);
-  }
 };
 
 const getChildPayload = (index: number) => {
