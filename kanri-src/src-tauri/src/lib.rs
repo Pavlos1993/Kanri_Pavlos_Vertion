@@ -12,6 +12,7 @@
 mod card_files;
 mod agent_requests;
 mod git_history;
+mod map_routes;
 mod mcp_connector;
 mod providers;
 
@@ -44,6 +45,7 @@ pub fn run() {
             git_history::pick_git_repository,
             git_history::read_git_history,
             git_history::read_git_commit,
+            map_routes::calculate_map_route,
             providers::provider_key,
             providers::test_provider,
             mcp_connector::mcp_connector_info,

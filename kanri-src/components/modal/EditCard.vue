@@ -370,6 +370,15 @@ limitations under the License.
               @attach="attachDescriptionFile"
             />
           </div>
+          <KanbanCardPlaces
+            v-if="active && props.card?.id && props.card.name !== '---'"
+            :key="`places-${props.card.id}`"
+            :places="places"
+            :map-enabled="mapEnabled"
+            class="mt-4"
+            @add="emit('pinCardPlace', $event)"
+            @show="showPlaceOnMap"
+          />
           <div>
             <div class="mb-1 mt-4 flex flex-row items-center gap-2">
               <h2 class="flex min-w-0 items-center gap-2 break-words text-lg font-semibold">
@@ -662,6 +671,8 @@ import type {
 import type { Ref } from "vue";
 
 import emitter from "@/utils/emitter";
+import type { BoardPlace } from "@/types/kanban-types";
+import type { PlaceMatch } from "@/utils/placeSearch";
 import { tagStyle } from "@/utils/tagColors";
 import { PhListChecks, PhArrowSquareOut } from "@phosphor-icons/vue";
 import { generateUniqueID } from "@/utils/idGenerator";
@@ -689,10 +700,14 @@ const props = defineProps<{
   boardId: string;
   fields: CustomField[];
   active: boolean;
+  mapEnabled: boolean;
+  places: BoardPlace[];
 }>();
 
 const emit = defineEmits<{
   (e: "closeModal", columnID: string): void;
+  (e: "pinCardPlace", place: PlaceMatch): void;
+  (e: "showCardPlace", id: string): void;
   (
     e: "setCardColor",
     columnID: string,
@@ -844,6 +859,11 @@ function closeEditor() {
   taskAddMode.value = false;
   showCustomColorPopup.value = false;
   emitter.emit("columnDraggingOn");
+}
+
+function showPlaceOnMap(id: string) {
+  closeEditor();
+  emit("showCardPlace", id);
 }
 
 const enableTitleEditing = () => {

@@ -281,7 +281,7 @@ const sortingOptionText = ref("Sort by creation date");
 const boardToBeDeletedIndex = ref(-1);
 const { t } = useI18n();
 
-const handleCreateBoard = ({ columns, title, gitHistory }: { columns?: Column[]; title: string; gitHistory?: GitHistorySettings }) => createNewBoard(title, columns, gitHistory);
+const handleCreateBoard = ({ columns, title, gitHistory, mapEnabled }: { columns?: Column[]; title: string; gitHistory?: GitHistorySettings; mapEnabled?: boolean }) => createNewBoard(title, columns, gitHistory, mapEnabled);
 
 onMounted(async () => {
   emitter.on("createBoard", handleCreateBoard);
@@ -348,7 +348,7 @@ const reverseCurrentSorting = async () => {
   boards.value.reverse();
 };
 
-const createNewBoard = async (title: string, columns?: Column[], gitHistory?: GitHistorySettings) => {
+const createNewBoard = async (title: string, columns?: Column[], gitHistory?: GitHistorySettings, mapEnabled?: boolean) => {
   const exampleColumns = [
     {
       cards: [
@@ -382,6 +382,7 @@ const createNewBoard = async (title: string, columns?: Column[], gitHistory?: Gi
     lastEdited: new Date(),
     title: title,
     ...(gitHistory ? { gitHistory } : {}),
+    ...(mapEnabled ? { mapEnabled } : {}),
   };
 
   boards.value = [...boards.value, board];

@@ -65,8 +65,8 @@
       },
       "csp": {
         "default-src": "'self' customprotocol: asset:",
-        "connect-src": "'self' ipc: http://ipc.localhost",
-        "img-src": "'self' asset: http://asset.localhost blob: data:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://tiles.openfreemap.org https://photon.komoot.io",
+        "img-src": "'self' asset: http://asset.localhost blob: data: https://tiles.openfreemap.org",
         "style-src": "'unsafe-inline' 'self'",
         "style-scr-elem": "'unsafe-inline' 'self'",
         "font-src": "'self' data:"

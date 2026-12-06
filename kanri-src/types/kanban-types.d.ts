@@ -24,7 +24,44 @@ export interface GitHistorySettings {
   openByDefault: boolean;
 }
 
+export interface BoardPlace {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  cardId?: string;
+}
+
+export type RouteMode = "driving" | "walking";
+
+export interface BoardRouteStop {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  placeId?: string;
+  cardId?: string;
+}
+
+export interface RouteEstimate {
+  distance: number;
+  duration: number;
+  path: [number, number][];
+  legs: Array<{ distance: number; duration: number }>;
+}
+
+export interface BoardRoute {
+  id: string;
+  name: string;
+  mode: RouteMode;
+  stops: BoardRouteStop[];
+  estimate?: RouteEstimate;
+}
+
 export declare interface Board {
+  mapEnabled?: boolean;
+  mapPlaces?: BoardPlace[];
+  mapRoutes?: BoardRoute[];
   gitHistory?: GitHistorySettings;
   background?: BackgroundSettings | null;
   columns: Array<Column>;

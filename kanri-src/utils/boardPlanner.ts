@@ -21,6 +21,7 @@ export const plannerReplySchema = z.object({
   reply: z.string().trim().min(1).max(8000),
   draft: boardDraftSchema.nullable(),
   suggestGitHistory: z.boolean().optional(),
+  suggestMap: z.boolean().optional(),
 });
 
 export type BoardDraft = z.infer<typeof boardDraftSchema>;

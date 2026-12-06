@@ -49,10 +49,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       :boards="boards"
       :agent-name="board.agentName || 'ChatGPT'"
       :board-id="board.id"
+      :map-enabled="Boolean(board.mapEnabled)"
+      :places="currentCardPlaces"
       :fields="(board.customFields || []).filter((field) => !field.hidden)"
       @archiveCard="archiveCard"
       @saveTemplate="saveTemplate"
       @setCardDetails="setCardDetails"
+      @pinCardPlace="pinCardPlace"
+      @showCardPlace="showBoardPlace"
       @closeModal="closeEditCardModal"
       @setCardColor="setCardColor"
       @setCardDescription="setCardDescription"
@@ -135,8 +139,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
         <div class="kanri-board-tools flex w-full flex-wrap items-center justify-between gap-2">
           <div class="kanri-board-tools-main flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <KanbanSearchBar v-if="boardView !== 'git'" v-model="searchQuery" />
-            <Dropdown v-if="boardView !== 'git'" align="start">
+            <KanbanSearchBar v-if="boardView !== 'git' && boardView !== 'map'" v-model="searchQuery" />
+            <Dropdown v-if="boardView !== 'git' && boardView !== 'map'" align="start">
               <template #trigger>
                 <span
                   class="bg-elevation-1 bg-elevation-2-hover text-normal inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm"
@@ -214,6 +218,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                 <PhGitBranch class="size-4" aria-hidden="true" />
                 Git history
               </button>
+              <button
+                v-if="board.mapEnabled"
+                type="button"
+                class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm"
+                :aria-pressed="boardView === 'map'"
+                @click="boardView = 'map'"
+              >
+                <PhMapTrifold class="size-4" aria-hidden="true" />
+                Map
+              </button>
             </div>
           </div>
 
@@ -278,6 +292,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                   <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'git'">
                     <PhGitBranch class="size-5" aria-hidden="true" /> Git history
                   </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="toggleBoardMap">
+                    <PhMapTrifold class="size-5" aria-hidden="true" /> {{ board.mapEnabled ? "Hide Map view" : "Enable Map view" }}
+                  </DropdownMenuItem>
                   <DropdownMenuItem v-if="board.background?.photoCredit" class="kanri-menu-item" @select="openBackgroundCredit">
                     <PhotoIcon class="size-5" aria-hidden="true" /> Photo credit{{ board.background.photoCredit.photographer ? ` · ${board.background.photoCredit.photographer}` : "" }}
                   </DropdownMenuItem>
@@ -338,7 +355,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
 
       <KanbanListCelebration ref="listCelebration" />
-      <div v-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-if="boardView === 'map'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanMapView :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
+          :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
+          @open-card="openEditCardModal" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
+      </div>
+      <div v-else-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanGitHistory :settings="board.gitHistory" @update:settings="setGitHistory" />
       </div>
       <div v-else-if="boardView === 'celebrations'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
@@ -571,6 +593,9 @@ import { useTauriStore } from "@/stores/tauriStore";
 
 import { applyDrag } from "@/utils/drag-n-drop";
 import emitter from "@/utils/emitter";
+import type { BoardRoute } from "@/types/kanban-types";
+import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
+import type { PlaceMatch } from "@/utils/placeSearch";
 import { generateUniqueID } from "@/utils/idGenerator";
 import { getAverageColor } from "~/utils/colorUtils";
 import { tagColor, tagStyle } from "@/utils/tagColors";
@@ -592,6 +617,7 @@ import {
   PhSparkle,
   PhFlowArrow,
   PhGitBranch,
+  PhMapTrifold,
   PhArrowsLeftRight,
   PhChartBarHorizontal,
   PhClockCounterClockwise,
@@ -655,7 +681,7 @@ const managementViews: Array<{ view: ManagementView; label: string }> = [
   { view: "templates", label: "Card templates" },
   { view: "fields", label: "Custom fields" },
 ];
-const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | ManagementView>("board");
+const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | "map" | ManagementView>("board");
 const managementMode = computed(
   () => managementViews.find((item) => item.view === boardView.value)?.view
 );
@@ -931,6 +957,12 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   if (destinationBoard.id !== board.value.id) {
     // IDs are local to the destination board. Keep the card's labels and field definitions usable there.
     if (destinationBoard.columns.some((column) => column.cards.some((item) => item.id === card.id))) card.id = generateUniqueID();
+    const linkedPlaces = board.value.mapPlaces?.filter((place) => place.cardId === cardId) ?? [];
+    if (linkedPlaces.length) {
+      board.value.mapPlaces = board.value.mapPlaces?.filter((place) => place.cardId !== cardId);
+      destinationBoard.mapPlaces = [...(destinationBoard.mapPlaces ?? []),
+        ...linkedPlaces.map((place) => ({ ...place, id: generateUniqueID(), cardId: card.id }))];
+    }
     for (const tag of card.tags ?? []) {
       if (!(destinationBoard.globalTags ?? []).some((item) => item.id === tag.id)) {
         (destinationBoard.globalTags ??= []).push({ ...tag });
@@ -1964,6 +1996,94 @@ const updateColumnProperties = (columnObj: Column) => {
 /**
  * Main method for updating the persistent storage, overrides old board with new one and saves to tauri store
  */
+const mapFocusPlace = ref<{ id: string }>();
+const currentCardPlaces = computed(() => {
+  const cardId = currentlyActiveCardInfo.card?.id;
+  return cardId ? (board.value.mapPlaces ?? []).filter((place) => place.cardId === cardId) : [];
+});
+
+function pinCardPlace(match: PlaceMatch) {
+  const cardId = currentlyActiveCardInfo.card?.id;
+  if (!cardId) return;
+  if (currentCardPlaces.value.some((place) =>
+    place.name === match.name && place.lat === match.lat && place.lng === match.lng)) return;
+  board.value.mapEnabled = true;
+  saveBoardPlaces([...(board.value.mapPlaces ?? []), {
+    id: generateUniqueID(), name: match.name, lat: match.lat, lng: match.lng, cardId,
+  }]);
+}
+
+function showBoardPlace(id: string) {
+  if (!board.value.mapPlaces?.some((place) => place.id === id)) return;
+  if (!board.value.mapEnabled) {
+    board.value.mapEnabled = true;
+    void updateStorage();
+  }
+  mapFocusPlace.value = { id };
+  boardView.value = "map";
+}
+
+function toggleBoardMap() {
+  mapFocusPlace.value = undefined;
+  board.value.mapEnabled = !board.value.mapEnabled;
+  if (board.value.mapEnabled) boardView.value = "map";
+  else if (boardView.value === "map") boardView.value = "board";
+  void updateStorage();
+}
+
+const routeCardIds = computed(() => board.value.columns.flatMap((column) =>
+  column.cards.flatMap((card) => card.id ? [card.id] : [])
+));
+
+function saveBoardRoute(route: BoardRoute) {
+  const routes = board.value.mapRoutes ?? [];
+  const exists = routes.some((entry) => entry.id === route.id);
+  board.value.mapRoutes = exists ? routes.map((entry) => entry.id === route.id ? route : entry) : [...routes, route];
+  void updateStorage();
+}
+
+function createRouteCards(routeId: string, columnId: string) {
+  const route = board.value.mapRoutes?.find((entry) => entry.id === routeId);
+  const column = activeColumns.value.find((entry) => entry.id === columnId);
+  if (!route || !column) return;
+
+  const knownIds = new Set(routeCardIds.value);
+  const places = [...(board.value.mapPlaces ?? [])];
+  const cards: Card[] = [];
+  const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const stops = route.stops.map((stop, index) => {
+    const place = places.find((entry) => entry.id === stop.placeId);
+    const linkedId = [stop.cardId, place?.cardId].find((id) => id && knownIds.has(id));
+    if (linkedId) return { ...stop, cardId: linkedId };
+
+    const cardId = generateUniqueID();
+    const leg = index > 0 ? route.estimate?.legs[index - 1] : undefined;
+    const travel = leg
+      ? `<p>${routeModeLabel[route.mode]} from ${escape(route.stops[index - 1].name)}: ${formatRouteDistance(leg.distance)}, about ${formatRouteDuration(leg.duration)}.</p>`
+      : "";
+    cards.push({
+      id: cardId,
+      name: stop.name,
+      description: `<p>Stop ${index + 1} of ${route.stops.length} on ${escape(route.name)}.</p>${travel}`,
+    });
+    if (place && !place.cardId) {
+      places[places.indexOf(place)] = { ...place, cardId };
+    } else {
+      places.push({ id: generateUniqueID(), name: stop.name, lat: stop.lat, lng: stop.lng, cardId });
+    }
+    return { ...stop, cardId };
+  });
+  if (!cards.length) return;
+  column.cards = [...column.cards, ...cards];
+  board.value.mapPlaces = places;
+  saveBoardRoute({ ...route, stops });
+}
+
+function saveBoardPlaces(places: NonNullable<Board["mapPlaces"]>) {
+  board.value.mapPlaces = places;
+  void updateStorage();
+}
+
 function setGitHistory(settings: Board["gitHistory"]) {
   board.value.gitHistory = settings;
   void updateStorage();

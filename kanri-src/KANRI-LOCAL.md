@@ -12,6 +12,18 @@ In **Plan with AI**, expand **Board options**, then use **Git repository** and s
 
 The local, read-only view requires Git on your computer. It shows commits, merges, branches, tags, and already fetched remote-tracking branches. Select a commit to see its message and changed files. Use **Refresh** after Git activity and **Load older commits** to see more history. Kanri displays up to 2,000 commits. Push events, pull requests, and forks require a hosting service connection.
 
+## Plan places on a map
+
+Enable **Add a Map view** from New Board or **Plan with AI → Board options**, or choose **Board menu → Enable Map view** on an existing board. In **Map**, select **Add place**, search a place name or address, choose a result, and select **Save place**. You can also click the map or use **Enter coordinates**. Open an individual card and expand **Places on map** to search and pin a place to that card. Use **Show on map** to jump to the pin. You can filter pins by list, open the linked card, or open **Directions** in Google Maps with the pin already set as the destination.
+
+Pins are saved with the board. The basemap loads from OpenFreeMap when you open Map. Place search sends the query to Photon. Your list of places remains available offline. **Hide Map view** preserves the pins.
+
+## Plan a multi-stop route
+
+Open **Map → Plan route**, give the itinerary a name, and use **Add a stop** to pick an existing pin or search for a place. Move stops up or down to set the order. Choose **Driving** or **Walking** and select **Calculate route** to draw the route and see estimated distance and time for each leg. Kanri sends the stop coordinates to the FOSSGIS routing service when you calculate. Calculations require internet access and do not require an API key.
+
+Use **Save itinerary** to keep the route on the board, then reopen it from **Saved itineraries**. If you want tasks for the trip, expand **Create cards**, choose a destination list, and confirm the preview. Kanri adds one card per stop that does not already have a linked card. Saved itineraries and previously calculated estimates remain available offline.
+
 ## Ask the agent
 
 Open a card and expand **Comments**. Type `@` or click **@ Mention**. Pick the agent, write a request, and select **Send**. Kanri sends the request, card text, and recent comments to the selected agent provider. The comment shows whether the agent is awaiting a reply, replied, or failed.

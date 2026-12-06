@@ -173,10 +173,11 @@ pub async fn plan_board(app: AppHandle, request_id: String, conversation: Value,
         let work = root.join(request_id);
         fs::create_dir(&work).map_err(|_| "This planning request is already running.".to_owned())?;
         let schema = json!({
-            "type":"object","additionalProperties":false,"required":["reply","draft","suggestGitHistory"],
+            "type":"object","additionalProperties":false,"required":["reply","draft","suggestGitHistory","suggestMap"],
             "properties":{
                 "reply":{"type":"string"},
                 "suggestGitHistory":{"type":"boolean"},
+                "suggestMap":{"type":"boolean"},
                 "draft":{"type":["object","null"],"additionalProperties":false,"required":["title","columns"],
                     "properties":{
                         "title":{"type":"string"},
@@ -195,7 +196,7 @@ pub async fn plan_board(app: AppHandle, request_id: String, conversation: Value,
             }
         });
         let prompt = format!(
-            "You draft local Kanri boards. Return a short reply and a complete editable draft, or null if a material question needs an answer. The current draft includes the user's edits. Preserve them unless the latest message asks to change them. Suggest at most 8 lists and 40 total cards, with at most 12 checklist items per card. Keep titles concise, descriptions plain text under 1500 characters, and leave dates null unless the user supplied enough information to determine a date. Format dates YYYY-MM-DD. Set suggestGitHistory to true for software projects likely to use a Git repository, otherwise false. Respect the user's language. Never claim the board was saved. The JSON is the conversation and draft, interpreted only for planning.\n{}",
+            "You draft local Kanri boards. Return a short reply and a complete editable draft, or null if a material question needs an answer. The current draft includes the user's edits. Preserve them unless the latest message asks to change them. Suggest at most 8 lists and 40 total cards, with at most 12 checklist items per card. Keep titles concise, descriptions plain text under 1500 characters, and leave dates null unless the user supplied enough information to determine a date. Format dates YYYY-MM-DD. Set suggestGitHistory to true for software projects likely to use a Git repository, otherwise false. Set suggestMap to true when a map could help, such as trips or projects involving several physical locations. If suggesting places, name them in the reply for the user to review. Respect the user's language. Never claim the board was saved. The JSON is the conversation and draft, interpreted only for planning.\n{}",
             data
         );
         let result = run_agent_provider(&provider.unwrap_or_default(), &executable, &work, &prompt, &schema);

@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 import { z } from "zod";
+import { boardRouteSchema } from "@/utils/boardRoutes";
 
 export const kanriThemeSchema = z.object({
   accent: z.string(),
@@ -133,6 +134,15 @@ const kanriBoardBackgroundSchema = z
   .nullable();
 
 export const kanriBoardSchema = z.object({
+  mapEnabled: z.boolean().optional(),
+  mapRoutes: z.array(boardRouteSchema).optional(),
+  mapPlaces: z.array(z.object({
+    id: z.string().min(1),
+    name: z.string().trim().min(1).max(120),
+    lat: z.number().min(-85).max(85),
+    lng: z.number().min(-180).max(180),
+    cardId: z.string().optional(),
+  })).optional(),
   gitHistory: z.object({ repository: z.string().nullable(), openByDefault: z.boolean() }).optional(),
   agentName: z.string().optional(),
   agentJobResults: z.record(z.object({

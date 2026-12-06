@@ -30,7 +30,7 @@ type Events = {
   columnDraggingOff: void;
   columnDraggingOn: void;
 
-  createBoard: { columns?: Array<Column>; title: string; gitHistory?: GitHistorySettings };
+  createBoard: { columns?: Array<Column>; title: string; gitHistory?: GitHistorySettings; mapEnabled?: boolean };
 
   enableColumnCardAddMode: string;
   enableColumnTitleEditing: string;

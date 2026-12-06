@@ -34,11 +34,13 @@
         <details class="planner-options" @toggle="keepLatestVisible">
           <summary>
             Board options
-            <span v-if="suggestGitHistory && !gitHistory" class="planner-message"> — Git history suggested</span>
+            <span v-if="suggestMap && !mapEnabled" class="planner-message"> — Map suggested</span>
+            <span v-else-if="suggestGitHistory && !gitHistory" class="planner-message"> — Git history suggested</span>
           </summary>
           <fieldset class="planner-git" :disabled="saving || pickingBackground">
-            <legend>Git repository</legend>
+            <legend>Optional views and background</legend>
             <GitHistoryOptions v-model="gitHistory" :suggested="suggestGitHistory" />
+            <label class="planner-map-option"><input v-model="mapEnabled" type="checkbox" /> Add a Map view</label>
             <button v-if="!background" type="button" class="planner-button" @click="chooseBackground">Use your own image</button>
             <PlannerBackground :background="background" :busy="saving || pickingBackground" @replace="chooseBackground" @remove="removeBackground" @error="backgroundError = $event" />
             <p v-if="backgroundError" class="planner-message" role="alert">{{ backgroundError }}</p>
@@ -132,6 +134,8 @@ const background = useState<BackgroundSettings | null>("planner-background", () 
 const pickingBackground = ref(false);
 const backgroundError = ref("");
 const gitHistory = useState<GitHistorySettings | undefined>("planner-git-history", () => undefined);
+const mapEnabled = useState("planner-map-enabled", () => false);
+const suggestMap = useState("planner-suggest-map", () => false);
 const suggestGitHistory = useState("planner-suggest-git-history", () => false);
 const transcript = ref<HTMLElement>();
 const composer = ref<HTMLTextAreaElement>();
@@ -219,6 +223,7 @@ async function requestDraft() {
       return;
     }
     messages.value.push({ role: "assistant", text: reply.data.reply });
+    suggestMap.value = reply.data.suggestMap ?? false;
     if (reply.data.draft) {
       draft.value = reply.data.draft;
       suggestGitHistory.value = reply.data.suggestGitHistory ?? false;
@@ -240,6 +245,7 @@ async function createBoard() {
     const board = draftToBoard(draft.value, id);
     if (background.value) board.background = background.value;
     if (gitHistory.value) board.gitHistory = gitHistory.value;
+    if (mapEnabled.value) board.mapEnabled = true;
     const saved = await store.get<Board[]>("boards") ?? [];
     const existing = saved.findIndex((entry) => entry.id === id);
     const next = [...saved];
@@ -254,6 +260,8 @@ async function createBoard() {
     backgroundError.value = "";
     gitHistory.value = undefined;
     suggestGitHistory.value = false;
+    suggestMap.value = false;
+    mapEnabled.value = false;
     input.value = "";
     error.value = "";
     if (router.currentRoute.value.path === "/plan") await router.push(`/kanban/${board.id}`);
@@ -293,6 +301,7 @@ async function createBoard() {
 .planner-options { border-top: 1px solid var(--desktop-edge); padding: 0.35rem 0; }
 .planner-options > summary { cursor: pointer; font-size: 0.875rem; padding-block: 0.35rem; }
 .planner-git { min-width: 0; max-height: min(13rem, 26dvh); overflow: auto; }
+.planner .planner-map-option { display: flex; align-items: center; gap: 0.4rem; margin-block-end: 0.55rem; }
 .planner-git legend { font-size: 0.75rem; color: var(--text-dim-1); }
 .planner-form, .planner-preview { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
 .planner-form { margin-top: 0; padding-top: 0.55rem; border-top: 1px solid var(--desktop-edge); }

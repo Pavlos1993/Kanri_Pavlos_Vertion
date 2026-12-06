@@ -94,6 +94,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </div>
         </section>
         <GitHistoryOptions v-model="gitHistory" />
+        <label class="flex items-center gap-2 text-sm"><input v-model="mapEnabled" type="checkbox" /> Add a Map view</label>
         <section
           id="buttons"
           class="mt-6 flex w-full flex-row items-center justify-end gap-8"
@@ -186,6 +187,7 @@ const addColumnAndScrollToEnd = () => {
 };
 
 const gitHistory = ref<GitHistorySettings>();
+const mapEnabled = ref(false);
 
 const createNewBoard = () => {
   if (newBoardName.value == null || !/\S/.test(newBoardName.value)) return;
@@ -194,6 +196,7 @@ const createNewBoard = () => {
     columns: exampleColumns.value ? undefined : columns.value,
     title: newBoardName.value,
     gitHistory: gitHistory.value,
+    mapEnabled: mapEnabled.value,
   });
 
   closeModal();
@@ -201,6 +204,7 @@ const createNewBoard = () => {
 
 const closeModal = () => {
   gitHistory.value = undefined;
+  mapEnabled.value = false;
   newBoardName.value = "";
   boardNameEmptyError.value = false; // we do not want to show the error before the user clicks outside the input for the first time
   exampleColumns.value = false;

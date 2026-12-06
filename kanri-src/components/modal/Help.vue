@@ -49,6 +49,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <p class="mt-2">In Plan with AI, open Board options and use Git repository to turn on Git history before sending your first message. You can also enable it in New Board. Choose the top-level folder of a local repository. Select Open in Git history to see it first when you open the board. On existing boards, open Board menu → Git history to enable it.</p>
             <p class="mt-2">The graph shows local commits, merges, and branch and tag labels. Select a commit to see its message and changed files. Use Repository settings to change the folder or opening view. Refresh rereads local history, including any remote-tracking branches already fetched by Git. Push events, forks, and pull requests aren’t part of local history.</p>
           </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Map view</summary>
+            <p class="mt-2">Select Add a Map view when creating a board, or choose Board menu → Enable Map view. In Map, select Add place, search a place or address, choose a result, then save. You can also click the map to set the pin. In a card, open Places on map to search and pin directly, or use Show on map to jump to a saved place. Map filters places by list. Directions opens Google Maps in your browser with the pin as the destination. The basemap needs an internet connection. Saved pins remain available in the places list.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Plan a route</summary>
+            <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary on the board, then use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access.</p>
+          </details>
           <details open class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Ask the agent</summary>
             <p class="mt-2">Open a card → Comments. Type <kbd>@</kbd> or click <strong>@ Mention</strong>, choose the agent, write your request, then click <strong>Send</strong>. For example, “Create a card titled Review notes in To do” or “Move this card to Done”.</p>

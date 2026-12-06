@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use std::{fs, path::{Component, Path, PathBuf}, process::Command};
+use std::{fs, path::{Component, Path, PathBuf}, process::{Command, Stdio}};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 
@@ -58,12 +58,22 @@ pub fn open_card_attachment(app: AppHandle, id: String, name: String) -> Result<
 }
 
 #[tauri::command]
-pub fn open_card_link(url: String) -> Result<(), String> {
+pub async fn open_card_link(url: String) -> Result<(), String> {
     let url = tauri::Url::parse(&url).map_err(|_| "Enter a valid web URL")?;
     if !matches!(url.scheme(), "http" | "https") || !url.username().is_empty() || url.password().is_some() {
         return Err("Only HTTP and HTTPS links without credentials are supported".into());
     }
-    open_target(std::ffi::OsStr::new(url.as_str()))
+    tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "linux")]
+        match Command::new("gio").args(["open", url.as_str()])
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status() {
+            Ok(status) if status.success() => return Ok(()),
+            Ok(_) => return Err("The system could not open this link in a browser.".into()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.to_string()),
+        }
+        open_target(std::ffi::OsStr::new(url.as_str()))
+    }).await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
