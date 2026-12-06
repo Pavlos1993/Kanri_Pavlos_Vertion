@@ -8,7 +8,7 @@ Open **Home → Plan with AI**. Describe the project, revise the draft in chat o
 
 ## View Git history
 
-In **New board** or **Plan with AI**, select **Add a Git history view**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
+In **Plan with AI**, use **Git repository** below the project brief and select **Add a Git history view**. You can set this up before sending your first message. The same option is available in **New board**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
 
 The local, read-only view requires Git on your computer. It shows commits, merges, branches, tags, and already fetched remote-tracking branches. Select a commit to see its message and changed files. Use **Refresh** after Git activity and **Load older commits** to see more history. Kanri displays up to 2,000 commits. Push events, pull requests, and forks require a hosting service connection.
 

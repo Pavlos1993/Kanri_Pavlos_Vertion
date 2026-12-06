@@ -29,6 +29,10 @@
         <form class="planner-form" @submit.prevent="send">
           <label for="project-brief">{{ messages.length ? "Message" : "Project brief" }}</label>
           <textarea id="project-brief" v-model="input" rows="4" maxlength="4000" :disabled="busy || saving" placeholder="I’m planning a website launch…" />
+          <fieldset class="planner-git" :disabled="saving">
+            <legend>Git repository</legend>
+            <GitHistoryOptions v-model="gitHistory" :suggested="suggestGitHistory" />
+          </fieldset>
           <p>Kanri sends this conversation and draft to {{ providerLabel }}.</p>
           <button type="submit" class="planner-button" :disabled="!input.trim() || busy || saving">Send</button>
         </form>
@@ -51,7 +55,6 @@
             Board name
             <input v-model="draft.title" maxlength="160" />
           </label>
-          <GitHistoryOptions v-model="gitHistory" :suggested="suggestGitHistory" />
           <div v-for="(column, columnIndex) in draft.columns" :key="columnIndex" class="planner-list">
             <div class="planner-row">
               <label>
@@ -231,6 +234,8 @@ async function createBoard() {
 .planner-messages { display: grid; gap: 0.75rem; max-height: 23rem; overflow: auto; }
 .planner-messages li { padding-bottom: 0.55rem; border-bottom: 1px solid var(--desktop-edge); }
 .planner-messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.planner-git { min-width: 0; border-top: 1px solid var(--desktop-edge); }
+.planner-git legend { font-size: 0.875rem; padding-inline-end: 0.5rem; }
 .planner-form, .planner-preview { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
 .planner label { display: grid; gap: 0.25rem; font-size: 0.875rem; min-width: 0; }
 .planner :is(input:not([type="checkbox"]), textarea) { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--desktop-edge); border-radius: 0.45rem; background: var(--elevation-2); color: var(--text); }
