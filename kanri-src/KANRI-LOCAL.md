@@ -2,13 +2,13 @@
 
 ## Plan a board and choose a background
 
-Open **Home → Plan with AI**. Describe the project, revise the draft in chat or directly in the preview, and select **Create board** when ready. Select **Use your own image** to choose a local background.
+Open **Home → Plan with AI**. Describe the project, revise the draft in chat or directly in the preview, and select **Create board** when ready. The agent may ask follow-up questions before drafting. Scroll the conversation independently, or select **Jump to latest** to return to the newest reply. Expand **Board options** to link Git or choose a local image.
 
 **Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key to the Linux keyring.
 
 ## View Git history
 
-In **Plan with AI**, use **Git repository** below the project brief and select **Add a Git history view**. You can set this up before sending your first message. The same option is available in **New board**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
+In **Plan with AI**, expand **Board options**, then use **Git repository** and select **Add a Git history view**. You can set this up before sending your first message. The same option is available in **New board**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
 
 The local, read-only view requires Git on your computer. It shows commits, merges, branches, tags, and already fetched remote-tracking branches. Select a commit to see its message and changed files. Use **Refresh** after Git activity and **Load older commits** to see more history. Kanri displays up to 2,000 commits. Push events, pull requests, and forks require a hosting service connection.
 

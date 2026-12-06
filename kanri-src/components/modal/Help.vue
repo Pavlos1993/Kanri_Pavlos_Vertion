@@ -38,7 +38,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <h3 class="text-xl font-bold">Using Kanri</h3>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a board with AI</summary>
-            <p class="mt-2">From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Select Use your own image to choose a background from your computer.</p>
+            <p class="mt-2">From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Reply to any follow-up questions in the fixed composer. Scroll older messages or use Jump to latest. Expand Board options to link a repository or choose a local image.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Agent and MCP connections</summary>
@@ -46,7 +46,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Git history</summary>
-            <p class="mt-2">In Plan with AI, use Git repository below the project brief to turn on Git history before sending your first message. You can also enable it in New Board. Choose the top-level folder of a local repository. Select Open in Git history to see it first when you open the board. On existing boards, open Board menu → Git history to enable it.</p>
+            <p class="mt-2">In Plan with AI, open Board options and use Git repository to turn on Git history before sending your first message. You can also enable it in New Board. Choose the top-level folder of a local repository. Select Open in Git history to see it first when you open the board. On existing boards, open Board menu → Git history to enable it.</p>
             <p class="mt-2">The graph shows local commits, merges, and branch and tag labels. Select a commit to see its message and changed files. Use Repository settings to change the folder or opening view. Refresh rereads local history, including any remote-tracking branches already fetched by Git. Push events, forks, and pull requests aren’t part of local history.</p>
           </details>
           <details open class="rounded-md border border-elevation-3 p-2 text-sm">

@@ -11,43 +11,57 @@
     <div v-if="saveError" class="planner-message" role="alert">{{ saveError }}</div>
 
     <div class="planner-layout">
-      <section class="planner-pane" aria-labelledby="planner-chat">
+      <section class="planner-pane planner-chat" aria-labelledby="planner-chat">
         <h2 id="planner-chat">Project chat</h2>
-        <ol v-if="messages.length" class="planner-messages" aria-label="Conversation">
-          <li v-for="(message, index) in messages" :key="index">
-            <strong>{{ message.role === "user" ? "You" : "Agent" }}</strong>
-            <p>{{ message.text }}</p>
-          </li>
-        </ol>
-        <p v-else class="planner-message">Start with the goal, the work involved, and any dates you already know.</p>
+        <div class="planner-thread">
+          <div ref="transcript" class="planner-transcript" role="log" aria-label="Conversation" tabindex="0" @scroll.passive="updateScrollPosition">
+            <ol v-if="messages.length" class="planner-messages">
+              <li v-for="(message, index) in messages" :key="index" :class="['planner-bubble', { 'planner-bubble-own': message.role === 'user' }]">
+                <strong>{{ message.role === "user" ? "You" : "Agent" }}</strong>
+                <p>{{ message.text }}</p>
+              </li>
+            </ol>
+            <p v-else class="planner-message">Start with the goal, the work involved, and any dates you already know.</p>
 
-        <p v-if="busy" role="status" class="planner-message">The agent is working on your draft…</p>
-        <div v-if="error" class="planner-message" role="alert">
-          {{ error }} <button type="button" class="planner-button" :disabled="busy || saving" @click="requestDraft">Retry</button>
+            <p v-if="busy" role="status" class="planner-message">Agent is thinking…</p>
+            <div v-if="error" class="planner-message" role="alert">
+              {{ error }} <button type="button" class="planner-button" :disabled="busy || saving" @click="requestDraft">Retry</button>
+            </div>
+          </div>
+          <button v-if="!atLatest" type="button" class="planner-button planner-jump" @click="jumpToLatest">Jump to latest</button>
         </div>
+
+        <details class="planner-options" @toggle="keepLatestVisible">
+          <summary>
+            Board options
+            <span v-if="suggestGitHistory && !gitHistory" class="planner-message"> — Git history suggested</span>
+          </summary>
+          <fieldset class="planner-git" :disabled="saving || pickingBackground">
+            <legend>Git repository</legend>
+            <GitHistoryOptions v-model="gitHistory" :suggested="suggestGitHistory" />
+            <button v-if="!background" type="button" class="planner-button" @click="chooseBackground">Use your own image</button>
+            <PlannerBackground :background="background" :busy="saving || pickingBackground" @replace="chooseBackground" @remove="removeBackground" @error="backgroundError = $event" />
+            <p v-if="backgroundError" class="planner-message" role="alert">{{ backgroundError }}</p>
+          </fieldset>
+        </details>
 
         <form class="planner-form" @submit.prevent="send">
           <label for="project-brief">{{ messages.length ? "Message" : "Project brief" }}</label>
-          <textarea id="project-brief" v-model="input" rows="4" maxlength="4000" :disabled="busy || saving" placeholder="I’m planning a website launch…" />
-          <fieldset class="planner-git" :disabled="saving">
-            <legend>Git repository</legend>
-            <GitHistoryOptions v-model="gitHistory" :suggested="suggestGitHistory" />
-          </fieldset>
+          <div class="planner-compose">
+            <textarea id="project-brief" ref="composer" v-model="input" rows="2" maxlength="4000" :disabled="saving" :placeholder="messages.length ? 'Reply to the agent…' : 'I’m planning a website launch…'" />
+            <button type="submit" class="planner-primary" :disabled="!input.trim() || busy || saving">Send</button>
+          </div>
           <p>Kanri sends this conversation and draft to {{ providerLabel }}.</p>
-          <button type="submit" class="planner-button" :disabled="!input.trim() || busy || saving">Send</button>
         </form>
       </section>
 
-      <section class="planner-pane" aria-labelledby="planner-preview">
+      <section class="planner-pane planner-board-preview" aria-labelledby="planner-preview">
         <div class="planner-preview-header">
           <h2 id="planner-preview">Board preview</h2>
           <button type="button" class="planner-primary" :disabled="!validDraft || busy || saving || pickingBackground" @click="createBoard">
             {{ saving ? "Creating…" : "Create board" }}
           </button>
         </div>
-        <button v-if="!background" type="button" class="planner-button" :disabled="saving || pickingBackground" @click="chooseBackground">Use your own image</button>
-        <PlannerBackground :background="background" :busy="saving || pickingBackground" @replace="chooseBackground" @remove="background = null" @error="backgroundError = $event" />
-        <p v-if="backgroundError" class="planner-message" role="alert">{{ backgroundError }}</p>
         <p v-if="!draft" class="planner-message">Your draft will appear here after the agent has enough information.</p>
         <fieldset v-else :disabled="busy || saving" class="planner-preview">
           <legend class="sr-only">Edit the board draft</legend>
@@ -119,9 +133,38 @@ const pickingBackground = ref(false);
 const backgroundError = ref("");
 const gitHistory = useState<GitHistorySettings | undefined>("planner-git-history", () => undefined);
 const suggestGitHistory = useState("planner-suggest-git-history", () => false);
+const transcript = ref<HTMLElement>();
+const composer = ref<HTMLTextAreaElement>();
+const atLatest = ref(true);
 const providerLabel = ref("your signed-in Codex agent");
 const labels = { codex: "your signed-in Codex agent", openai: "OpenAI", claude: "Claude" };
-onMounted(async () => { try { providerLabel.value = labels[(await savedAgentProvider()).kind]; } catch { /* use initial label */ } });
+onMounted(async () => {
+  jumpToLatest();
+  try { providerLabel.value = labels[(await savedAgentProvider()).kind]; } catch { /* use initial label */ }
+});
+
+function updateScrollPosition() {
+  const panel = transcript.value;
+  if (panel) atLatest.value = panel.scrollHeight - panel.clientHeight - panel.scrollTop <= 24;
+}
+
+function jumpToLatest() {
+  const panel = transcript.value;
+  if (panel) panel.scrollTop = panel.scrollHeight;
+  atLatest.value = true;
+}
+
+function keepLatestVisible() {
+  if (atLatest.value) jumpToLatest();
+  else updateScrollPosition();
+}
+
+watch([() => messages.value.length, busy, error, suggestGitHistory], keepLatestVisible, { flush: "post" });
+
+function removeBackground() {
+  background.value = null;
+  backgroundError.value = "";
+}
 
 async function chooseBackground() {
   if (pickingBackground.value) return;
@@ -149,8 +192,10 @@ function setChecklist(card: DraftCard, event: Event) {
 function send() {
   const text = input.value.trim();
   if (!text || busy.value || saving.value) return;
+  atLatest.value = true;
   messages.value.push({ role: "user", text });
   input.value = "";
+  composer.value?.focus({ preventScroll: true });
   void requestDraft();
 }
 
@@ -231,12 +276,28 @@ async function createBoard() {
 .planner-back:hover { text-decoration: underline; }
 .planner-layout { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 1rem; align-items: start; }
 .planner-pane { padding: 1rem; border: 1px solid var(--desktop-edge); border-radius: 0.85rem; background: var(--elevation-1); min-width: 0; }
-.planner-messages { display: grid; gap: 0.75rem; max-height: 23rem; overflow: auto; }
-.planner-messages li { padding-bottom: 0.55rem; border-bottom: 1px solid var(--desktop-edge); }
-.planner-messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.planner-git { min-width: 0; border-top: 1px solid var(--desktop-edge); }
-.planner-git legend { font-size: 0.875rem; padding-inline-end: 0.5rem; }
+.planner-chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  height: clamp(28rem, calc(100dvh - 9rem), 54rem);
+}
+.planner-board-preview { max-height: clamp(28rem, calc(100dvh - 9rem), 54rem); overflow: auto; }
+.planner-thread { position: relative; min-height: 0; }
+.planner-transcript { height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0.25rem 0.5rem 1rem 0.25rem; }
+.planner-messages { display: grid; gap: 0.65rem; }
+.planner-bubble { justify-self: start; max-width: 90%; min-width: 0; padding: 0.55rem 0.75rem; background: var(--elevation-2); border-radius: 0.75rem; }
+.planner-bubble-own { justify-self: end; background: var(--elevation-3); }
+.planner-bubble strong { font-size: 0.75rem; color: var(--text-dim-1); }
+.planner-bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.planner-jump { position: absolute; inset-block-end: 0.5rem; inset-inline-end: 1.15rem; border: 1px solid var(--desktop-edge); }
+.planner-options { border-top: 1px solid var(--desktop-edge); padding: 0.35rem 0; }
+.planner-options > summary { cursor: pointer; font-size: 0.875rem; padding-block: 0.35rem; }
+.planner-git { min-width: 0; max-height: min(13rem, 26dvh); overflow: auto; }
+.planner-git legend { font-size: 0.75rem; color: var(--text-dim-1); }
 .planner-form, .planner-preview { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
+.planner-form { margin-top: 0; padding-top: 0.55rem; border-top: 1px solid var(--desktop-edge); }
+.planner-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
+.planner-compose textarea { resize: none; }
 .planner label { display: grid; gap: 0.25rem; font-size: 0.875rem; min-width: 0; }
 .planner :is(input:not([type="checkbox"]), textarea) { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--desktop-edge); border-radius: 0.45rem; background: var(--elevation-2); color: var(--text); }
 .planner-preview-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
@@ -252,7 +313,7 @@ async function createBoard() {
 .planner-button:hover:not(:disabled) { background: var(--elevation-3); }
 .planner-primary { background: var(--accent); color: var(--text-buttons); white-space: nowrap; }
 .planner :is(.planner-button, .planner-primary):disabled { background: var(--elevation-2); color: var(--text-dim-2); cursor: not-allowed; }
-.planner :is(button, input, textarea, a, summary):focus-visible {
+.planner :is(button, input, textarea, a, summary, .planner-transcript):focus-visible {
   outline: 2px solid var(--kanri-focus-light);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px var(--kanri-focus-dark);
@@ -263,5 +324,6 @@ async function createBoard() {
 @media (max-width: 55rem) {
   .planner-layout { grid-template-columns: minmax(0, 1fr); }
   .planner { padding: 1rem; }
+  .planner-board-preview { max-height: none; overflow: visible; }
 }
 </style>
