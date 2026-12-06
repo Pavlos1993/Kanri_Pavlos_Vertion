@@ -2,6 +2,22 @@
 
 A customized, offline-first Kanban desktop app based on Kanri 0.8.2. Boards live on your computer. AI features, the optional MCP connector, and your local Git history can be used independently.
 
+## Screenshots
+
+Screenshots show Kanri with a sample website launch project.
+
+### Kanban board
+
+![Kanri board with color-coded cards, priorities, and due dates](docs/screenshots/kanban-board.png)
+
+### AI Board Designer
+
+![Planner chat alongside an editable board draft](docs/screenshots/ai-board-designer.png)
+
+### Git history
+
+![Local Git commit graph with a merge selected and its changed files visible](docs/screenshots/git-history.png)
+
 ## What’s included
 
 - Kanban, table, calendar, and timeline views, with search, saved searches, quick capture, and bulk moves.
