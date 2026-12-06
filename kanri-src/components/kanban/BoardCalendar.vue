@@ -32,6 +32,26 @@
         </button>
       </div>
     </div>
+    <details class="mb-3 rounded-md border border-elevation-3 p-2 text-sm">
+      <summary class="cursor-pointer font-semibold">Google Calendar and iCal</summary>
+      <div class="mt-2 grid gap-2">
+        <p>Connect a Google iCal feed to show read-only events on this board. Export Kanri dates as an .ics file to import into Google Calendar.</p>
+        <form v-if="!feedConnected" class="flex flex-wrap items-end gap-2" @submit.prevent="connectCalendar">
+          <label class="grid min-w-0 flex-1 gap-1">
+            Google iCal address
+            <input v-model.trim="feedAddress" type="password" maxlength="2048" autocomplete="off" class="rounded-md border border-elevation-3 bg-elevation-2 px-2 py-1" />
+          </label>
+          <button type="submit" class="calendar-button" :disabled="feedBusy || !feedAddress">Connect Google Calendar</button>
+        </form>
+        <div class="flex flex-wrap gap-2">
+          <button v-if="feedConnected" type="button" class="calendar-button" :disabled="feedBusy" @click="refreshCalendar()">Refresh events</button>
+          <button v-if="feedConnected" type="button" class="calendar-button" :disabled="feedBusy" @click="disconnectCalendar">Disconnect</button>
+          <button type="button" class="calendar-button" :disabled="exporting" @click="downloadCalendar">Export board dates (.ics)</button>
+        </div>
+        <p v-if="feedBusy" role="status">Refreshing calendar…</p>
+        <p v-if="calendarStatus" role="status">{{ calendarStatus }}</p>
+      </div>
+    </details>
     <div class="overflow-x-auto">
       <div
         class="grid min-w-[640px] grid-cols-7 border-l border-t border-elevation-3"
@@ -75,6 +95,11 @@
                 <span class="line-clamp-2 break-words">{{ item.label }}</span>
               </button>
             </li>
+            <li v-for="event in googleEntries.get(day.key) ?? []" :key="event.key"
+              class="kanri-calendar-event rounded px-1.5 py-1 text-xs" data-kind="Google">
+              <span class="kanri-calendar-event-kind block text-[0.6875rem] font-semibold">Google Calendar<span v-if="event.time"> · {{ event.time }}</span></span>
+              <span class="line-clamp-2 break-words">{{ event.label }}</span>
+            </li>
           </ul>
         </div>
       </div>
@@ -82,6 +107,10 @@
   </section>
 </template>
 <script setup lang="ts">
+import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
+import { exportBoardCalendar, googleEventsByDay, parseCalendarFeed } from "@/utils/boardCalendarFeed";
 import { PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue";
 import type { Card, Column } from "@/types/kanban-types";
 import { localDateKey } from "@/utils/cardFeatures";
@@ -90,6 +119,9 @@ import { cardDueAt } from "@/utils/boardCards";
 const props = defineProps<{
   rows: Array<{ card: Card; column: Column }>;
   today: string;
+  boardId: string;
+  boardTitle: string;
+  allRows: Array<{ card: Card; column: Column }>;
 }>();
 const emit = defineEmits<{ openCard: [columnId: string, card: Card] }>();
 const firstOfMonth = (date: Date) =>
@@ -137,6 +169,88 @@ const days = computed(() => {
       inMonth: date.getMonth() === month.value.getMonth(),
     };
   });
+});
+
+const feedAddress = ref("");
+const feedConnected = ref(false);
+const feedBusy = ref(false);
+const exporting = ref(false);
+const calendarStatus = ref("");
+const remoteEvents = shallowRef<ReturnType<typeof parseCalendarFeed>>([]);
+const googleEntries = computed(() => googleEventsByDay(remoteEvents.value, days.value.map((day) => day.key)));
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+let mounted = false;
+
+function applyFeed(source: string | null) {
+  const parsed = source ? parseCalendarFeed(source) : [];
+  remoteEvents.value = parsed;
+  feedConnected.value = Boolean(source);
+}
+
+async function refreshCalendar(address?: string, quiet = false) {
+  if (feedBusy.value) return;
+  feedBusy.value = true;
+  if (!quiet) calendarStatus.value = "";
+  try {
+    const source = await invoke<string | null>("calendar_feed", { boardId: props.boardId, url: address ?? null, refresh: true });
+    if (!mounted) return;
+    applyFeed(source);
+    if (source && !quiet) calendarStatus.value = "Google Calendar events updated.";
+    feedAddress.value = "";
+  } catch (reason) {
+    if (!quiet) calendarStatus.value = typeof reason === "string" ? reason : "Could not read the calendar feed.";
+  } finally {
+    feedBusy.value = false;
+  }
+}
+
+function connectCalendar() {
+  if (feedAddress.value) void refreshCalendar(feedAddress.value);
+}
+
+async function disconnectCalendar() {
+  if (feedBusy.value) return;
+  feedBusy.value = true;
+  try {
+    await invoke("disconnect_calendar_feed", { boardId: props.boardId });
+    applyFeed(null);
+    calendarStatus.value = "Google Calendar disconnected.";
+  } catch {
+    calendarStatus.value = "Could not disconnect the calendar.";
+  } finally { feedBusy.value = false; }
+}
+
+async function downloadCalendar() {
+  if (exporting.value) return;
+  exporting.value = true;
+  try {
+    const path = await save({ defaultPath: "Kanri board.ics", filters: [{ name: "iCalendar", extensions: ["ics"] }] });
+    if (!path) return;
+    await writeTextFile(path, exportBoardCalendar(props.boardId, props.boardTitle, props.allRows));
+    calendarStatus.value = "Board calendar exported.";
+  } catch {
+    calendarStatus.value = "Could not export the board calendar.";
+  } finally { exporting.value = false; }
+}
+
+onMounted(async () => {
+  mounted = true;
+  try {
+    const source = await invoke<string | null>("calendar_feed", { boardId: props.boardId, url: null, refresh: false });
+    if (!mounted) return;
+    applyFeed(source);
+    if (source && navigator.onLine) void refreshCalendar(undefined, true);
+  } catch {
+    if (mounted) calendarStatus.value = "Could not read the saved Google Calendar.";
+  }
+  if (mounted) refreshTimer = setInterval(() => {
+    if (feedConnected.value && navigator.onLine) void refreshCalendar(undefined, true);
+  }, 30 * 60 * 1000);
+});
+
+onBeforeUnmount(() => {
+  mounted = false;
+  clearInterval(refreshTimer);
 });
 
 const entries = computed(() => {

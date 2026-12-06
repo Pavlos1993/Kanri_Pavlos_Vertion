@@ -4,7 +4,7 @@ A customized, offline-first Kanban desktop app based on Kanri 0.8.2. Boards live
 
 ## Screenshots
 
-Screenshots show Kanri with a sample website launch project.
+Screenshots show sample projects and a demonstration agent conversation.
 
 ### Kanban board
 
@@ -18,6 +18,22 @@ Screenshots show Kanri with a sample website launch project.
 
 ![Local Git commit graph with a merge selected and its changed files visible](docs/screenshots/git-history.png)
 
+### Board agent and local dictation
+
+![Board microphone panel with a request to create a ferry card and the confirmed result](docs/screenshots/board-agent.webp)
+
+### Saved map routes
+
+![Corfu itinerary on the map with saved stops and estimated route distance](docs/screenshots/saved-map-route.webp)
+
+### Calendar and iCal
+
+![Board calendar with sample imported events and calendar connection controls](docs/screenshots/calendar-ical.webp)
+
+### Agent connections
+
+![Settings showing the agent provider, local dictation readiness, and offline map status](docs/screenshots/agent-settings.webp)
+
 ## What’s included
 
 - Kanban, table, calendar, and timeline views, with search, saved searches, quick capture, and bulk moves.
@@ -25,7 +41,10 @@ Screenshots show Kanri with a sample website launch project.
 - Workflow rules, a board activity log, deadline and agent-reply notifications, and optional list celebrations.
 - An AI Board Designer with editable lists and cards, plus local background images.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
-- Card mentions, Markdown replies, Local Codex and direct OpenAI or Claude API connections, and a separate local MCP server.
+- Board-wide agent chat with local voice dictation, card actions, Markdown replies, and notifications. Card mentions are also available.
+- Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
+- Optional maps with place search, saved multi-stop routes, downloadable areas, and satellite and Greece aerial styles.
+- Read-only Google Calendar iCal feeds, board dates export, and a portrait checklist PDF from Table.
 
 ## Get started
 

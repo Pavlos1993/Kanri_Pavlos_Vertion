@@ -232,6 +232,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </div>
 
           <div class="flex flex-row items-center gap-2">
+            <KanbanBoardDictation
+              :key="board.id"
+              :agent-name="board.agentName || 'ChatGPT'"
+              v-model:open="boardAgentOpen"
+              :messages="board.agentConversation ?? []"
+              :pending="boardAgentPending"
+              @send="sendBoardDictation"
+            />
             <KanbanNotificationBell
               :state="notificationState"
               @default-reminder="setDefaultReminder"
@@ -356,7 +364,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
       <KanbanListCelebration ref="listCelebration" />
       <div v-if="boardView === 'map'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanMapView :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
+        <KanbanMapView :key="board.id" :board-id="board.id" :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
           :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
           @open-card="openEditCardModal" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
       </div>
@@ -400,6 +408,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         class="kanri-board-content h-screen overflow-auto px-4 pb-8"
       >
         <KanbanBoardCalendar
+          :key="board.id"
+          :board-id="board.id"
+          :board-title="board.title"
+          :all-rows="calendarRows"
           :rows="matchingRows"
           :today="localDateKey(boardTime)"
           @openCard="openEditCardModal"
@@ -409,6 +421,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         v-else-if="boardView === 'table'"
         class="kanri-board-content h-screen overflow-auto px-4 pb-8"
       >
+        <div class="mb-2 flex flex-wrap items-center justify-end gap-2">
+          <p v-if="checklistPdfStatus" role="status" class="text-sm">{{ checklistPdfStatus }}</p>
+          <button type="button" class="bg-elevation-1 bg-elevation-2-hover inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm disabled:opacity-60"
+            :disabled="!tableRows.length || exportingChecklist" @click="exportTableChecklist">
+            <PhExport class="size-4" aria-hidden="true" />
+            {{ exportingChecklist ? "Preparing checklist…" : "Export checklist PDF" }}
+          </button>
+        </div>
         <div
           class="kanri-view-enter kanri-desktop-panel kanri-desktop-table bg-elevation-1 text-normal overflow-x-auto rounded-lg border border-elevation-3"
         >
@@ -480,18 +500,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                   {{ formatTableDate(card) }}
                 </td>
                 <td class="px-3 py-2">
-                  {{
-                    card.priority
-                      ? $t(`modals.editCard.priorityLevels.${card.priority}`)
-                      : "—"
-                  }}
+                  {{ formatTablePriority(card) }}
                 </td>
                 <td class="px-3 py-2">
-                  {{
-                    card.tasks?.length
-                      ? `${card.tasks.filter((task) => task.finished).length}/${card.tasks.length}`
-                      : "—"
-                  }}
+                  {{ formatTableTasks(card) }}
                 </td>
               </tr>
               <tr v-if="!tableRows.length">
@@ -626,7 +638,7 @@ import {
 } from "@phosphor-icons/vue";
 
 import { save } from "@tauri-apps/plugin-dialog";
-import { writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { writeFile, writeTextFile, exists } from "@tauri-apps/plugin-fs";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   instantiateCard,
@@ -688,6 +700,55 @@ const managementMode = computed(
 const activeColumns = computed(() =>
   board.value.columns.filter((column) => !column.archivedAt)
 );
+const boardAgentOpen = ref(false);
+const sendingBoardAgentRequest = ref(false);
+const boardAgentPending = computed(() => {
+  const last = board.value.agentConversation?.at(-1);
+  return sendingBoardAgentRequest.value ||
+    Boolean(last?.author === "me" && boardTime.value.getTime() - Date.parse(last.at) < 300_000);
+});
+
+async function sendBoardDictation(text: string) {
+  if (boardAgentPending.value || !notificationsLoaded) return;
+  const boardId = board.value.id;
+  const requestId = generateUniqueID();
+  const conversation = (board.value.agentConversation ??= []);
+  const now = new Date();
+  const context = {
+    board: board.value.title,
+    today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
+    boardCards: activeColumns.value.flatMap((list) =>
+      list.cards.filter((card) => card.id && !card.archivedAt && card.name !== "---")
+        .map((card) => ({
+          id: card.id, title: card.name, list_id: list.id, dueDate: card.dueDate,
+          completed: Boolean(card.isDueDateCompleted),
+        }))
+    ),
+    lists: activeColumns.value.map(({ id, title }) => ({ id, title })),
+    recentMessages: conversation.slice(-12).map(({ author, text }) => ({ author, text: text.slice(0, 1800) })),
+  };
+
+  sendingBoardAgentRequest.value = true;
+  conversation.push({ id: requestId, author: "me", request: true, text, at: now.toISOString() });
+  try {
+    await updateStorage();
+    await invoke("run_agent_mention", { request: { boardId, requestId, text, context, provider: await savedAgentProvider() } });
+    if (board.value.id === boardId) await collectAgentReplies();
+  } catch (reason) {
+    if (board.value.id !== boardId) return;
+    (board.value.agentConversation ??= []).push({
+      id: generateUniqueID(), author: "agent", inReplyTo: requestId, failed: true,
+      text: typeof reason === "string" && reason === "Invalid agent request."
+        ? "This board or message is too large to send to the agent."
+        : "Kanri could not hand the request to your agent.",
+      at: new Date().toISOString(),
+    });
+    await updateStorage();
+  } finally {
+    sendingBoardAgentRequest.value = false;
+  }
+}
+
 const listCelebration = ref<{
   play: (effect: ListCelebration, point?: { x: number; y: number }) => void;
 } | null>(null);
@@ -832,31 +893,86 @@ function applyAgentCardJob(job: AgentCardJob): AgentJobResult | undefined {
   return { status: "failed", message: "Unsupported card action." };
 }
 
+type AgentCardUpdate = {
+  card_id: string;
+  complete: boolean;
+  move_to: string | null;
+  title?: string | null;
+  description?: string | null;
+  append_description?: string | null;
+  due_date?: string | null;
+};
+
+function editCardFromAgent(card: Card, update: AgentCardUpdate) {
+  const title = typeof update.title === "string" ? update.title.trim().slice(0, 500) : "";
+  let edited = false;
+  if (title && title !== "---" && title !== card.name) {
+    card.name = title;
+    edited = true;
+  }
+  const description = typeof update.description === "string" ? update.description : null;
+  const addition = typeof update.append_description === "string" ? update.append_description.trim() : "";
+  if (description !== null || addition) {
+    // The rich-text editor stores HTML. Encode the agent's plain text before storing it.
+    const element = document.createElement("p");
+    element.textContent = (description ?? addition).slice(0, 6000);
+    const html = element.innerHTML.replace(/\r?\n/g, "<br>");
+    const next = description !== null
+      ? (html ? `<p>${html}</p>` : "")
+      : `${card.description ?? ""}<p>${html}</p>`;
+    if (next !== card.description) {
+      card.description = next;
+      edited = true;
+    }
+  }
+  if (typeof update.due_date === "string") {
+    const date = update.due_date;
+    const utc = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
+    const valid = utc && Number.isFinite(utc.getTime()) && utc.toISOString().slice(0, 10) === date;
+    if (valid || date === "") {
+      const dueDate = valid ? new Date(`${date}T23:59:00`).toISOString() : null;
+      if (dueDate !== (card.dueDate ?? null)) {
+        card.dueDate = dueDate;
+        delete card.remindedFor;
+        edited = true;
+      }
+    }
+  }
+  if (edited) recordCardActivity(card, "edited", "Edited by agent request");
+  return edited;
+}
+
 async function collectAgentReplies() {
   if (!notificationsLoaded || readingReplies) return;
   const boardId = board.value.id;
   readingReplies = true;
   try {
-    const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string; at?: string; action?: { complete?: boolean; moveTo?: string; updateCards?: Array<{ card_id: string; complete: boolean; move_to: string | null }>; createCards?: Array<{ title: string; list_id: string }> } }>>("read_agent_replies", { boardId });
+    const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string | null; at?: string; action?: { complete?: boolean; moveTo?: string; updateCards?: AgentCardUpdate[]; createCards?: Array<{ title: string; list_id: string }> } }>>("read_agent_replies", { boardId });
     if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(replies)) return;
     let changed = false;
     const notices: DeadlineNotification[] = [];
     for (const reply of replies.sort((a, b) => String(a?.at).localeCompare(String(b?.at)))) {
       if (!reply || typeof reply.id !== "string" || typeof reply.text !== "string" ||
-          typeof reply.cardId !== "string") continue;
-      const column = activeColumns.value.find((item) => item.cards.some((card) => card.id === reply.cardId));
+          (reply.cardId !== null && typeof reply.cardId !== "string")) continue;
+      const boardReply = reply.cardId === null;
+      const column = boardReply ? undefined : activeColumns.value.find((item) => item.cards.some((card) => card.id === reply.cardId));
       const card = column?.cards.find((item) => item.id === reply.cardId);
-      if (!column || !card || card.archivedAt || card.comments?.some((item) => item.id === reply.id)) continue;
-      const request = reply.inReplyTo && card.comments?.find((item) => item.id === reply.inReplyTo && item.request);
-      if (reply.inReplyTo && !request) continue;
+      if (!boardReply && (!card || card.archivedAt)) continue;
+      const messages = boardReply ? board.value.agentConversation : card?.comments;
+      const alreadyHandled = messages?.some((item) => item.id === reply.id ||
+        (boardReply && item.author === "agent" && item.inReplyTo === reply.inReplyTo));
+      if (alreadyHandled) continue;
+      const request = reply.inReplyTo && messages?.find((item) => item.id === reply.inReplyTo && item.request);
+      if ((boardReply || reply.inReplyTo) && !request) continue;
       const at = reply.at && Number.isFinite(Date.parse(reply.at)) ? reply.at : new Date().toISOString();
       const applied: string[] = [];
-      if (request && !reply.failed && card.id) {
-        const updates = Array.isArray(reply.action?.updateCards) ? reply.action.updateCards.slice(0, 100)
-          : [{ card_id: card.id, complete: reply.action?.complete === true, move_to: reply.action?.moveTo ?? null }];
+      if (request && !reply.failed) {
+        const updates: AgentCardUpdate[] = Array.isArray(reply.action?.updateCards) ? reply.action.updateCards.slice(0, 100)
+          : card?.id ? [{ card_id: card.id, complete: reply.action?.complete === true, move_to: reply.action?.moveTo ?? null }] : [];
         const seen = new Set<string>();
         let completedCount = 0;
         let movedCount = 0;
+        let editedCount = 0;
         let lastDestination: Column | undefined;
         for (const update of updates) {
           const id = update?.card_id;
@@ -865,6 +981,7 @@ async function collectAgentReplies() {
           const source = activeColumns.value.find((item) => item.cards.some((entry) => entry.id === id && !entry.archivedAt));
           const subject = source?.cards.find((entry) => entry.id === id);
           if (!source || !subject || subject.name === "---") continue;
+          if (boardReply && editCardFromAgent(subject, update)) editedCount++;
           const completed = update.complete === true && !subject.isDueDateCompleted;
           if (completed) {
             subject.isDueDateCompleted = true;
@@ -879,6 +996,7 @@ async function collectAgentReplies() {
             lastDestination = target;
           }
         }
+        if (editedCount) applied.push(`Edited ${editedCount} ${editedCount === 1 ? "card" : "cards"}.`);
         if (completedCount) applied.push(`Marked ${completedCount} ${completedCount === 1 ? "card" : "cards"} complete.`);
         if (movedCount) applied.push(`Moved ${movedCount} ${movedCount === 1 ? "card" : "cards"}.`);
         if (lastDestination) {
@@ -891,17 +1009,20 @@ async function collectAgentReplies() {
           if (created && list) applied.push(`Created ${created.name} in ${list.title}.`);
         }
       }
-      (card.comments ??= []).push({
+      const destination = boardReply ? (board.value.agentConversation ??= []) : card && (card.comments ??= []);
+      destination?.push({
         id: reply.id, author: "agent", text: reply.text.slice(0, 8000) + (applied.length ? `\n\n${applied.join(" ")}` : ""), at,
         inReplyTo: reply.inReplyTo, failed: reply.failed === true,
       });
       changed = true;
-      if (!reply.failed) {
+      if (boardReply) {
+        notices.push({ id: reply.id, columnId: "", title: "Board agent", dueAt: at, kind: "agent_reply", boardAgent: true, read: false });
+      } else if (card && column && !reply.failed) {
         notices.push({ id: reply.id, cardId: card.id, columnId: column.id, title: card.name, dueAt: at, kind: "agent_reply", read: false });
       }
     }
-    if (notices.length) publishNotifications(notices);
     if (changed) await updateStorage();
+    if (notices.length && board.value.id === boardId) publishNotifications(notices);
     const jobs = await invoke<AgentCardJob[]>("read_agent_card_jobs", { boardId });
     if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(jobs)) return;
     let processedJobs = false;
@@ -1066,6 +1187,10 @@ function sortableDueDate(card: Card) {
   return Number.isFinite(date) ? date : Number.MAX_SAFE_INTEGER;
 }
 
+const calendarRows = computed(() => activeColumns.value.flatMap((column) =>
+  column.cards.filter((card) => !card.archivedAt && card.name !== "---").map((card) => ({ column, card }))
+));
+
 const tableRows = computed(() => {
   if (tableSort.value === "due") {
     return [...matchingRows.value].sort(
@@ -1089,6 +1214,46 @@ function toggleTableSort(sort: "due" | "priority") {
 function formatTableDate(card: Card) {
   const date = cardDueAt(card);
   return Number.isFinite(date) ? new Date(date).toLocaleDateString() : "—";
+}
+
+function formatTablePriority(card: Card) {
+  return card.priority ? t(`modals.editCard.priorityLevels.${card.priority}`) : "—";
+}
+
+function formatTableTasks(card: Card) {
+  return card.tasks?.length
+    ? `${card.tasks.filter((task) => task.finished).length}/${card.tasks.length}`
+    : "—";
+}
+
+const exportingChecklist = ref(false);
+const checklistPdfStatus = ref("");
+
+async function exportTableChecklist() {
+  if (exportingChecklist.value || !tableRows.value.length) return;
+  exportingChecklist.value = true;
+  checklistPdfStatus.value = "";
+  try {
+    const title = board.value.title;
+    const headers: [string, string, string, string, string] = [
+      t("pages.kanban.boardTools.card"), t("pages.kanban.boardTools.column"),
+      t("pages.kanban.boardTools.deadline"), t("modals.editCard.priority"), t("modals.editCard.taskTitle"),
+    ];
+    const rows = tableRows.value.map(({ card, column }) => ({
+      cells: [card.name, column.title, formatTableDate(card), formatTablePriority(card), formatTableTasks(card)] as typeof headers,
+      completed: Boolean(card.isDueDateCompleted),
+    }));
+    const name = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim().slice(0, 100) || "Board";
+    const path = await save({ defaultPath: `${name} checklist.pdf`, filters: [{ name: "PDF checklist", extensions: ["pdf"] }] });
+    if (!path) return;
+    const { makeTableChecklistPdf } = await import("@/utils/tableChecklistPdf");
+    await writeFile(path, await makeTableChecklistPdf(title, headers, rows));
+    checklistPdfStatus.value = "Checklist PDF saved.";
+  } catch {
+    checklistPdfStatus.value = "Could not save the checklist PDF.";
+  } finally {
+    exportingChecklist.value = false;
+  }
 }
 
 const boardTitleEditing = ref(false);
@@ -1812,6 +1977,10 @@ function openNotification(entry: DeadlineNotification) {
   entry.read = true;
   saveNotifications();
 
+  if (entry.boardAgent) {
+    boardAgentOpen.value = true;
+    return;
+  }
   const preferred = board.value.columns.find((column) => column.id === entry.columnId);
   const knownColumn = entry.cardId
     ? board.value.columns.find((column) => column.cards.some((card) => card.id === entry.cardId))
@@ -1850,7 +2019,7 @@ function publishNotifications(entries: DeadlineNotification[]) {
     invoke("card_deadline_notice", {
       title: entry.title,
       message: entry.kind === "agent_reply"
-        ? `${board.value.agentName || "ChatGPT"} left a comment`
+        ? `${board.value.agentName || "ChatGPT"} ${entry.boardAgent ? "replied to your board request" : "left a comment"}`
         : `Deadline: ${new Date(entry.dueAt).toLocaleString()}`,
     }).catch(console.warn);
   }

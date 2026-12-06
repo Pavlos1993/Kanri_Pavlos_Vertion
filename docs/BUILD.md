@@ -33,9 +33,29 @@ On Linux, look under `kanri-src/src-tauri/target/release/bundle/` relative to th
 
 For a native build without packaging, run `yarn generate` from `kanri-src` and `cargo build --locked --manifest-path src-tauri/Cargo.toml --bin kanri`. The root `kanri-build-local.sh` records the original machine’s staged build and depends on directories outside this checkout.
 
+## Optional local dictation on Linux
+
+Install the PipeWire utilities and CMake. Build the [whisper.cpp CLI](https://github.com/ggml-org/whisper.cpp) with static libraries, and download the multilingual `base-q5_1` model through its model script.
+
+```bash
+sudo apt install pipewire-bin cmake
+git clone https://github.com/ggml-org/whisper.cpp.git
+cd whisper.cpp
+cmake -S . -B build -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF
+cmake --build build --config Release --target whisper-cli
+bash models/download-ggml-model.sh base-q5_1
+
+voice_dir="$HOME/.local/share/kanri-install/voice"
+install -d "$voice_dir"
+install -m 755 build/bin/whisper-cli "$voice_dir/"
+install -m 644 models/ggml-base-q5_1.bin "$voice_dir/"
+```
+
+Open **Settings → Connections → Local dictation**, check the setup, and try a short phrase in the board microphone. Dictation also works in Plan with AI and card comments. The Greece offline overview and downloaded map areas are stored separately from source code. On any installation, use **Map → Download area** while online to save an area.
+
 ## Verification
 
-Run the tests with `yarn vitest run` from `kanri-src`. After building, open Kanri and create a board, move a card, reopen the board, and verify that the move was saved. For Git history, link a test repository, select a merge commit, and check its changed files. For agents, use the test in Settings → Connections before sending a board brief.
+After building, open Kanri and create a board, move a card, reopen the board, and verify that the move was saved. For Git history, link a test repository, select a merge commit, and check its changed files. For a direct API provider, use **Test connection** in Settings → Connections. Then use a sample board to verify a board microphone request, its reply, and the notification link.
 
 ## Data and backups
 

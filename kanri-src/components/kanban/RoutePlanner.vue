@@ -28,6 +28,7 @@
       </li>
     </ol>
     <p v-else class="route-note">Add a starting point, then add stops in the order you want to visit them.</p>
+    <p v-if="destinationStopId && draft.stops.length === 1" class="route-note">Add a starting point to get directions to this pin.</p>
 
     <details v-if="draft.stops.length < maxRouteStops" class="route-add" :open="adding" @toggle="adding = ($event.target as HTMLDetailsElement).open">
       <summary>Add a stop</summary>
@@ -36,7 +37,7 @@
           <ThemedPicker v-model="chosenPin" :options="pinOptions" label="Choose a saved pin" :disabled="busy" />
           <button type="button" class="route-button" :disabled="!chosenPin || chosenPin === 'none' || busy" @click="addSavedPin">Add pin</button>
         </div>
-        <KanbanPlaceSearch @choose="chosenSearch = $event" @clear="chosenSearch = undefined" />
+        <KanbanPlaceSearch :offline="offline" :local-places="places" @choose="chosenSearch = $event" @clear="chosenSearch = undefined" />
         <button v-if="chosenSearch" type="button" class="route-button" :disabled="busy" @click="addStop(chosenSearch)">Add {{ chosenSearch.name }} to route</button>
       </div>
     </details>
@@ -47,12 +48,13 @@
     </p>
     <p v-if="routeError" role="alert">{{ routeError }}</p>
     <div class="route-actions">
-      <button type="button" class="route-button route-primary" :disabled="busy || draft.stops.length < 2" @click="calculate">
+      <button type="button" class="route-button route-primary" :disabled="offline || busy || draft.stops.length < 2" @click="calculate">
         {{ busy ? "Calculating…" : "Calculate route" }}
       </button>
       <button type="button" class="route-button" :disabled="busy || !canSave" @click="saveRoute">Save itinerary</button>
     </div>
-    <p class="route-note">Calculate route sends the stop coordinates to FOSSGIS. The saved itinerary stays on this board.</p>
+    <p v-if="offline" class="route-note">Saved routes are available offline. Go online to calculate a new route.</p>
+    <p v-else class="route-note">Calculate route sends the stop coordinates to FOSSGIS. The saved itinerary stays on this board.</p>
     <p v-if="savedRoute && !hasChanges" class="route-note" role="status">Itinerary saved.</p>
 
     <details v-if="savedRoute && !hasChanges && columns.length" class="route-add">
@@ -80,7 +82,7 @@ import { calculateBoardRoute, formatRouteDistance, formatRouteDuration, maxRoute
 import type { BoardPlace, BoardRoute, BoardRouteStop, Column } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";
 
-const props = defineProps<{ places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[] }>();
+const props = defineProps<{ places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; offline?: boolean }>();
 const emit = defineEmits<{
   preview: [route: BoardRoute | null];
   save: [route: BoardRoute];
@@ -92,6 +94,7 @@ function emptyRoute(): BoardRoute {
 }
 
 const draft = ref<BoardRoute>(emptyRoute());
+const destinationStopId = ref("");
 const busy = ref(false);
 const routeError = ref("");
 const adding = ref(false);
@@ -129,6 +132,7 @@ const cardPreview = computed(() => (savedRoute.value?.stops ?? []).filter((stop)
 }));
 
 function loadRoute(route?: BoardRoute) {
+  destinationStopId.value = "";
   draft.value = route ? { ...route, stops: route.stops.map((stop) => ({ ...stop })) } : emptyRoute();
   routeError.value = "";
   adding.value = false;
@@ -153,15 +157,28 @@ function changeMode(mode: string) {
 
 function addStop(place: Pick<BoardRouteStop, "name" | "lat" | "lng">, placeId?: string) {
   if (busy.value || draft.value.stops.length >= maxRouteStops) return;
-  draft.value.stops = [...draft.value.stops, {
-    id: generateUniqueID(), name: place.name, lat: place.lat, lng: place.lng,
-    ...(placeId ? { placeId } : {}),
-  }];
+  const stop = { id: generateUniqueID(), name: place.name, lat: place.lat, lng: place.lng,
+    ...(placeId ? { placeId } : {}) };
+  const stops = [...draft.value.stops];
+  const before = stops.findIndex((entry) => entry.id === destinationStopId.value);
+  stops.splice(before < 0 ? stops.length : before, 0, stop);
+  draft.value.stops = stops;
   chosenPin.value = "none";
   chosenSearch.value = undefined;
   adding.value = false;
   invalidateEstimate();
 }
+
+function startDirections(place: BoardPlace) {
+  if (busy.value) return;
+  loadRoute();
+  draft.value.name = `Directions to ${place.name}`.slice(0, 120);
+  addStop(place, place.id);
+  destinationStopId.value = draft.value.stops[0].id;
+  adding.value = true;
+}
+
+defineExpose({ loadRoute, startDirections });
 
 function addSavedPin() {
   const pin = props.places.find((place) => chosenPin.value === `pin:${place.id}`);

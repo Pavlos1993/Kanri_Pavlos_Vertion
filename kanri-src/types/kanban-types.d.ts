@@ -72,6 +72,7 @@ export declare interface Board {
   customFields?: CustomField[];
   cardTemplates?: Card[];
   agentName?: string;
+  agentConversation?: CardComment[];
   agentJobResults?: Record<string, AgentJobResult>;
   workflow?: { completeChecklist?: boolean; checklistDestination?: string; completionDestination?: string };
 }

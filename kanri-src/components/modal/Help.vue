@@ -51,11 +51,23 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Map view</summary>
-            <p class="mt-2">Select Add a Map view when creating a board, or choose Board menu → Enable Map view. In Map, select Add place, search a place or address, choose a result, then save. You can also click the map to set the pin. In a card, open Places on map to search and pin directly, or use Show on map to jump to a saved place. Map filters places by list. Directions opens Google Maps in your browser with the pin as the destination. The basemap needs an internet connection. Saved pins remain available in the places list.</p>
+            <p class="mt-2">Select Add a Map view when creating a board, or choose Board menu → Enable Map view. In Map, select Add place, search a place or address, choose a result, then save. You can also click the map to set the pin. In a card, open Places on map to search and pin directly, or use Show on map to jump to a saved place. Map filters places by list. Directions starts a route in Kanri with the pin as the destination. Choose Light, Street, Dark, Satellite, or Greece aerial from Map style. Greece aerial shows detailed Hellenic Cadastre photography from 2007–2009. Both imagery styles need internet. Greece aerial is for non-commercial viewing. Zoom in on the Light map and select Download area while online, then use Offline map for the saved area. Saved pins and routes stay available offline. Searching for new places and calculating routes require internet.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a route</summary>
-            <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary on the board, then use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access.</p>
+            <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary and reopen it in Map → Saved routes. Use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Table checklist PDF</summary>
+            <p class="mt-2">Open Table and choose Export checklist PDF to save the current filtered and sorted rows. Tick the checkboxes in a PDF reader or print a copy.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Google Calendar and iCal</summary>
+            <p class="mt-2">In the board’s Calendar, expand Google Calendar and iCal to connect Google’s secret iCal address. Google events are read-only and cached locally. Export board dates (.ics) creates a file you can import into Google Calendar.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Voice dictation</summary>
+            <p class="mt-2">Use the microphone beside the board notifications to dictate to your agent. Review the transcript and send it directly from the board. Ask the agent to create, move, complete, or edit cards, or ask a question about the board. If a target is ambiguous, answer the agent in the same conversation. Replies appear in the microphone panel and Notifications. You can also select Dictate in Plan with AI or card comments. Recordings run for up to two minutes and are transcribed on this device.</p>
           </details>
           <details open class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Ask the agent</summary>

@@ -13,6 +13,9 @@ mod card_files;
 mod agent_requests;
 mod git_history;
 mod map_routes;
+mod offline_maps;
+mod voice_input;
+mod google_calendar;
 mod mcp_connector;
 mod providers;
 
@@ -46,6 +49,14 @@ pub fn run() {
             git_history::read_git_history,
             git_history::read_git_commit,
             map_routes::calculate_map_route,
+            offline_maps::read_offline_map_resource,
+            offline_maps::download_offline_map_resources,
+            offline_maps::offline_greece_available,
+            voice_input::voice_input_status,
+            voice_input::start_voice_input,
+            voice_input::finish_voice_input,
+            google_calendar::calendar_feed,
+            google_calendar::disconnect_calendar_feed,
             providers::provider_key,
             providers::test_provider,
             mcp_connector::mcp_connector_info,

@@ -15,6 +15,7 @@ export interface DeadlineNotification {
   title: string;
   dueAt: string;
   kind?: "agent_reply";
+  boardAgent?: boolean;
   read: boolean;
 }
 

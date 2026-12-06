@@ -51,13 +51,15 @@ const customFieldSchema = z.object({
   kind: z.enum(["text", "number", "checkbox", "date"]),
 });
 
+const agentMessageSchema = z.object({
+  id: z.string(), author: z.enum(["me", "agent"]), text: z.string(), at: z.string(),
+  request: z.boolean().optional(), inReplyTo: z.string().optional(), failed: z.boolean().optional(),
+});
+
 const kanriCardSchema = z.object({
   assignees: z.array(z.enum(["me", "agent"])).optional(),
   agentAssignedAt: z.string().optional(),
-  comments: z.array(z.object({
-    id: z.string(), author: z.enum(["me", "agent"]), text: z.string(), at: z.string(),
-    request: z.boolean().optional(), inReplyTo: z.string().optional(), failed: z.boolean().optional(),
-  })).optional(),
+  comments: z.array(agentMessageSchema).optional(),
   activity: z
     .array(
       z.object({
@@ -145,6 +147,7 @@ export const kanriBoardSchema = z.object({
   })).optional(),
   gitHistory: z.object({ repository: z.string().nullable(), openByDefault: z.boolean() }).optional(),
   agentName: z.string().optional(),
+  agentConversation: z.array(agentMessageSchema).optional(),
   agentJobResults: z.record(z.object({
     status: z.enum(["done", "failed"]), cardId: z.string().optional(),
     boardId: z.string().optional(), message: z.string(),

@@ -3,7 +3,13 @@
     <header class="map-bar">
       <h2 id="board-map-title" class="text-xl font-semibold">Map</h2>
       <div class="map-actions">
-        <button v-if="!planning" type="button" class="map-button" @click="editPlace()">Add place</button>
+        <ThemedPicker :model-value="activeStyle" :options="[...mapStyles]" label="Map style"
+          :disabled="loading || downloadingMap || offlineMap" @update:model-value="changeMapStyle" />
+        <button type="button" class="map-button" :disabled="downloadingMap || loading || offlineMap || activeStyle !== 'light'" @click="saveOfflineArea">{{ downloadingMap ? "Downloading area…" : "Download area" }}</button>
+        <button v-if="greeceAvailable" type="button" class="map-button" :disabled="downloadingMap || loading" @click="openOfflineGreece">Greece offline</button>
+        <button type="button" class="map-button" :disabled="downloadingMap || loading" :aria-pressed="offlineMap" @click="toggleOfflineMap">Offline map</button>
+        <button v-if="!planning && !browsingRoutes" type="button" class="map-button" @click="editPlace()">Add place</button>
+        <button v-if="!planning" type="button" class="map-button" :aria-pressed="browsingRoutes" @click="toggleSavedRoutes">Saved routes</button>
         <button type="button" class="map-button" :aria-pressed="planning" @click="togglePlanner">
           {{ planning ? "Back to places" : "Plan route" }}
         </button>
@@ -12,26 +18,53 @@
     <div class="map-layout">
       <div>
         <div ref="mapTarget" class="map-canvas" tabindex="0" aria-label="Interactive map" />
+        <p v-if="offlineMessage" role="status">{{ offlineMessage }}</p>
         <p v-if="loading" role="status">Loading map…</p>
         <p v-else-if="mapError" role="alert">
           {{ mapError }} <button type="button" class="map-button" @click="loadBasemap">Retry</button>
         </p>
         <p v-if="editing && !planning" class="text-dim-1">Choose a search result or click the map to position the pin.</p>
         <p class="map-credit">
-          Map data © <button type="button" class="map-link" @click="openExternal('https://www.openstreetmap.org/copyright')">OpenStreetMap contributors</button>.
-          Tiles by <button type="button" class="map-link" @click="openExternal('https://openfreemap.org/')">OpenFreeMap</button> and <button type="button" class="map-link" @click="openExternal('https://www.openmaptiles.org/')">OpenMapTiles</button>.
-          <template v-if="planning">
+          <template v-if="activeStyle === 'greece-aerial'">
+            Aerial imagery © <button type="button" class="map-link" @click="openExternal('https://ktimatologio.gov.gr/CitizenWebApp/Orthophotographs_Page.aspx')">Hellenic Cadastre</button>. Greece, 2007–2009. Online, non-commercial viewing.
+          </template>
+          <template v-else-if="activeStyle === 'satellite'">
+            Satellite imagery by <button type="button" class="map-link" @click="openExternal('https://nasa-gibs.github.io/gibs-api-docs/')">NASA Earthdata / GIBS</button>. Regional detail.
+          </template>
+          <template v-else>
+            Map data © <button type="button" class="map-link" @click="openExternal('https://www.openstreetmap.org/copyright')">OpenStreetMap contributors</button>.
+            Tiles by <button type="button" class="map-link" @click="openExternal('https://openfreemap.org/')">OpenFreeMap</button> and <button type="button" class="map-link" @click="openExternal('https://www.openmaptiles.org/')">OpenMapTiles</button>.
+          </template>
+          <template v-if="planning || browsingRoutes">
             Routing by <button type="button" class="map-link" @click="openExternal('https://routing.openstreetmap.de/about.html')">FOSSGIS</button>.
             <button type="button" class="map-link" @click="openExternal('https://www.openstreetmap.org/fixthemap')">Report a map issue</button>.
           </template>
         </p>
       </div>
-      <aside class="map-sidebar" :aria-label="planning ? 'Route planning' : 'Board places'">
-        <KanbanRoutePlanner v-if="plannerStarted" v-show="planning" :places="places" :routes="routes" :columns="columns" :card-ids="cardIds"
-          @preview="showRoutePreview" @save="$emit('save-route', $event)" @create-cards="(routeId, columnId) => $emit('create-route-cards', routeId, columnId)" />
-        <form v-if="!planning && editing" class="map-form" @submit.prevent="savePlace">
+      <aside class="map-sidebar" :aria-label="planning ? 'Route planning' : browsingRoutes ? 'Saved routes' : 'Board places'">
+        <KanbanRoutePlanner v-if="plannerStarted" ref="routePlanner" v-show="planning" :places="places" :routes="routes" :columns="columns" :card-ids="cardIds" :offline="offlineMap"
+          @preview="updateRouteDraft" @save="$emit('save-route', $event)" @create-cards="(routeId, columnId) => $emit('create-route-cards', routeId, columnId)" />
+        <section v-if="browsingRoutes" class="map-form" aria-label="Saved itineraries">
+          <h3 class="font-semibold">Saved routes</h3>
+          <p v-if="!routes.length" class="text-dim-1">Save an itinerary in Plan route to see it here.</p>
+          <ul v-else class="map-places">
+            <li v-for="route in routes" :key="route.id">
+              <button type="button" class="map-place" :aria-pressed="savedRouteId === route.id" @click="viewSavedRoute(route)">
+                <span>{{ route.name }}<small>{{ routeModeLabel[route.mode] }} · {{ route.stops.length }} stops</small></span>
+              </button>
+            </li>
+          </ul>
+          <template v-if="savedRoute">
+            <p v-if="savedRoute.estimate">{{ formatRouteDistance(savedRoute.estimate.distance) }} · about {{ formatRouteDuration(savedRoute.estimate.duration) }}</p>
+            <ol class="map-route-stops" aria-label="Saved route stops">
+              <li v-for="stop in savedRoute.stops" :key="stop.id">{{ stop.name }}</li>
+            </ol>
+            <button type="button" class="map-button justify-self-start" @click="editSavedRoute(savedRoute)">Edit route</button>
+          </template>
+        </section>
+        <form v-else-if="!planning && editing" class="map-form" @submit.prevent="savePlace">
           <h3 class="font-semibold">{{ draft.id ? "Edit place" : "New place" }}</h3>
-          <KanbanPlaceSearch @choose="previewSearchResult" />
+          <KanbanPlaceSearch :offline="offlineMap" :local-places="places" @choose="previewSearchResult" />
           <label>Place name <input v-model.trim="draft.name" maxlength="120" required /></label>
           <p v-if="locationSelected" role="status">Pin location selected.</p>
           <details class="map-manual">
@@ -71,14 +104,10 @@
           <div v-if="selectedPlace" class="map-actions">
             <button v-if="selectedCard" type="button" class="map-button map-primary" @click="$emit('open-card', selectedCard.columnId, selectedCard.card)">Open card</button>
             <button type="button" class="map-button" @click="editPlace(selectedPlace)">Edit place</button>
-            <button type="button" class="map-button" @click="openDirections(selectedPlace)">Directions</button>
+            <button type="button" class="map-button" @click="startDirections(selectedPlace)">Directions</button>
           </div>
         </div>
         <p v-if="linkError" role="alert">{{ linkError }}</p>
-        <label v-if="directionsFallback" class="map-form">
-          Directions link
-          <input :value="directionsFallback" readonly @focus="($event.target as HTMLInputElement).select()" />
-        </label>
       </aside>
     </div>
   </section>
@@ -93,18 +122,23 @@ import Point from "ol/geom/Point";
 import LineString from "ol/geom/LineString";
 import LayerGroup from "ol/layer/Group";
 import VectorLayer from "ol/layer/Vector";
+import TileLayer from "ol/layer/Tile";
+import TileWMS from "ol/source/TileWMS";
+import XYZ from "ol/source/XYZ";
 import VectorSource from "ol/source/Vector";
 import { Circle, Fill, Stroke, Style, Text } from "ol/style";
-import { fromLonLat, toLonLat } from "ol/proj";
+import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { defaults as defaultControls } from "ol/control/defaults";
 import { defaults as defaultInteractions } from "ol/interaction/defaults";
 import { apply } from "ol-mapbox-style";
 import { invoke } from "@tauri-apps/api/core";
+import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
+import { downloadMapArea, mapStyleUrl, offlineMapResponse } from "@/utils/offlineMaps";
 import { generateUniqueID } from "@/utils/idGenerator";
 import type { PlaceMatch } from "@/utils/placeSearch";
 import type { BoardPlace, BoardRoute, Card, Column } from "@/types/kanban-types";
 
-const props = defineProps<{ places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; focusPlace?: { id: string } }>();
+const props = defineProps<{ boardId: string; places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; focusPlace?: { id: string } }>();
 const emit = defineEmits<{
   "update:places": [places: BoardPlace[]];
   "open-card": [columnId: string, card: Card];
@@ -116,13 +150,37 @@ const filter = ref("all");
 const selectedId = ref("");
 const editing = ref(false);
 const planning = ref(false);
+const browsingRoutes = ref(false);
+const savedRouteId = ref("");
+const savedRoute = computed(() => props.routes.find((route) => route.id === savedRouteId.value));
+const routePlanner = ref<{ loadRoute: (route?: BoardRoute) => void; startDirections: (place: BoardPlace) => void }>();
+const routeDraft = shallowRef<BoardRoute | null>(null);
 const plannerStarted = ref(false);
 const routePreview = shallowRef<BoardRoute | null>(null);
 const formError = ref("");
 const mapError = ref("");
 const linkError = ref("");
-const directionsFallback = ref("");
 const loading = ref(false);
+const offlineMap = ref(false);
+const mapStyles = [
+  { value: "light", label: "Light" },
+  { value: "street", label: "Street" },
+  { value: "dark", label: "Dark" },
+  { value: "satellite", label: "Satellite" },
+  { value: "greece-aerial", label: "Greece aerial" },
+] as const;
+type MapStyle = typeof mapStyles[number]["value"];
+const styleChoice = ref<MapStyle>("light");
+const activeStyle = computed(() => offlineMap.value ? "light" : styleChoice.value);
+const vectorStyleUrls = {
+  light: mapStyleUrl,
+  street: "https://tiles.openfreemap.org/styles/liberty",
+  dark: "https://tiles.openfreemap.org/styles/dark",
+};
+const satelliteTiles = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg";
+const greeceAvailable = ref(false);
+const downloadingMap = ref(false);
+const offlineMessage = ref("");
 const draft = reactive({ id: "", name: "", lat: "" as number | "", lng: "" as number | "", cardId: "" });
 
 function linkableCards(column: Column) {
@@ -159,22 +217,101 @@ const routeLines = new VectorSource<Feature<LineString>>();
 const routeLayer = new VectorLayer({ source: routeLines });
 let map: OlMap | undefined;
 
+function readMapStyle(value: string | null) {
+  return mapStyles.find((option) => option.value === value)?.value ?? "light";
+}
+
+function changeMapStyle(value: string) {
+  if (offlineMap.value || loading.value || downloadingMap.value) return;
+  styleChoice.value = readMapStyle(value);
+  try { localStorage.setItem(`kanri-map-style:${props.boardId}`, styleChoice.value); }
+  catch { /* The selected style is still active. */ }
+  void loadBasemap();
+}
+
 async function loadBasemap() {
   loading.value = true;
   mapError.value = "";
   basemap.getLayers().clear();
   try {
-    await apply(basemap, "https://tiles.openfreemap.org/styles/positron");
+    const style = activeStyle.value;
+    if (style === "satellite") {
+      const satellite = new XYZ({ url: satelliteTiles, maxZoom: 8, crossOrigin: "anonymous" });
+      basemap.getLayers().push(new TileLayer({ source: satellite }));
+    } else if (style === "greece-aerial") {
+      const aerial = new TileWMS({
+        url: "https://gis.ktimanet.gr/wms/wmsopen/wmsserver.aspx",
+        projection: "EPSG:4326",
+        params: { LAYERS: "BASEMAP", VERSION: "1.1.0", FORMAT: "image/png" },
+        wrapX: false,
+      });
+      const extent = transformExtent([19.153, 32.4, 31.962, 41.625], "EPSG:4326", "EPSG:3857");
+      basemap.getLayers().push(new TileLayer({ source: aerial, extent }));
+    } else {
+      await apply(basemap, vectorStyleUrls[style], offlineMap.value ? { transformRequest: offlineMapResponse } : undefined);
+    }
     for (const layer of basemap.getLayers().getArray()) {
       if (!("getSource" in layer) || typeof layer.getSource !== "function") continue;
       const source = layer.getSource();
-      source?.on("tileloaderror", () => { mapError.value = "Some map tiles could not load. Your places are still available."; });
+      source?.on("tileloaderror", () => {
+        mapError.value = offlineMap.value ? "Some tiles at this zoom were not downloaded." : "Some map tiles could not load. Your places are still available.";
+      });
     }
   } catch {
-    mapError.value = "The basemap could not load. Your places are still available.";
+    mapError.value = offlineMap.value ? "No downloaded basemap is available here. Your pins and routes are still visible." : "The basemap could not load. Try Offline map if you downloaded this area.";
   } finally {
     loading.value = false;
   }
+}
+
+async function saveOfflineArea() {
+  if (!map || downloadingMap.value) return;
+  offlineMessage.value = "";
+  downloadingMap.value = true;
+  try {
+    const center = map.getView().getCenter();
+    const zoom = map.getView().getZoom();
+    await downloadMapArea(map, basemap);
+    if (center && zoom !== undefined) {
+      try { localStorage.setItem(`kanri-offline-map:${props.boardId}`, JSON.stringify({ center, zoom })); }
+      catch { /* The downloaded tiles are still available. */ }
+    }
+    offlineMessage.value = "Current area downloaded. Use Offline map to view it without a connection.";
+  } catch (reason) {
+    offlineMessage.value = reason instanceof Error ? reason.message :
+      typeof reason === "string" ? reason : "Could not download the current area.";
+  } finally {
+    downloadingMap.value = false;
+  }
+}
+
+function restoreDownloadedView() {
+  if (!map) return;
+  try {
+    const value = JSON.parse(localStorage.getItem(`kanri-offline-map:${props.boardId}`) ?? "null");
+    if (Array.isArray(value?.center) && value.center.length === 2 &&
+        value.center.every(Number.isFinite) && Number.isFinite(value.zoom)) {
+      map.getView().setCenter(value.center);
+      map.getView().setZoom(value.zoom);
+    }
+  } catch { /* Keep the board's normal map view. */ }
+}
+
+function openOfflineGreece() {
+  if (!map) return;
+  const wasOffline = offlineMap.value;
+  offlineMap.value = true;
+  offlineMessage.value = "Showing the downloaded Greece overview.";
+  map.getView().setCenter(fromLonLat([24.1, 38.8]));
+  map.getView().setZoom(6.7);
+  if (!wasOffline) void loadBasemap();
+}
+
+function toggleOfflineMap() {
+  offlineMap.value = !offlineMap.value;
+  offlineMessage.value = "";
+  if (offlineMap.value) restoreDownloadedView();
+  void loadBasemap();
 }
 
 function drawPins() {
@@ -184,7 +321,7 @@ function drawPins() {
   const surface = theme.getPropertyValue("--elevation-1").trim();
   const text = theme.getPropertyValue("--text").trim();
   const accent = theme.getPropertyValue("--accent").trim();
-  const shown = planning.value ? routePreview.value?.stops ?? [] :
+  const shown = (planning.value || browsingRoutes.value) ? routePreview.value?.stops ?? [] :
     visiblePlaces.value.filter((place) => !editing.value || place.id !== draft.id);
   pins.addFeatures(shown.map((place, index) => {
     const feature = new Feature(new Point(fromLonLat([place.lng, place.lat])));
@@ -198,7 +335,7 @@ function drawPins() {
     }));
     return feature;
   }));
-  if (!planning.value && editing.value && typeof draft.lat === "number" && typeof draft.lng === "number" && locationSelected.value) {
+  if (!planning.value && !browsingRoutes.value && editing.value && typeof draft.lat === "number" && typeof draft.lng === "number" && locationSelected.value) {
     const preview = new Feature(new Point(fromLonLat([draft.lng, draft.lat])));
     preview.setStyle(new Style({
       image: new Circle({ radius: 15, fill: new Fill({ color: surface }), stroke: new Stroke({ color: accent, width: 4 }) }),
@@ -211,17 +348,49 @@ function drawPins() {
 
 function togglePlanner() {
   planning.value = !planning.value;
-  if (planning.value) plannerStarted.value = true;
+  browsingRoutes.value = false;
   editing.value = false;
-  showRoutePreview(routePreview.value);
+  if (planning.value) plannerStarted.value = true;
+  showRoutePreview(planning.value ? routeDraft.value : null);
   if (!planning.value) fitPlaces();
+}
+
+function updateRouteDraft(route: BoardRoute | null) {
+  routeDraft.value = route;
+  if (planning.value) showRoutePreview(route);
+}
+
+function toggleSavedRoutes() {
+  browsingRoutes.value = !browsingRoutes.value;
+  planning.value = false;
+  editing.value = false;
+  if (browsingRoutes.value && !savedRoute.value) savedRouteId.value = props.routes[0]?.id ?? "";
+  showRoutePreview(browsingRoutes.value ? savedRoute.value ?? null : null);
+  if (!browsingRoutes.value) fitPlaces();
+}
+
+function viewSavedRoute(route: BoardRoute) {
+  savedRouteId.value = route.id;
+  showRoutePreview(route);
+}
+
+async function editSavedRoute(route: BoardRoute) {
+  togglePlanner();
+  await nextTick();
+  routePlanner.value?.loadRoute(route);
+}
+
+async function startDirections(place: BoardPlace) {
+  togglePlanner();
+  await nextTick();
+  routePlanner.value?.startDirections(place);
 }
 
 function showRoutePreview(route: BoardRoute | null) {
   routePreview.value = route;
   routeLines.clear();
   drawPins();
-  if (!planning.value || !map || !route || !mapTarget.value) return;
+  if ((!planning.value && !browsingRoutes.value) || !map || !route || !mapTarget.value) return;
   const path = route.estimate?.path;
   if (path) {
     const theme = getComputedStyle(mapTarget.value);
@@ -248,6 +417,7 @@ async function focusRequestedPlace() {
   const place = props.places.find((entry) => entry.id === props.focusPlace?.id);
   if (!place || !map) return;
   if (planning.value) togglePlanner();
+  if (browsingRoutes.value) toggleSavedRoutes();
   filter.value = "all";
   editing.value = false;
   await nextTick();
@@ -261,7 +431,6 @@ function fitPlaces() {
 
 function selectPlace(place: BoardPlace, center = false) {
   selectedId.value = place.id;
-  directionsFallback.value = "";
   linkError.value = "";
   if (center) map?.getView().setCenter(fromLonLat([place.lng, place.lat]));
 }
@@ -296,23 +465,12 @@ function removePlace() {
 
 async function openExternal(url: string) {
   linkError.value = "";
-  directionsFallback.value = "";
   try {
     await invoke("open_card_link", { url });
     return true;
   } catch {
     linkError.value = "Could not open your browser.";
     return false;
-  }
-}
-
-async function openDirections(place: BoardPlace) {
-  const url = new URL("https://www.google.com/maps/dir/");
-  url.searchParams.set("api", "1");
-  url.searchParams.set("destination", `${place.lat},${place.lng}`);
-  if (!(await openExternal(url.href)) && selectedId.value === place.id) {
-    directionsFallback.value = url.href;
-    linkError.value = "Could not open your browser. Copy the directions link below.";
   }
 }
 
@@ -330,7 +488,7 @@ onMounted(() => {
     controls: defaultControls({ attribution: false }),
   });
   map.on("singleclick", (event) => {
-    if (planning.value) return;
+    if (planning.value || browsingRoutes.value) return;
     if (editing.value) {
       const [lng, lat] = toLonLat(event.coordinate);
       draft.lat = Number(Math.max(-85, Math.min(85, lat)).toFixed(6));
@@ -342,8 +500,13 @@ onMounted(() => {
     const place = visiblePlaces.value.find((entry) => entry.id === hit);
     if (place) selectPlace(place);
   });
+  void invoke<boolean>("offline_greece_available").then((available) => { greeceAvailable.value = available; }).catch(() => {});
+  offlineMap.value = !navigator.onLine;
+  try { styleChoice.value = readMapStyle(localStorage.getItem(`kanri-map-style:${props.boardId}`)); }
+  catch { /* Use the default map style. */ }
   drawPins();
   fitPlaces();
+  if (offlineMap.value) restoreDownloadedView();
   void focusRequestedPlace();
   void loadBasemap();
 });
@@ -374,6 +537,7 @@ onBeforeUnmount(() => map?.dispose());
 .map-place[aria-pressed="true"] { box-shadow: inset 2px 0 var(--accent); }
 .map-place small { display: block; color: var(--text-dim-1); }
 .map-pin-label { flex-shrink: 0; width: 1.65rem; text-align: center; border: 1px solid var(--accent); border-radius: 50%; }
+.map-route-stops { list-style: decimal; margin-inline-start: 1.4rem; overflow-wrap: anywhere; }
 .map-credit { font-size: 0.75rem; color: var(--text-dim-1); }
 .map-link { text-decoration: underline; }
 @media (max-width: 54rem) {

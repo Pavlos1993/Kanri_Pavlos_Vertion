@@ -49,6 +49,7 @@
           </button>
         </div>
       </div>
+      <VoiceInput v-if="active" @transcript="appendVoiceMention" />
       <p v-if="instruction" :id="disclosureId" class="text-dim-1 text-xs">
         Sends this request, the card's text, and recent comments to your configured agent. Bulk requests also include board card titles. Replies appear here and in the board's notification bell.
       </p>
@@ -68,7 +69,7 @@ import { PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
 import { useId } from "vue";
 import type { Card, CardAssignee } from "@/types/kanban-types";
 import { cardAssignees } from "@/utils/cardAssignees";
-const props = defineProps<{ card: Card; agentName: string }>();
+const props = defineProps<{ card: Card; agentName: string; active?: boolean }>();
 const emit = defineEmits<{ assign: [values: CardAssignee[]]; comment: [text: string, instruction?: string] }>();
 const draft = ref("");
 const editor = ref<HTMLTextAreaElement>();
@@ -151,6 +152,14 @@ function requestStatus(id: string) {
 function toggle(person: CardAssignee, enabled: boolean) {
   emit("assign", enabled ? [...new Set([...assignees.value, person])] : assignees.value.filter((id) => id !== person));
 }
+function appendVoiceMention(text: string) {
+  const prior = draft.value.trim();
+  const mention = hasMention.value ? "" : `@${props.agentName}`;
+  draft.value = [mention, prior, text].filter(Boolean).join(" ").slice(0, 8000);
+  dismissed.value = true;
+  void nextTick(() => editor.value?.focus({ preventScroll: true }));
+}
+
 function post() {
   if (!draft.value.trim() || (hasMention.value && !instruction.value)) return;
   emit("comment", draft.value.trim(), instruction.value || undefined);

@@ -599,6 +599,7 @@ limitations under the License.
             :key="`collaboration-${props.card.id}`"
             :card="props.card"
             :agent-name="props.agentName"
+            :active="active"
             class="mt-4"
             @assign="emit('assignCard', columnID, props.card?.id, $event)"
             @comment="(text, instruction) => emit('commentCard', columnID, props.card?.id, text, instruction)"

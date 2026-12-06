@@ -14,7 +14,7 @@
     </div>
     <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
       <h3 class="font-semibold">Agent provider</h3>
-      <p class="text-dim-1 text-sm">This provider handles Plan with AI and card mentions. API keys are stored in the Linux keyring. Direct requests can incur provider charges.</p>
+      <p class="text-dim-1 text-sm">This provider handles board microphone requests, Plan with AI, and card mentions. API keys are stored in the Linux keyring. Direct requests can incur provider charges.</p>
       <ThemedPicker :model-value="provider.kind" :options="providers" label="Agent provider" :disabled="busy" @update:model-value="selectProvider" />
       <template v-if="provider.kind !== 'codex'">
         <label class="block text-sm">Model ID
@@ -29,6 +29,18 @@
       </template>
       <button type="button" class="bg-accent text-buttons rounded px-2 py-1 text-sm" :disabled="busy || (provider.kind !== 'codex' && (!provider.model || (!key && !hasKey)))" @click="save">Save provider</button>
       <p class="text-dim-1 text-sm" role="status">{{ providerStatus }}</p>
+    </div>
+    <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
+      <h3 class="font-semibold">Local dictation</h3>
+      <p class="text-dim-1 text-sm">Use the microphone beside board notifications to talk to your agent. Audio is transcribed on this device. The selected provider receives your message and board context when you send it.</p>
+      <p class="text-sm" role="status">{{ voiceStatus }}</p>
+      <button type="button" class="bg-elevation-2 bg-elevation-3-hover rounded px-2 py-1 text-sm"
+        :disabled="checkingVoice" @click="checkVoice">Check dictation setup</button>
+    </div>
+    <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
+      <h3 class="font-semibold">Maps and calendar</h3>
+      <p class="text-dim-1 text-sm">Use the board’s Map view to download an area or switch map styles. Connect an iCal feed or export board dates from the board’s Calendar view.</p>
+      <p class="text-sm" role="status">{{ greeceStatus }}</p>
     </div>
   </section>
 </template>
@@ -100,7 +112,27 @@ function remove() {
   });
 }
 
+const voiceStatus = ref("Checking local dictation…");
+const checkingVoice = ref(false);
+const greeceStatus = ref("Checking for the Greece offline overview…");
+
+async function checkVoice() {
+  checkingVoice.value = true;
+  try {
+    const seconds = await invoke<number>("voice_input_status");
+    voiceStatus.value = `Recorder and speech model found. Up to ${seconds / 60} minutes per take.`;
+  } catch (reason) {
+    voiceStatus.value = typeof reason === "string" ? reason : "Could not check the local dictation setup.";
+  } finally {
+    checkingVoice.value = false;
+  }
+}
+
 onMounted(async () => {
+  void checkVoice();
+  void invoke<boolean>("offline_greece_available").then((available) => {
+    greeceStatus.value = available ? "The Greece offline overview is available on this device." : "The Greece offline overview is not installed on this device.";
+  }).catch(() => { greeceStatus.value = "Could not check for the Greece offline overview."; });
   try { provider.value = await savedAgentProvider(); await checkKey(); } catch { providerStatus.value = "Could not load the saved provider."; }
   try {
     const [path, installed] = await invoke<[string, boolean]>("mcp_connector_info");

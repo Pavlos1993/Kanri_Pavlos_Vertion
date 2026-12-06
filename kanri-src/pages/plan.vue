@@ -53,6 +53,7 @@
             <textarea id="project-brief" ref="composer" v-model="input" rows="2" maxlength="4000" :disabled="saving" :placeholder="messages.length ? 'Reply to the agent…' : 'I’m planning a website launch…'" />
             <button type="submit" class="planner-primary" :disabled="!input.trim() || busy || saving">Send</button>
           </div>
+          <VoiceInput :disabled="saving" @transcript="appendVoiceInput" />
           <p>Kanri sends this conversation and draft to {{ providerLabel }}.</p>
         </form>
       </section>
@@ -191,6 +192,11 @@ function setChecklist(card: DraftCard, event: Event) {
   const input = event.target as HTMLTextAreaElement;
   card.checklist = input.value.split(/\r?\n/).map((line) => line.trim().slice(0, 250)).filter(Boolean).slice(0, 12);
   input.value = card.checklist.join("\n");
+}
+
+function appendVoiceInput(text: string) {
+  input.value = [input.value.trim(), text].filter(Boolean).join(" ").slice(0, 4000);
+  composer.value?.focus({ preventScroll: true });
 }
 
 function send() {

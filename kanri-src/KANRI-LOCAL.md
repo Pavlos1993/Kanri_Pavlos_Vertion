@@ -14,17 +14,41 @@ The local, read-only view requires Git on your computer. It shows commits, merge
 
 ## Plan places on a map
 
-Enable **Add a Map view** from New Board or **Plan with AI → Board options**, or choose **Board menu → Enable Map view** on an existing board. In **Map**, select **Add place**, search a place name or address, choose a result, and select **Save place**. You can also click the map or use **Enter coordinates**. Open an individual card and expand **Places on map** to search and pin a place to that card. Use **Show on map** to jump to the pin. You can filter pins by list, open the linked card, or open **Directions** in Google Maps with the pin already set as the destination.
+Enable **Add a Map view** from New Board or **Plan with AI → Board options**, or choose **Board menu → Enable Map view** on an existing board. In **Map**, select **Add place**, search a place name or address, choose a result, and select **Save place**. You can also click the map or use **Enter coordinates**. Open an individual card and expand **Places on map** to search and pin a place to that card. Use **Show on map** to jump to the pin. You can filter pins by list, open the linked card, or use **Directions** to plan an in-app route to the pin.
 
-Pins are saved with the board. The basemap loads from OpenFreeMap when you open Map. Place search sends the query to Photon. Your list of places remains available offline. **Hide Map view** preserves the pins.
+Pins are saved with the board. Change **Map style** to Light, Street, Dark, Satellite, or Greece aerial. Satellite uses online NASA imagery at regional resolution. Greece aerial streams detailed Hellenic Cadastre photography from 2007–2009 for non-commercial viewing. Downloads and Offline map use Light. Zoom in and select **Download area** while online to save the visible area and nearby zoom levels. Select **Offline map** to use the download. Pins and saved itineraries are available offline, and place search can find saved board pins. Searching for new places and calculating new routes require a connection. **Hide Map view** preserves the pins.
+
+If the Greece download is installed on this device, **Greece offline** opens its country overview. Zoom in while online and download an individual area for more street detail.
 
 ## Plan a multi-stop route
 
 Open **Map → Plan route**, give the itinerary a name, and use **Add a stop** to pick an existing pin or search for a place. Move stops up or down to set the order. Choose **Driving** or **Walking** and select **Calculate route** to draw the route and see estimated distance and time for each leg. Kanri sends the stop coordinates to the FOSSGIS routing service when you calculate. Calculations require internet access and do not require an API key.
 
-Use **Save itinerary** to keep the route on the board, then reopen it from **Saved itineraries**. If you want tasks for the trip, expand **Create cards**, choose a destination list, and confirm the preview. Kanri adds one card per stop that does not already have a linked card. Saved itineraries and previously calculated estimates remain available offline.
+Use **Save itinerary** to keep the route on the board, then reopen it from **Map → Saved routes**. Select **Directions** on a pin to start an in-app route with that pin as the destination. If you want tasks for the trip, expand **Create cards**, choose a destination list, and confirm the preview. Kanri adds one card per stop that does not already have a linked card. Saved itineraries and previously calculated estimates remain available offline.
 
-## Ask the agent
+## Export a checklist from Table
+
+Open **Table → Export checklist PDF** to save the cards currently shown, in their current order. The PDF includes the list, deadline, and priority when available. Completed cards start checked. Tick boxes in a PDF reader that supports forms, or print the checklist. Changes made in the PDF stay in that copy.
+
+## Connect Google Calendar
+
+From the board’s **Calendar** view, expand **Google Calendar and iCal**. In Google Calendar, find **Settings → Integrate calendar → Secret address in iCal format**, then paste it into Kanri and connect. Kanri keeps the address and a cached copy of the feed in local app data, separate from board exports. Google events are read-only and refresh when the Calendar is open online.
+
+Select **Export board dates (.ics)** to save your board deadlines, start dates, and checklist dates as an iCalendar file. Import it from **Google Calendar → Settings → Import & export**. Importing makes a copy of the events.
+
+## Dictate to the agent
+
+Use the microphone beside board notifications to dictate a board-wide agent request. The agent can create, move, complete, rename, and edit card descriptions and due dates. Review and send the transcript from the board. Follow-up questions and replies are saved in the board conversation, and Notifications opens the conversation. You can also use **Dictate** in Plan with AI or card comments. Speak for up to two minutes, then select **Stop recording** if you finish early. Kanri uses the installed local Whisper model to fill the message. Review the text and send it when ready. Card dictation adds the agent mention. On Linux, this uses PipeWire and the local Whisper setup under `~/.local/share/kanri-install/voice`.
+
+### Try a board request
+
+- “Create a card called Book the ferry in To do.”
+- “Rename Book the ferry to Confirm ferry tickets and set its due date to Friday.”
+- “Mark Confirm ferry tickets complete and move it to Done.”
+
+For a board request, the provider receives the message, recent conversation, and active card and list metadata. If more than one card fits, name the list in your follow-up. Check **Settings → Connections → Local dictation** for the local recorder and model status. The setup check leaves the microphone off.
+
+## Ask the agent on a card
 
 Open a card and expand **Comments**. Type `@` or click **@ Mention**. Pick the agent, write a request, and select **Send**. Kanri sends the request, card text, and recent comments to the selected agent provider. The comment shows whether the agent is awaiting a reply, replied, or failed.
 

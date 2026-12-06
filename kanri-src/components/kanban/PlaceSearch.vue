@@ -6,7 +6,8 @@
         @input="resetResults" @keydown.enter.stop.prevent="search" />
     </label>
     <button class="place-control" type="button" :disabled="busy || query.length < 2" @click="search">Search places</button>
-    <p class="place-hint">Search sends the place or address to Photon.</p>
+    <p v-if="offline" class="place-hint">Offline search looks through saved board pins.</p>
+    <p v-else class="place-hint">Search sends the place or address to Photon.</p>
     <p v-if="busy" role="status">Searching…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <p v-else-if="results && !results.length" role="status">No matches. Try adding a city or country.</p>
@@ -25,6 +26,7 @@
 <script setup lang="ts">
 import { searchPlaces, type PlaceMatch } from "@/utils/placeSearch";
 
+const props = defineProps<{ offline?: boolean; localPlaces?: Array<Pick<PlaceMatch, "name" | "lat" | "lng">> }>();
 const emit = defineEmits<{ choose: [place: PlaceMatch]; clear: [] }>();
 const query = ref("");
 const results = ref<PlaceMatch[]>();
@@ -50,6 +52,12 @@ async function search() {
   emit("clear");
   selected.value = -1;
   error.value = "";
+  if (props.offline) {
+    const key = term.toLocaleLowerCase();
+    results.value = (props.localPlaces ?? []).filter((place) => place.name.toLocaleLowerCase().includes(key))
+      .slice(0, 6).map((place) => ({ ...place, detail: "Saved pin" }));
+    return;
+  }
   const cached = cache.get(term);
   if (cached) {
     results.value = cached;
@@ -77,6 +85,7 @@ async function search() {
   }
 }
 
+watch(() => props.offline, resetResults);
 onBeforeUnmount(() => current?.abort());
 </script>
 

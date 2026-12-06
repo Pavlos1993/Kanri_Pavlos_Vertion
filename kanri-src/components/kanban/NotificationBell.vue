@@ -14,6 +14,7 @@
     <PopoverPortal to=".default-layout">
       <PopoverContent
         align="end"
+        @close-auto-focus="restoreFocus"
         :side-offset="9"
         aria-label="Board notifications"
         class="kanri-desktop-dialog bg-elevation-1 text-normal z-[99999] w-[min(23rem,calc(100vw-1.5rem))] p-4 outline-none"
@@ -103,7 +104,15 @@ const open = ref(false);
 const showRules = ref(false);
 const unread = computed(() => props.state.inbox.filter((entry) => !entry.read).length);
 
+let openingBoardAgent = false;
+
+function restoreFocus(event: Event) {
+  if (openingBoardAgent) event.preventDefault();
+  openingBoardAgent = false;
+}
+
 function openEntry(entry: DeadlineNotification) {
+  openingBoardAgent = Boolean(entry.boardAgent);
   open.value = false;
   emit("openEntry", entry);
 }
