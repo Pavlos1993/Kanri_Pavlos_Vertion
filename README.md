@@ -37,7 +37,7 @@ Screenshots show sample projects and a demonstration agent conversation.
 ## What’s included
 
 - Kanban, table, calendar, and timeline views, with a Ctrl+K command palette for cards, boards, saved searches, and Quick Capture.
-- Undo and redo for supported board edits and agent batches, plus local snapshots you can preview and restore as separate boards.
+- Undo and redo for supported board edits and agent batches, plus local snapshots you can preview and restore as separate boards. The board menu groups these tools and scrolls inside smaller windows.
 - Rich card descriptions, attachments, colored tags, checklists, due dates, priorities, and assignees.
 - Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Kanri projects.
 - Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.

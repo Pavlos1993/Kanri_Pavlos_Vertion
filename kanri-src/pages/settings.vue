@@ -289,6 +289,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </SwitchRoot>
         </div>
 
+        <div class="flex w-full max-w-3xl flex-wrap items-start justify-between gap-2 pr-4">
+          <div>
+            <h3 class="text-lg">Board recovery</h3>
+            <p class="text-dim-2">Preview local board snapshots or restore a copy.</p>
+          </div>
+          <NuxtLink to="/workspace?recovery=1" class="bg-elevation-2 bg-elevation-2-hover rounded-md px-3 py-2 font-medium">
+            Open board recovery
+          </NuxtLink>
+        </div>
+
         <div class="flex w-[48rem] flex-row items-start justify-between">
           <div class="mb-8 flex w-[48rem] flex-row items-start justify-between">
             <div>

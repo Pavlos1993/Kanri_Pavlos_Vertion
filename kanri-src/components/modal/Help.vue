@@ -37,10 +37,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <section class="mb-5 space-y-2" aria-label="Local Kanri features">
           <h3 class="text-xl font-bold">Using Kanri</h3>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Use the board menu</summary>
+            <p class="mt-2">Open the three-dot menu in the board’s upper-right corner. Find Timeline under <strong>Views and planning</strong>, Bulk move and templates under <strong>Cards and workflows</strong>, and the activity log and undo under <strong>Activity and recovery</strong>. Background, Map, pinning, and export are under <strong>Board settings</strong>.</p>
+            <p class="mt-2">On a short window, scroll inside the menu to see the rest. Use the arrow keys to move, Enter to select, and Escape to close.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Find anything, undo, and recover a board</summary>
             <p class="mt-2">Press <strong>Ctrl+K</strong> or click <strong>Find anything</strong> in the sidebar. Search boards, cards, and saved searches, or open Quick Capture. Use the arrow keys to select a result and Enter to open it.</p>
             <p class="mt-2">Use <strong>Ctrl+Z</strong> to undo card moves within a board, completion, archiving, and supported agent batches. Use <strong>Ctrl+Shift+Z</strong> to redo. These actions also appear in the board menu. Local undo history lasts while the board is open and can reset after an intervening edit or sync.</p>
-            <p class="mt-2">Open <strong>Board recovery</strong> from the board menu or command palette. Expand a snapshot to inspect its lists and cards, then choose <strong>Restore as copy</strong>. The recovery page in <strong>Today &amp; search</strong> includes snapshots from deleted boards.</p>
+            <p class="mt-2">Open <strong>Board recovery</strong> from the board menu or command palette. Expand a snapshot to inspect its lists and cards, then choose <strong>Restore as copy</strong>. The recovery page in <strong>Today &amp; search</strong> includes snapshots from deleted boards. You can also reach it from Settings → Board recovery.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Schedule a time block</summary>

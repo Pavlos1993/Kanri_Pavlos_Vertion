@@ -139,6 +139,12 @@ Use **Board menu → Project notes** for a local project brief, decisions, and r
 
 The **Linked cards** shortcut at the top of a card opens its relationship section. A parent card also shows its subcard progress on the board. Select that progress badge to open its links.
 
+## Board menu
+
+Open the three-dot button in the board toolbar. **Views and planning** includes Timeline, Project notes, and Git history. **Cards and workflows** includes Bulk move, Card templates, Custom fields, and Archive. **Activity and recovery** contains Activity log, Board recovery, Undo, and Redo. **Board settings** contains appearance, map visibility, pinning, duplication, and export.
+
+On smaller windows, scroll inside the menu. Use the arrow keys to navigate, Enter to select, and Escape to close. To browse snapshots across boards, open **Settings → Board recovery**.
+
 ## Find anything, undo, and recover a board
 
 - Open Find anything with Ctrl+K (or Command+K) or the sidebar magnifier. Search cards, boards, and saved searches. Open Quick Capture or switch the current board to Calendar, Table, Map, or Ready to work.

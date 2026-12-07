@@ -258,7 +258,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             </div>
           </div>
 
-          <div class="flex flex-row items-center gap-2">
+          <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
             <KanbanBoardDictation
               :key="board.id"
               :agent-name="board.agentName || 'ChatGPT'"
@@ -279,130 +279,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               v-model="columnZoomLevel"
             />
 
-            <Dropdown align="end">
-              <template #trigger>
-                <button
-                  class="bg-elevation-1 bg-elevation-2-hover transition-button h-full rounded-md p-2"
-                  @click.prevent
-                >
-                  <EllipsisHorizontalIcon class="size-6" />
-                  <span class="sr-only">Board menu</span>
-                </button>
-              </template>
-
-              <template #content>
-                <div class="flex flex-col">
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'overview'">
-                    <PhChartBarHorizontal class="size-5" aria-hidden="true" /> Project overview
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'agentQueue'">
-                    <PhRobot class="size-5" aria-hidden="true" /> Agent work queue
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'notes'">
-                    <PhNotePencil class="size-5" aria-hidden="true" /> Project notes
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    v-for="item in managementViews"
-                    :key="item.view"
-                    class="text-normal block cursor-pointer rounded px-4 py-1.5 outline-none data-[highlighted]:bg-elevation-3"
-                    @select="boardView = item.view"
-                  >
-                    {{ item.label }}
-                  </DropdownMenuItem>
-                  <div class="my-1 border-t border-elevation-3"></div>
-                  <DropdownMenuItem
-                    class="kanri-menu-item"
-                    @select="showCustomBgModal = true"
-                  >
-                    <PhotoIcon class="size-5" />
-                    {{ $t("pages.kanban.changeBackground") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    class="kanri-menu-item"
-                    @select="editTagModalVisible = true"
-                  >
-                    <PhTag class="size-5" aria-hidden="true" />
-                    {{ $t("pages.kanban.editTags") }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'celebrations'">
-                    <PhSparkle class="size-5" aria-hidden="true" />
-                    List celebrations
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'workflow'"><PhFlowArrow class="size-5" aria-hidden="true" /> Workflow rules</DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="router.push('/workspace')"><PhCalendarCheck class="size-5" aria-hidden="true" /> Today &amp; search</DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'bulk'"><PhArrowsLeftRight class="size-5" aria-hidden="true" /> Bulk move</DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'timeline'"><PhChartBarHorizontal class="size-5" aria-hidden="true" /> Timeline</DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" :disabled="!undoLabel" @select="applyBoardUndo()">
-                    <PhArrowCounterClockwise class="size-5" aria-hidden="true" /> Undo <kbd class="ml-auto text-xs">Ctrl+Z</kbd>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" :disabled="!redoLabel" @select="applyBoardUndo(true)">
-                    <PhArrowClockwise class="size-5" aria-hidden="true" /> Redo <kbd class="ml-auto text-xs">Ctrl+Shift+Z</kbd>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'recovery'">
-                    <PhClockCounterClockwise class="size-5" aria-hidden="true" /> Board recovery
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'activity'"><PhClockCounterClockwise class="size-5" aria-hidden="true" /> Activity log</DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'git'">
-                    <PhGitBranch class="size-5" aria-hidden="true" /> Git history
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="kanri-menu-item" @select="toggleBoardMap">
-                    <PhMapTrifold class="size-5" aria-hidden="true" /> {{ board.mapEnabled ? "Hide Map view" : "Enable Map view" }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem v-if="board.background?.photoCredit" class="kanri-menu-item" @select="openBackgroundCredit">
-                    <PhotoIcon class="size-5" aria-hidden="true" /> Photo credit{{ board.background.photoCredit.photographer ? ` · ${board.background.photoCredit.photographer}` : "" }}
-                  </DropdownMenuItem>
-                  <!-- Group 1: Board actions -->
-                  <DropdownMenuItem
-                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
-                    @click="renameBoardModal(getBoardIndex())"
-                  >
-                    <span class="text-dim-2"><PhPencil class="size-5" /></span>
-                    <span>{{ $t("pages.kanban.renameBoardAction") }}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
-                    @click="duplicateBoard"
-                  >
-                    <span class="text-dim-2"><PhCopy class="size-5" /></span>
-                    <span>{{ $t("pages.kanban.duplicateBoardAction") }}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
-                    @click="exportBoardToJson"
-                  >
-                    <span class="text-dim-2"><PhExport class="size-5" /></span>
-                    <span>{{ $t("pages.kanban.exportBoardAction") }}</span>
-                  </DropdownMenuItem>
-                  <div class="my-1 border-t border-elevation-3"></div>
-                  <!-- Group 2: Pin/unpin -->
-                  <DropdownMenuItem
-                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2"
-                    @click="toggleBoardPin"
-                  >
-                    <span class="text-dim-2">
-                      <PhPushPin class="size-5" />
-                    </span>
-                    <span v-if="!isPinned">{{
-                      $t("pages.kanban.pinBoardAction")
-                    }}</span>
-                    <span v-else>{{
-                      $t("pages.kanban.unpinBoardAction")
-                    }}</span>
-                  </DropdownMenuItem>
-                  <div class="my-1 border-t border-elevation-3"></div>
-                  <!-- Group 3: Danger zone -->
-                  <DropdownMenuItem
-                    class="bg-elevation-2-hover w-full cursor-pointer rounded-md px-4 py-1.5 pr-6 text-left flex items-center gap-2 text-red-500"
-                    @click="deleteBoardModal(getBoardIndex())"
-                  >
-                    <span>
-                      <PhTrash class="size-5" />
-                    </span>
-                    <span>{{ $t("pages.kanban.deleteBoardAction") }}</span>
-                  </DropdownMenuItem>
-                </div>
-              </template>
-            </Dropdown>
+            <KanbanBoardMenu :groups="boardMenuGroups" />
           </div>
         </div>
       </div>
@@ -653,9 +530,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import KanbanBoardMenu, { type BoardMenuGroup } from "@/components/kanban/BoardMenu.vue";
 import KanbanBoardRecovery from "@/components/kanban/BoardRecovery.vue";
 import { BoardUndo, boardState } from "@/utils/boardUndo";
-import { PhArrowClockwise, PhArrowCounterClockwise } from "@phosphor-icons/vue";
 import type {
   Board,
   Card,
@@ -686,10 +563,19 @@ import {
   type BoardFilter,
 } from "@/utils/boardCards";
 
-import { PhotoIcon } from "@heroicons/vue/24/outline";
-import { EllipsisHorizontalIcon, PlusIcon } from "@heroicons/vue/24/solid";
+import { PlusIcon } from "@heroicons/vue/24/solid";
 import {
+  PhArchive,
+  PhArrowClockwise,
+  PhArrowCounterClockwise,
+  PhClock,
   PhFunnelSimple,
+  PhImage,
+  PhInfo,
+  PhLayout,
+  PhLifebuoy,
+  PhPushPinSlash,
+  PhSlidersHorizontal,
   PhTrash,
   PhCopy,
   PhPencil,
@@ -802,15 +688,54 @@ const boardFilters: BoardFilter[] = [
 ];
 const boardTime = useNow({ interval: 60_000 });
 type ManagementView = "archive" | "templates" | "fields";
-const managementViews: Array<{ view: ManagementView; label: string }> = [
-  { view: "archive", label: "Archive" },
-  { view: "templates", label: "Card templates" },
-  { view: "fields", label: "Custom fields" },
-];
 const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "recovery" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
-const managementMode = computed(
-  () => managementViews.find((item) => item.view === boardView.value)?.view
-);
+const managementMode = computed(() => {
+  const view = boardView.value;
+  return view === "archive" || view === "templates" || view === "fields" ? view : undefined;
+});
+
+const boardMenuGroups = computed<BoardMenuGroup[]>(() => {
+  function view(id: typeof boardView.value, label: string, icon: BoardMenuGroup["items"][number]["icon"]) {
+    return { id, label, icon, current: boardView.value === id, select: () => { boardView.value = id; } };
+  }
+  return [
+    { label: "Views and planning", items: [
+      view("overview", "Project overview", PhChartBarHorizontal),
+      view("timeline", "Timeline", PhClock),
+      view("notes", "Project notes", PhNotePencil),
+      view("agentQueue", "Agent work queue", PhRobot),
+      view("git", "Git history", PhGitBranch),
+      { id: "workspace", label: "Today & search", icon: PhCalendarCheck, select: () => router.push("/workspace") },
+    ] },
+    { label: "Cards and workflows", items: [
+      view("bulk", "Bulk move", PhArrowsLeftRight),
+      view("workflow", "Workflow rules", PhFlowArrow),
+      view("templates", "Card templates", PhLayout),
+      view("fields", "Custom fields", PhSlidersHorizontal),
+      { id: "tags", label: t("pages.kanban.editTags"), icon: PhTag, select: () => { editTagModalVisible.value = true; } },
+      view("archive", "Archive", PhArchive),
+    ] },
+    { label: "Activity and recovery", items: [
+      view("activity", "Activity log", PhClockCounterClockwise),
+      view("recovery", "Board recovery", PhLifebuoy),
+      { id: "undo", label: "Undo", icon: PhArrowCounterClockwise, shortcut: "Ctrl+Z", disabled: !undoLabel.value, select: () => applyBoardUndo() },
+      { id: "redo", label: "Redo", icon: PhArrowClockwise, shortcut: "Ctrl+Shift+Z", disabled: !redoLabel.value, select: () => applyBoardUndo(true) },
+    ] },
+    { label: "Board settings", items: [
+      { id: "rename", label: t("pages.kanban.renameBoardAction"), icon: PhPencil, select: () => renameBoardModal(getBoardIndex()) },
+      { id: "pin", label: t(isPinned.value ? "pages.kanban.unpinBoardAction" : "pages.kanban.pinBoardAction"), icon: isPinned.value ? PhPushPinSlash : PhPushPin, select: toggleBoardPin },
+      { id: "map-toggle", label: board.value.mapEnabled ? "Hide Map view" : "Enable Map view", icon: PhMapTrifold, select: toggleBoardMap },
+      { id: "background", label: t("pages.kanban.changeBackground"), icon: PhImage, select: () => { showCustomBgModal.value = true; } },
+      ...(board.value.background?.photoCredit ? [{ id: "credit", label: "Photo credit", icon: PhInfo, select: openBackgroundCredit }] : []),
+      view("celebrations", "List celebrations", PhSparkle),
+      { id: "duplicate", label: t("pages.kanban.duplicateBoardAction"), icon: PhCopy, select: duplicateBoard },
+      { id: "export", label: t("pages.kanban.exportBoardAction"), icon: PhExport, select: exportBoardToJson },
+    ] },
+    { label: "", items: [
+      { id: "delete", label: t("pages.kanban.deleteBoardAction"), icon: PhTrash, danger: true, select: () => deleteBoardModal(getBoardIndex()) },
+    ] },
+  ];
+});
 const activeColumns = computed(() =>
   board.value.columns.filter((column) => !column.archivedAt)
 );
