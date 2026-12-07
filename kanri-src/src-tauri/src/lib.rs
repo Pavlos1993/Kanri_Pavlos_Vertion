@@ -18,6 +18,9 @@ mod voice_input;
 mod google_calendar;
 mod mcp_connector;
 mod providers;
+mod planner_attachments;
+mod planner_images;
+mod planner_spreadsheets;
 mod trello;
 mod trello_callback;
 
@@ -47,6 +50,8 @@ pub fn run() {
             card_files::read_agent_card_jobs,
             agent_requests::run_agent_mention,
             agent_requests::plan_board,
+            planner_attachments::pick_planner_sources,
+            planner_images::remove_planner_images,
             git_history::pick_git_repository,
             git_history::read_git_history,
             git_history::read_git_commit,

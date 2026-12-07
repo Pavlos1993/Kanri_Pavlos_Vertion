@@ -56,6 +56,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a board with AI</summary>
             <p class="mt-2">From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Reply to any follow-up questions in the fixed composer. Scroll older messages or use Jump to latest. Expand Board options to link a repository or choose a local image.</p>
+            <p class="mt-2">Paste a long brief or choose <strong>Attach files</strong> to add PDFs, images, Excel workbooks, CSV, TSV, or text. Kanri sends images for visual analysis and reads visible workbook sheets using their saved cell values. Scanned PDFs need OCR first. The composer shows the shared 800 KB text budget and the separate 5 MB image budget. Your selected model may have a lower limit.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Agent and MCP connections</summary>

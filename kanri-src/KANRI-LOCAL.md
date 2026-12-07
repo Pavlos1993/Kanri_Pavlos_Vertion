@@ -4,6 +4,10 @@
 
 Open **Home → Plan with AI**. Describe the project, revise the draft in chat or directly in the preview, and select **Create board** when ready. The agent may ask follow-up questions before drafting. Scroll the conversation independently, or select **Jump to latest** to return to the newest reply. Expand **Board options** to link Git or choose a local image.
 
+Use **Attach files** to include PDF, Excel, OpenDocument spreadsheets, CSV, TSV, Markdown, plain text, or images. Kanri extracts selectable PDF text and reads visible sheets with their saved cell values. It sends supported images directly to the chosen model for visual analysis. Run OCR on scanned PDFs before attaching them.
+
+Paste a long brief without the old character cap. The composer shows the shared 800 KB budget for text, extracted file contents, history, and the draft. Images have a separate 5 MB combined budget. You can attach up to 12 files and remove them before sending. The selected model may have a lower limit or require image support.
+
 **Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key to the Linux keyring.
 
 ## Sync a Trello board

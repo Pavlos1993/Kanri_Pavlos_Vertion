@@ -18,14 +18,22 @@
             <ol v-if="messages.length" class="planner-messages">
               <li v-for="(message, index) in messages" :key="index" :class="['planner-bubble', { 'planner-bubble-own': message.role === 'user' }]">
                 <strong>{{ message.role === "user" ? "You" : "Agent" }}</strong>
-                <p>{{ message.text }}</p>
+                <details v-if="message.role === 'user' && message.text.length > 1500" class="planner-long-message">
+                  <summary>{{ message.text.slice(0, 180) }}… <span>Show full message</span></summary>
+                  <p>{{ message.text }}</p>
+                </details>
+                <p v-else>{{ message.text }}</p>
               </li>
             </ol>
             <p v-else class="planner-message">Start with the goal, the work involved, and any dates you already know.</p>
 
             <p v-if="busy" role="status" class="planner-message">Agent is thinking…</p>
             <div v-if="error" class="planner-message" role="alert">
-              {{ error }} <button type="button" class="planner-button" :disabled="busy || saving" @click="requestDraft">Retry</button>
+              {{ error }}
+              <div v-if="messages.at(-1)?.role === 'user'" class="planner-form-actions">
+                <button type="button" class="planner-button" :disabled="busy || saving || pickingSources" @click="requestDraft">Retry</button>
+                <button type="button" class="planner-button" :disabled="busy || saving" @click="editLastMessage">Edit last message</button>
+              </div>
             </div>
           </div>
           <button v-if="!atLatest" type="button" class="planner-button planner-jump" @click="jumpToLatest">Jump to latest</button>
@@ -50,11 +58,30 @@
         <form class="planner-form" @submit.prevent="send">
           <label for="project-brief">{{ messages.length ? "Message" : "Project brief" }}</label>
           <div class="planner-compose">
-            <textarea id="project-brief" ref="composer" v-model="input" rows="2" maxlength="4000" :disabled="saving" :placeholder="messages.length ? 'Reply to the agent…' : 'I’m planning a website launch…'" />
-            <button type="submit" class="planner-primary" :disabled="!input.trim() || busy || saving">Send</button>
+            <textarea id="project-brief" ref="composer" v-model="input" rows="3" :disabled="saving || busy"
+              aria-describedby="planner-budget" :aria-invalid="(overBudget || overImageBudget) || undefined"
+              :placeholder="messages.length ? 'Reply to the agent…' : 'Paste a project brief or attach reference files…'" />
+            <button type="submit" class="planner-primary"
+              :disabled="!canSend || overBudget || overImageBudget || busy || saving || pickingSources">Send</button>
           </div>
-          <VoiceInput :disabled="saving" @transcript="appendVoiceInput" />
-          <p>Kanri sends this conversation and draft to {{ providerLabel }}.</p>
+          <div class="planner-form-actions">
+            <button type="button" class="planner-button" :disabled="busy || saving || pickingSources || sources.length >= plannerSourceLimit"
+              @click="pickSources">{{ pickingSources ? "Reading files…" : "Attach files" }}</button>
+            <VoiceInput :disabled="saving || busy" @transcript="appendVoiceInput" />
+          </div>
+          <ul v-if="sources.length" class="planner-sources" aria-label="Attached reference files">
+            <li v-for="(file, index) in sources" :key="index">
+              <span :title="file.name">{{ file.name }}<small v-if="file.imageId"> · Image</small></span>
+              <button type="button" class="planner-button" :aria-label="`Remove ${file.name}`" :disabled="busy || saving"
+                @click="removeSource(index)">Remove</button>
+            </li>
+          </ul>
+          <p v-if="sourceError" role="alert" class="planner-file-error">{{ sourceError }}</p>
+          <p id="planner-budget" :class="{ 'planner-file-error': overBudget }">
+            {{ budgetText }} <span v-if="omittedHistory">Earlier turns may be left out to fit.</span>
+          </p>
+          <p v-if="imageBytes" :class="{ 'planner-file-error': overImageBudget }">{{ imageBudgetText }}</p>
+          <p>Attach PDF, Excel, CSV, text, or images. Sending shares the conversation, draft, extracted text, and attached images with {{ providerLabel }}.</p>
         </form>
       </section>
 
@@ -118,14 +145,17 @@ import { useTauriStore } from "@/stores/tauriStore";
 import type { Board, BackgroundSettings, GitHistorySettings } from "@/types/kanban-types";
 import { boardDraftSchema, draftToBoard, plannerReplySchema, type BoardDraft, type DraftCard } from "@/utils/boardPlanner";
 import { generateUniqueID } from "@/utils/idGenerator";
-
-type Message = { role: "user" | "assistant"; text: string };
+import { plannerConversation, plannerImageLimit, plannerRequestLimit, plannerSourceLimit, type PlannerMessage, type PlannerSource } from "@/utils/plannerBrief";
 
 const store = useTauriStore().store;
 const router = useRouter();
-const messages = useState<Message[]>("planner-messages", () => []);
+const messages = useState<PlannerMessage[]>("planner-messages", () => []);
 const draft = useState<BoardDraft | null>("planner-draft", () => null);
 const input = useState("planner-input", () => "");
+const sources = useState<PlannerSource[]>("planner-sources", () => []);
+const pickingSources = ref(false);
+const sourceError = ref("");
+const lastDraftInput = useState("planner-last-draft-input", () => "");
 const busy = useState("planner-busy", () => false);
 const saving = useState("planner-saving", () => false);
 const error = useState("planner-error", () => "");
@@ -147,6 +177,58 @@ onMounted(async () => {
   jumpToLatest();
   try { providerLabel.value = labels[(await savedAgentProvider()).kind]; } catch { /* use initial label */ }
 });
+
+const attachmentOnlyPrompt = "Use the attached reference files to draft the project board.";
+const canSend = computed(() => Boolean(input.value.trim() || sources.value.length));
+const pendingText = computed(() => input.value.trim() || (sources.value.length ? attachmentOnlyPrompt : ""));
+const budget = computed(() => {
+  const turns = pendingText.value ? [...messages.value, { role: "user" as const, text: pendingText.value }] : messages.value;
+  return plannerConversation(turns, draft.value, sources.value);
+});
+const overBudget = computed(() => budget.value.bytes > plannerRequestLimit);
+const imageBytes = computed(() => sources.value.reduce((sum, file) => sum + (file.imageBytes ?? 0), 0));
+const overImageBudget = computed(() => imageBytes.value > plannerImageLimit);
+const imageBudgetText = computed(() => {
+  const size = (imageBytes.value / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${size} / 5 MB images${overImageBudget.value ? ". Remove or resize an image." : "."}`;
+});
+const omittedHistory = computed(() => budget.value.omitted > 0);
+const budgetText = computed(() => {
+  const kb = Math.ceil(budget.value.bytes / 1000).toLocaleString();
+  return overBudget.value
+    ? `${kb} / 800 KB. Shorten this brief or remove a file before sending.`
+    : `${kb} / 800 KB Kanri request budget. Your selected model may have a lower limit.`;
+});
+
+async function pickSources() {
+  if (busy.value || saving.value || pickingSources.value || sources.value.length >= plannerSourceLimit) return;
+  pickingSources.value = true;
+  sourceError.value = "";
+  try {
+    const selection = await invoke<{ sources: PlannerSource[]; errors: string[] }>("pick_planner_sources", {
+      remaining: plannerSourceLimit - sources.value.length,
+    });
+    for (const source of selection.sources) {
+      if (source.imageId || !sources.value.some((entry) => entry.name === source.name && entry.text === source.text)) {
+        sources.value.push(source);
+      }
+    }
+    sourceError.value = selection.errors.join("\n");
+  } catch (reason) {
+    sourceError.value = typeof reason === "string" ? reason : "Could not read the selected files.";
+  } finally {
+    pickingSources.value = false;
+  }
+}
+
+function clearImages(files: readonly PlannerSource[]) {
+  const ids = files.flatMap((file) => file.imageId ? [file.imageId] : []);
+  if (ids.length) void invoke("remove_planner_images", { ids }).catch(() => {});
+}
+
+function removeSource(index: number) {
+  clearImages(sources.value.splice(index, 1));
+}
 
 function updateScrollPosition() {
   const panel = transcript.value;
@@ -195,13 +277,14 @@ function setChecklist(card: DraftCard, event: Event) {
 }
 
 function appendVoiceInput(text: string) {
-  input.value = [input.value.trim(), text].filter(Boolean).join(" ").slice(0, 4000);
+  input.value = [input.value.trim(), text].filter(Boolean).join(" ");
   composer.value?.focus({ preventScroll: true });
 }
 
 function send() {
-  const text = input.value.trim();
-  if (!text || busy.value || saving.value) return;
+  const text = pendingText.value;
+  if (!text || overBudget.value || overImageBudget.value || busy.value || saving.value || pickingSources.value) return;
+  lastDraftInput.value = input.value;
   atLatest.value = true;
   messages.value.push({ role: "user", text });
   input.value = "";
@@ -209,8 +292,25 @@ function send() {
   void requestDraft();
 }
 
-async function requestDraft() {
+function editLastMessage() {
   if (busy.value || saving.value || messages.value.at(-1)?.role !== "user") return;
+  messages.value.pop();
+  input.value = lastDraftInput.value;
+  error.value = "";
+  void nextTick(() => composer.value?.focus({ preventScroll: true }));
+}
+
+async function requestDraft() {
+  if (busy.value || saving.value || pickingSources.value || messages.value.at(-1)?.role !== "user") return;
+  const { conversation, bytes } = plannerConversation(messages.value, draft.value, sources.value);
+  if (overImageBudget.value) {
+    error.value = "The images exceed 5 MB combined. Remove or resize a file, then retry.";
+    return;
+  }
+  if (bytes > plannerRequestLimit) {
+    error.value = "This request exceeds 800 KB. Edit the last message or remove an attachment, then retry.";
+    return;
+  }
   busy.value = true;
   error.value = "";
   try {
@@ -219,10 +319,7 @@ async function requestDraft() {
     const reply = plannerReplySchema.safeParse(await invoke("plan_board", {
       provider,
       requestId: generateUniqueID(),
-      conversation: {
-        messages: messages.value.slice(-12).map(({ role, text }) => ({ role, text: text.slice(0, 4000) })),
-        draft: draft.value,
-      },
+      conversation,
     }));
     if (!reply.success) {
       error.value = "The agent returned an invalid draft. Try again or send a more specific request.";
@@ -269,6 +366,10 @@ async function createBoard() {
     suggestMap.value = false;
     mapEnabled.value = false;
     input.value = "";
+    clearImages(sources.value);
+    sources.value = [];
+    sourceError.value = "";
+    lastDraftInput.value = "";
     error.value = "";
     if (router.currentRoute.value.path === "/plan") await router.push(`/kanban/${board.id}`);
   } catch {
@@ -312,7 +413,16 @@ async function createBoard() {
 .planner-form, .planner-preview { display: grid; gap: 0.65rem; margin-top: 0.75rem; }
 .planner-form { margin-top: 0; padding-top: 0.55rem; border-top: 1px solid var(--desktop-edge); }
 .planner-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: end; }
-.planner-compose textarea { resize: none; }
+.planner-compose textarea { resize: vertical; max-block-size: 15rem; }
+.planner-form { max-height: 48dvh; overflow-y: auto; }
+.planner-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.planner-sources { display: grid; gap: 0.3rem; max-height: 6rem; overflow: auto; }
+.planner-sources li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-width: 0; }
+.planner-sources li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planner-file-error { white-space: pre-line; font-weight: 600; }
+.planner-long-message summary { overflow-wrap: anywhere; cursor: pointer; }
+.planner-long-message summary span { text-decoration: underline; }
+.planner-long-message p { max-height: 14rem; overflow: auto; }
 .planner label { display: grid; gap: 0.25rem; font-size: 0.875rem; min-width: 0; }
 .planner :is(input:not([type="checkbox"]), textarea) { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--desktop-edge); border-radius: 0.45rem; background: var(--elevation-2); color: var(--text); }
 .planner-preview-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }

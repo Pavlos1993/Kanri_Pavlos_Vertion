@@ -1,3 +1,5 @@
+use base64::{engine::general_purpose::STANDARD, Engine};
+use crate::planner_images::BriefImage;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{io::Write, process::{Command, Stdio}};
@@ -67,16 +69,32 @@ pub async fn provider_key(kind: String, key: Option<String>, remove: bool) -> Re
 }
 
 pub fn request(provider: &Provider, prompt: &str, schema: &Value) -> Result<Value, String> {
+    request_with_images(provider, prompt, schema, &[])
+}
+
+pub fn request_with_images(provider: &Provider, prompt: &str, schema: &Value, images: &[BriefImage]) -> Result<Value, String> {
     provider.validate()?;
     let key = keyring(&provider.kind, "lookup", None)?;
     if key.is_empty() { return Err("Save the provider API key in Settings first.".into()); }
     let openai = provider.kind == "openai";
     let (url, headers, body) = if openai {
+        let input = if images.is_empty() { json!(prompt) } else {
+            let mut parts = vec![json!({"type":"input_text","text":prompt})];
+            parts.extend(images.iter().map(|image| json!({"type":"input_image","detail":"auto",
+                "image_url": format!("data:{};base64,{}", image.media_type, STANDARD.encode(&image.bytes))})));
+            json!([{"role":"user","content":parts}])
+        };
         ("https://api.openai.com/v1/responses", vec![format!("Authorization: Bearer {key}")],
-         json!({"model":provider.model,"input":prompt,"store":false,"text":{"format":{"type":"json_schema","name":"kanri_result","strict":true,"schema":schema}}}))
+         json!({"model":provider.model,"input":input,"store":false,"text":{"format":{"type":"json_schema","name":"kanri_result","strict":true,"schema":schema}}}))
     } else {
+        let content = if images.is_empty() { json!(prompt) } else {
+            let mut parts = images.iter().map(|image| json!({"type":"image","source":{
+                "type":"base64","media_type":image.media_type,"data":STANDARD.encode(&image.bytes)}})).collect::<Vec<_>>();
+            parts.push(json!({"type":"text","text":prompt}));
+            json!(parts)
+        };
         ("https://api.anthropic.com/v1/messages", vec![format!("x-api-key: {key}"),"anthropic-version: 2023-06-01".to_owned()],
-         json!({"model":provider.model,"max_tokens":8192,"messages":[{"role":"user","content":prompt}],
+         json!({"model":provider.model,"max_tokens":8192,"messages":[{"role":"user","content":content}],
             "output_config":{"format":{"type":"json_schema","schema":schema}}}))
     };
     let mut config = "header = \"Content-Type: application/json\"\n".to_owned();
@@ -97,6 +115,15 @@ pub fn request(provider: &Provider, prompt: &str, schema: &Value) -> Result<Valu
     let raw = String::from_utf8_lossy(&output.stdout);
     let (body, status) = raw.rsplit_once('\n').ok_or("The provider returned no status.")?;
     if status != "200" {
+        if status == "400" || status == "413" {
+            let details = serde_json::from_str::<Value>(body).unwrap_or_default();
+            let code = details["error"]["code"].as_str().unwrap_or_default();
+            let message = details["error"]["message"].as_str().unwrap_or_default().to_ascii_lowercase();
+            if status == "413" || code == "context_length_exceeded" || ["context length", "prompt is too long", "maximum context"]
+                .iter().any(|phrase| message.contains(phrase)) {
+                return Err("The selected model’s input limit is smaller than this request. Shorten the message or remove an attachment, then retry.".into());
+            }
+        }
         return Err(match status {
             "401" | "403" => "The provider rejected the API key or its permissions.".into(),
             "429" => "The provider rate limit or usage limit was reached.".into(),

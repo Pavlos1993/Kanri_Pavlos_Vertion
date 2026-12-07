@@ -41,7 +41,7 @@ Screenshots show sample projects and a demonstration agent conversation.
 - Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Kanri projects.
 - Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.
 - Workflow rules, a board activity log, deadline and agent-reply notifications, and optional list celebrations.
-- An AI Board Designer with editable lists and cards, plus local background images.
+- An AI Board Designer with editable drafts, long briefs, PDF and spreadsheet references, visual image input, and local board backgrounds.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
 - Board-wide agent chat with local voice dictation, card and list editing, map pins, Markdown replies, and notifications. Card mentions are also available.
 - Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
