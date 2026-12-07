@@ -17,7 +17,7 @@
         <div>
           <strong>{{ stop.name }}</strong>
           <small v-if="index && draft.estimate?.legs[index - 1]">
-            {{ formatRouteDistance(draft.estimate.legs[index - 1].distance) }} · {{ formatRouteDuration(draft.estimate.legs[index - 1].duration) }} from previous stop
+            {{ formatRouteDistance(draft.estimate.legs[index - 1].distance) }}, {{ formatRouteDuration(draft.estimate.legs[index - 1].duration) }} from previous stop
           </small>
         </div>
         <div class="route-actions stop-actions">
@@ -51,7 +51,7 @@
     <p v-else class="route-note">This itinerary has the maximum of {{ maxRouteStops }} stops.</p>
 
     <p v-if="draft.estimate" class="route-totals" role="status">
-      {{ formatRouteDistance(draft.estimate.distance) }} · about {{ formatRouteDuration(draft.estimate.duration) }}
+      {{ formatRouteDistance(draft.estimate.distance) }}, about {{ formatRouteDuration(draft.estimate.duration) }}
     </p>
     <p v-if="routeError" role="alert">{{ routeError }}</p>
     <div class="route-actions">
@@ -262,7 +262,7 @@ onBeforeUnmount(() => { mounted = false; });
 .route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .route-heading { justify-content: space-between; }
 .route-field, .route-add-body { display: grid; gap: 0.45rem; }
-.route-field input, .route-button { min-height: 2rem; background: var(--elevation-2); color: var(--text); border: 1px solid var(--desktop-edge); border-radius: 0.4rem; padding: 0.25rem 0.5rem; }
+.route-field input, .route-button { min-height: 2.25rem; background: var(--elevation-1); color: var(--text); border: 1px solid var(--desktop-edge); border-radius: 0.4rem; padding: 0.25rem 0.5rem; }
 .route-field input { width: 100%; }
 .route-button:hover:not(:disabled) { background: var(--elevation-3); }
 .route-button:active:not(:disabled) { box-shadow: inset 0 0 0 1px var(--text-dim-3); }

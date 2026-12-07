@@ -24,6 +24,15 @@ const pending = new Map<string, Promise<ForecastData>>();
 const failed = new Map<string, number>();
 const minutes = 60_000;
 
+export const weatherConsentKey = "kanri-met-weather-terms-2026-11-05";
+
+export function weatherForecastWindow(now = new Date()) {
+  const today = localDateKey(now);
+  const end = new Date(now);
+  end.setDate(end.getDate() + 9);
+  return { today, lastDay: localDateKey(end) };
+}
+
 export function loadPlaceForecast(lat: number, lng: number): Promise<ForecastData> {
   const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
   const previous = cache.get(key);

@@ -1,6 +1,5 @@
-import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
-import fontkit from "@pdf-lib/fontkit";
-import fontUrl from "@/assets/fonts/DejaVuSans.ttf?url";
+import { rgb } from "pdf-lib";
+import { a4Page as pageSize, createBoardPdf, wrapPdfText } from "@/utils/boardPdf";
 
 export interface ChecklistRow {
   cells: [string, string, string, string, string];
@@ -11,41 +10,13 @@ const ink = rgb(0.10, 0.13, 0.18);
 const muted = rgb(0.32, 0.37, 0.43);
 const rule = rgb(0.82, 0.85, 0.88);
 const margin = 44;
-const pageSize: [number, number] = [595.28, 841.89];
-
-function wrap(text: string, font: PDFFont, size: number, width: number) {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(/\s+/)) {
-    const next = line ? `${line} ${word}` : word;
-    if (font.widthOfTextAtSize(next, size) <= width) {
-      line = next;
-      continue;
-    }
-    if (line) lines.push(line);
-    line = "";
-    for (const char of word) {
-      if (font.widthOfTextAtSize(line + char, size) > width) {
-        lines.push(line);
-        line = "";
-      }
-      line += char;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
 
 export async function makeTableChecklistPdf(
   title: string,
   headers: ChecklistRow["cells"],
   rows: ChecklistRow[],
 ) {
-  const loadedFont = await fetch(fontUrl);
-  if (!loadedFont.ok) throw new Error("Could not load the checklist font.");
-  const document = await PDFDocument.create();
-  document.registerFontkit(fontkit);
-  const font = await document.embedFont(await loadedFont.arrayBuffer(), { subset: true });
+  const { document, font } = await createBoardPdf();
   const form = document.getForm();
   const width = pageSize[0] - 2 * margin;
   const columns = [0.37, 0.19, 0.17, 0.14, 0.13].map((share) => share * width);
@@ -70,11 +41,11 @@ export async function makeTableChecklistPdf(
   }
 
   function cellLines(cells: ChecklistRow["cells"], size: number) {
-    return cells.map((text, index) => wrap(text, font, size, columns[index] - 2 * pad - (index === 0 ? 17 : 0)));
+    return cells.map((text, index) => wrapPdfText(text, font, size, columns[index] - 2 * pad - (index === 0 ? 17 : 0)));
   }
 
   function heading() {
-    for (const line of wrap(title, font, 20, width).slice(0, 3)) {
+    for (const line of wrapPdfText(title, font, 20, width).slice(0, 3)) {
       page.drawText(line, { x: margin, y, font, size: 20, color: ink });
       y -= 25;
     }

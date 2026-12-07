@@ -42,14 +42,12 @@
 <script setup lang="ts">
 import { PhArrowsClockwise, PhCloud, PhCloudRain, PhCloudSun, PhLightning, PhSnowflake, PhSun, PhWind } from "@phosphor-icons/vue";
 import { invoke } from "@tauri-apps/api/core";
-import { localDateKey } from "@/utils/cardFeatures";
-import { forecastForDate, loadPlaceForecast } from "@/utils/placeWeather";
+import { forecastForDate, loadPlaceForecast, weatherConsentKey, weatherForecastWindow } from "@/utils/placeWeather";
 
 const props = withDefaults(defineProps<{ lat: number; lng: number; date?: string; dates?: string[]; active?: boolean }>(), { active: true });
 const terms = "https://api.met.no/doc/TermsOfService";
 const license = "https://creativecommons.org/licenses/by/4.0/";
-const consentKey = "kanri-met-weather-terms-2026-11-05";
-const enabled = useState("met-weather-enabled", () => import.meta.client && localStorage.getItem(consentKey) === "accepted");
+const enabled = useState("met-weather-enabled", () => import.meta.client && localStorage.getItem(weatherConsentKey) === "accepted");
 const chosenDate = ref("");
 const refresh = ref(0);
 const loading = ref(false);
@@ -72,16 +70,15 @@ const weatherIcon = computed(() => {
 });
 
 function updateWindow() {
-  const now = new Date();
-  today.value = localDateKey(now);
-  now.setDate(now.getDate() + 9);
-  lastDay.value = localDateKey(now);
+  const window = weatherForecastWindow();
+  today.value = window.today;
+  lastDay.value = window.lastDay;
 }
 onMounted(updateWindow);
 watch([() => props.active, refresh], updateWindow);
 
 function enable() {
-  localStorage.setItem(consentKey, "accepted");
+  localStorage.setItem(weatherConsentKey, "accepted");
   enabled.value = true;
 }
 

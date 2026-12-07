@@ -113,8 +113,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @confirmAction="cardRemoveDialog.confirm(true)"
     />
 
-    <div :inert="editCardModalVisible">
-      <div class="kanri-board-toolbar absolute left-20 right-4 top-3 z-50 rounded-xl p-2.5">
+    <div :inert="editCardModalVisible" :class="{ 'kanri-map-workspace': boardView === 'map' }">
+      <div class="kanri-board-toolbar z-50 rounded-xl p-2.5"
+        :class="boardView === 'map' ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
         <h1
           v-if="!boardTitleEditing"
           class="mb-1 w-full truncate rounded-md bg-transparent px-1 text-xl font-semibold tracking-tight"
@@ -377,8 +378,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
 
       <KanbanListCelebration ref="listCelebration" />
-      <div v-if="boardView === 'map'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanMapView :key="board.id" :board-id="board.id" :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
+      <div v-if="boardView === 'map'" class="kanri-map-content">
+        <KanbanMapView :key="board.id" :board-id="board.id" :board-title="board.title" :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
           :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
           @open-card="openEditCardModal" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
       </div>
@@ -2617,6 +2618,31 @@ const getGhostParent = () => {
 </script>
 
 <style scoped>
+.kanri-map-workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  height: 100dvh;
+  min-width: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.kanri-map-content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 23rem;
+}
+
+@media (min-width: 54.001rem) {
+  .kanri-map-content {
+    flex-basis: 0;
+  }
+}
+
 .smooth-dnd-container.horizontal {
   display: flex;
   z-index: 1;

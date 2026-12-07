@@ -40,6 +40,8 @@ Set a **Visit date** on each stop and save the itinerary. Kanri shows the foreca
 
 The forecast shows expected midday conditions, temperatures, and wind speeds in your device’s time zone. Review and accept the MET Norway terms before enabling forecasts. Forecasts require internet access and cover up to nine days ahead.
 
+Open **Map → Saved routes → Export trip PDF** to save every itinerary on the board. The PDF includes a numbered offline route diagram for each itinerary, visit dates, coordinates, clickable Google Maps directions, linked card descriptions, saved distance and time estimates, and any available forecasts. Calculate and save each route first to include estimates. An itinerary without calculations includes the stop order.
+
 ## Export a checklist from Table
 
 Open **Table → Export checklist PDF** to save the cards currently shown, in their current order. The PDF includes the list, deadline, and priority when available. Completed cards start checked. Tick boxes in a PDF reader that supports forms, or print the checklist. Changes made in the PDF stay in that copy.
