@@ -1,5 +1,5 @@
 <template>
-  <KanbanCardEditorPanel title="Move card" :icon="PhArrowsLeftRight">
+  <KanbanCardEditorPanel title="Move card">
     <div class="flex flex-wrap items-center gap-2">
       <ThemedPicker :options="boardOptions" :model-value="destinationBoard" label="Destination board" @update:model-value="selectBoard" />
       <ThemedPicker :options="lists" v-model="destinationList" label="Destination list" placeholder="Choose list" :disabled="!lists.length" />
@@ -9,7 +9,6 @@
 </template>
 
 <script setup lang="ts">
-import { PhArrowsLeftRight } from "@phosphor-icons/vue";
 import type { Board } from "@/types/kanban-types";
 const props = defineProps<{ boards: Board[]; boardId: string; columnId: string }>();
 defineEmits<{ move: [boardId: string, columnId: string] }>();

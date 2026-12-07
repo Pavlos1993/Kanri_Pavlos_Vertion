@@ -1,5 +1,5 @@
 <template>
-  <KanbanCardEditorPanel title="Places on map" :icon="PhMapPin" :count="places.length" :open="expanded" @toggle="expanded = $event">
+  <KanbanCardEditorPanel title="Places on map" :count="places.length" :open="expanded" @toggle="expanded = $event">
     <div class="grid gap-2 text-sm">
       <ul v-if="places.length" class="grid gap-3">
         <li v-for="place in places" :key="place.id" class="flex flex-wrap items-center justify-between gap-2">
@@ -24,7 +24,6 @@
 </template>
 
 <script setup lang="ts">
-import { PhMapPin } from "@phosphor-icons/vue";
 import { placeVisitDates } from "@/utils/placeWeather";
 import type { BoardPlace, BoardRoute } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";

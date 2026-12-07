@@ -1,6 +1,6 @@
 <template>
-  <div class="grid gap-3">
-  <KanbanCardEditorPanel title="Assignees" :icon="PhUsers" :count="assignees.length + assignedTeam.length">
+  <div class="grid gap-4">
+  <KanbanCardEditorPanel title="Assignees" :count="assignees.length + assignedTeam.length">
     <div v-if="assignees.length || assignedTeam.length" class="mb-2 flex flex-wrap items-center gap-2 text-sm">
       <KanbanAssigneeAvatars :assignees="assignees" :agent-name="agentName" :team="assignedTeam" />
       <span v-if="assignedTeam.length" class="text-dim-1 break-words">{{ assignedTeam.map((member) => member.fullName || member.username).join(", ") }}</span>
@@ -25,7 +25,7 @@
       <p v-if="!visibleTeamMembers.length" class="text-dim-1 text-sm">No matching members.</p>
     </div>
   </KanbanCardEditorPanel>
-  <KanbanCardEditorPanel title="Comments" :icon="PhChatCircle" :count="comments.length">
+  <KanbanCardEditorPanel title="Comments" :count="comments.length">
     <ol v-if="comments.length" class="space-y-2 py-2">
       <li v-for="comment in comments" :key="comment.id" class="border-t border-elevation-3 pt-2 text-sm">
         <div class="flex flex-wrap items-baseline gap-2">
@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
+import { PhRobot } from "@phosphor-icons/vue";
 import { useId } from "vue";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAssignee, CardComment, TrelloMember } from "@/types/kanban-types";

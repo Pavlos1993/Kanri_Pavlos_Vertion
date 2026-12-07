@@ -591,7 +591,7 @@ limitations under the License.
               </button>
             </div>
           </div>
-          <div class="mt-4 grid gap-3 pr-6">
+          <div class="mt-4 grid gap-4 pr-6">
             <KanbanCardPlaces
               v-if="active && props.card?.id && props.card.name !== '---'"
               :key="`places-${props.card.id}`"

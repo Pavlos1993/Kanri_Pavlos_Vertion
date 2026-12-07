@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <template>
-  <div class="grid gap-3">
-    <KanbanCardEditorPanel title="Card actions" :icon="PhDotsThreeOutline">
+  <div class="grid gap-4">
+    <KanbanCardEditorPanel title="Card actions">
       <div class="flex flex-wrap gap-2">
         <button
           type="button"
@@ -19,7 +19,7 @@
       </div>
     </KanbanCardEditorPanel>
 
-    <KanbanCardEditorPanel title="Attachments" :icon="PhPaperclip" :count="card.attachments?.length ?? 0">
+    <KanbanCardEditorPanel title="Attachments" :count="card.attachments?.length || undefined">
       <ul class="space-y-1">
         <li
           v-for="attachment in card.attachments || []"
@@ -81,7 +81,7 @@
       </p>
     </KanbanCardEditorPanel>
 
-    <KanbanCardEditorPanel v-if="fields.length" title="Custom fields" :icon="PhListBullets">
+    <KanbanCardEditorPanel v-if="fields.length" title="Custom fields">
       <div class="grid gap-2">
         <label
           v-for="field in fields"
@@ -113,7 +113,7 @@
       </div>
     </KanbanCardEditorPanel>
 
-    <KanbanCardEditorPanel title="Reminders and repeat" :icon="PhBell">
+    <KanbanCardEditorPanel title="Reminders and repeat">
       <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>Deadline reminder</span>
@@ -160,7 +160,6 @@
 </template>
 
 <script setup lang="ts">
-import { PhBell, PhDotsThreeOutline, PhListBullets, PhPaperclip } from "@phosphor-icons/vue";
 import { openCardAttachment, pickCardFile } from "@/utils/cardAttachments";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAttachment, CustomField } from "@/types/kanban-types";
