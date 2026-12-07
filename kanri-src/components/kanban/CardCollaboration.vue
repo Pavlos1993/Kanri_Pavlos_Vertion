@@ -1,10 +1,14 @@
 <template>
   <div class="space-y-3">
-  <details class="rounded-md border border-elevation-3 p-2">
-    <summary class="cursor-pointer font-semibold">
-      <PhUsers class="mr-1 inline size-4" aria-hidden="true" /> Assignees
-      <KanbanAssigneeAvatars class="ml-1 align-middle" :assignees="assignees" :agent-name="agentName" />
-      <span v-if="assignedTeamNames.length" class="ml-2 text-sm font-normal">{{ assignedTeamNames.join(", ") }}</span>
+  <details class="card-assignees">
+    <summary class="card-assignees-heading flex items-center gap-2 font-semibold">
+      <PhUsers class="size-5 shrink-0" aria-hidden="true" />
+      <span class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>Assignees</span>
+        <KanbanAssigneeAvatars :assignees="assignees" :agent-name="agentName" />
+        <span v-if="assignedTeamNames.length" class="text-dim-1 break-words text-sm font-normal">{{ assignedTeamNames.join(", ") }}</span>
+      </span>
+      <PhCaretRight class="card-assignees-caret ml-auto size-4 shrink-0" aria-hidden="true" />
     </summary>
     <div class="mt-2 flex flex-wrap gap-3 text-sm">
       <label v-for="person in people" :key="person.id" class="flex items-center gap-2">
@@ -94,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
+import { PhCaretRight, PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
 import { useId } from "vue";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAssignee, CardComment, TrelloMember } from "@/types/kanban-types";
@@ -229,3 +233,12 @@ function post() {
   draft.value = "";
 }
 </script>
+
+
+<style scoped>
+.card-assignees { border: 1px solid var(--desktop-edge); border-radius: 0.5rem; padding: 0.55rem 0.65rem; }
+.card-assignees-heading { cursor: pointer; list-style: none; }
+.card-assignees-heading::-webkit-details-marker { display: none; }
+.card-assignees[open] .card-assignees-caret { transform: rotate(90deg); }
+.card-assignees-heading:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+</style>

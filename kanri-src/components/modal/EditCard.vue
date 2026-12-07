@@ -370,17 +370,6 @@ limitations under the License.
               @attach="attachDescriptionFile"
             />
           </div>
-          <KanbanCardPlaces
-            v-if="active && props.card?.id && props.card.name !== '---'"
-            :key="`places-${props.card.id}`"
-            :places="places"
-            :routes="mapRoutes"
-            :date="cardVisitDate({ startDate, dueDate: dueDate?.toISOString() })"
-            :map-enabled="mapEnabled"
-            class="mt-4"
-            @add="emit('pinCardPlace', $event)"
-            @show="showPlaceOnMap"
-          />
           <div>
             <div class="mb-1 mt-4 flex flex-row items-center gap-2">
               <h2 class="flex min-w-0 items-center gap-2 break-words text-lg font-semibold">
@@ -602,6 +591,17 @@ limitations under the License.
               </button>
             </div>
           </div>
+          <KanbanCardPlaces
+            v-if="active && props.card?.id && props.card.name !== '---'"
+            :key="`places-${props.card.id}`"
+            :places="places"
+            :routes="mapRoutes"
+            :date="cardVisitDate({ startDate, dueDate: dueDate?.toISOString() })"
+            :map-enabled="mapEnabled"
+            class="mt-4"
+            @add="emit('pinCardPlace', $event)"
+            @show="showPlaceOnMap"
+          />
           <KanbanCardCollaboration
             v-if="props.card && props.card.name !== '---'"
             :key="`collaboration-${props.card.id}`"
@@ -610,7 +610,7 @@ limitations under the License.
             :team-members="props.trelloMembers"
             :trello-viewer-id="props.trelloViewerId"
             :active="active"
-            class="mt-4"
+            class="mt-3"
             @assign="emit('assignCard', columnID, props.card?.id, $event)"
             @assign-team="emit('assignTeam', columnID, props.card?.id, $event)"
             @edit-comment="(id, text) => emit('editSyncedComment', columnID, props.card?.id, id, text)"

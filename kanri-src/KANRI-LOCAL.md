@@ -96,5 +96,5 @@ Open **Board menu → Activity log** for recent changes across the board. Select
 - **Board menu → Workflow rules** sets separate destinations for checking the last checklist item and marking a card complete. You can also set start dates on arrival and name the AI assignee.
 - **Board menu → Bulk move**, **Timeline**, and **List celebrations** handle groups of cards, date ranges, and effects when cards enter a list. **Edit Tags** lets you use swatches or a custom color.
 - **Today & search** opens from Home or the board menu. It includes Quick Capture, due dates across boards, saved searches, and assignee filters.
-- On a card, use **Description** for rich text, pasted images, and local attachments. Add named checklists or use **To card** to promote an item. **Assignees** and **Move card** let you change ownership and location.
+- On a card, use **Description** for rich text, pasted images, and local attachments. Add named checklists or use **To card** to promote an item. Expand **Assignees** directly below **Places on map** to manage who is assigned. Use **Move card** to change the card’s location.
 - Use **Bell → Rules** for the board default deadline reminder and desktop alerts. Override the deadline reminder in **Reminders and repeat** on the card. Deadline reminders are checked while the board is open.

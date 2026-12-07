@@ -105,7 +105,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Inside a card</summary>
-            <p class="mt-2">Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Expand Assignees, Move card, or Reminders and repeat to configure the card.</p>
+            <p class="mt-2">Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Open Assignees directly below Places on map to manage who is assigned. Expand Move card or Reminders and repeat for those settings.</p>
           </details>
         </section>
         <h3 class="mb-2 text-xl font-bold">
