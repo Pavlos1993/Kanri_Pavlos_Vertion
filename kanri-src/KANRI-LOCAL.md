@@ -100,3 +100,27 @@ Open **Board menu → Activity log** for recent changes across the board. Select
 - **Today & search** opens from Home or the board menu. It includes Quick Capture, due dates across boards, saved searches, and assignee filters.
 - On a card, use **Description** for rich text, pasted images, and local attachments. Add named checklists or use **To card** to promote an item. Expand **Assignees** directly below **Places on map** to manage who is assigned. Use **Move card** to change the card’s location.
 - Use **Bell → Rules** for the board default deadline reminder and desktop alerts. Override the deadline reminder in **Reminders and repeat** on the card. Deadline reminders are checked while the board is open.
+
+
+## Link cards and show what is ready
+
+On a card, expand **Linked cards**. Choose **Blocked by this card** and search for the prerequisite by title or list. The board and Timeline mark the task as blocked until its active prerequisites are complete. **Ready to work** shows unfinished cards with no active unfinished blockers. **Blocked** shows the remaining unfinished cards with a blocker. An archived prerequisite pauses its blocking effect until restored. Moving a card to another board removes its local links.
+
+Choose **Set parent card**, **Link a subcard**, or **Create subcard** in the same section. Open linked cards from their titles and unlink them at any time. The parent displays completed and total direct subcards. Subcards remain regular cards with independent assignments and due dates.
+
+The board agent receives card links and assignments when you send a board request. Try “Which cards assigned to you are ready?” The MCP inbox also reports blockers and accepts `readyOnly: true`.
+
+## Save a one-click card workflow
+
+Open **Board menu → Workflow rules → Card workflow buttons**. Name a button, then choose a destination list, assignees, a deadline in days, or a saved agent instruction. Use **0** for a deadline today. Open any card to run the first configured workflow beside **Mark complete**. Choose **More workflows** for additional buttons. The agent instruction uses the selected provider and the result appears in the card conversation.
+
+
+## Project overview, agent queue, and notes
+
+Open **Board menu → Project overview** to see deadlines, blockers, and ready cards. Select a card name to open it. An upcoming dated route stop or a linked repository’s latest local commit appears when available.
+
+**Board menu → Agent work queue** shows unfinished cards assigned to the agent. **Start** opens an editable brief and **Send instruction** sends it to your selected provider. Blocked cards stay in the queue until their blockers are complete. **Waiting for you** means there is a reply to review. Use **Follow up** to send another instruction. Replies remain in card comments.
+
+Use **Board menu → Project notes** for a local project brief, decisions, and reference links. Select **Add notes** or **Edit notes**, then **Save notes**. Markdown supports headings, lists, and web links. The notes are included in Kanri board exports.
+
+The **Linked cards** shortcut at the top of a card opens its relationship section. A parent card also shows its subcard progress on the board. Select that progress badge to open its links.

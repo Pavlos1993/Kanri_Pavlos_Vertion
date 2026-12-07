@@ -166,6 +166,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       >
         <KanbanCard
           :card="card"
+          :blocked="Boolean(card.id && blockedIds?.has(card.id))"
+          :subcard-progress="card.id ? subcardProgress?.get(card.id) : undefined"
+          @open-links="emit('openCardLinks', props.id, card)"
           :agent-name="agentName"
           :trello-members="trelloMembers"
           :index="index"
@@ -281,6 +284,8 @@ const props = defineProps<{
   cardCountDisplayEnabled?: boolean;
   cardSearchQuery?: string;
   boardFilter?: BoardFilter;
+  blockedIds?: ReadonlySet<string>;
+  subcardProgress?: ReadonlyMap<string, { complete: number; total: number }>;
   boardTime?: number;
 }>();
 
@@ -288,6 +293,7 @@ const emit = defineEmits<{
   (e: "disableDragging"): void;
   (e: "enableDragging"): void;
   (e: "openEditCardModal", columnId: string, el: Card): void;
+  (e: "openCardLinks", columnId: string, card: Card): void;
   (
     e: "removeCardWithConfirmation",
     columnId: string,
@@ -639,7 +645,8 @@ const filteredCards = computed(() => {
     cards.value,
     props.cardSearchQuery,
     props.boardFilter,
-    props.boardTime
+    props.boardTime,
+    props.blockedIds
   );
   if (listSort.value === "name")
     return [...matched].sort((a, b) => a.name.localeCompare(b.name));
@@ -804,6 +811,8 @@ const duplicateCard = (cardId: string | undefined) => {
   cardDuplicate.activity = undefined;
   cardDuplicate.remindedFor = undefined;
   cardDuplicate.repeat = undefined;
+  delete cardDuplicate.parentCardId;
+  delete cardDuplicate.blockedBy;
   recordCardActivity(cardDuplicate, "duplicated", original.name);
   cards.value.splice(index + 1, 0, cardDuplicate);
 

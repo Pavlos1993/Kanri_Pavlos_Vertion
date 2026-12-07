@@ -54,6 +54,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       :map-routes="board.mapRoutes ?? []"
       :trello-members="board.trelloMembers"
       :trello-viewer-id="board.trelloViewerId"
+      :relationship-index="cardIndex"
+      :show-card-links="showCardLinks"
+      :relationship-blocked="blockedIds.has(currentlyActiveCardInfo.card?.id ?? '')"
+      :link-card="linkCurrentCard"
+      :create-subcard="createSubcard"
+      :workflow-buttons="board.cardWorkflowButtons ?? []"
+      :run-workflow-button="runCardWorkflow"
+      @openRelatedCard="openRelatedCard"
       :fields="(board.customFields || []).filter((field) => !field.hidden)"
       @archiveCard="archiveCard"
       @saveTemplate="saveTemplate"
@@ -154,8 +162,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               :blocked="editCardModalVisible || editTagModalVisible || boardTitleEditing || columnTitleEditing || columnCardAddMode || !draggingEnabled"
               :commit="commitTrelloBoard"
             />
-            <KanbanSearchBar v-if="boardView !== 'git' && boardView !== 'map'" v-model="searchQuery" />
-            <Dropdown v-if="boardView !== 'git' && boardView !== 'map'" align="start">
+            <KanbanSearchBar v-if="!['git', 'map', 'overview', 'agentQueue', 'notes'].includes(boardView)" v-model="searchQuery" />
+            <Dropdown v-if="!['git', 'map', 'overview', 'agentQueue', 'notes'].includes(boardView)" align="start">
               <template #trigger>
                 <span
                   class="bg-elevation-1 bg-elevation-2-hover text-normal inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm"
@@ -280,6 +288,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
               <template #content>
                 <div class="flex flex-col">
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'overview'">
+                    <PhChartBarHorizontal class="size-5" aria-hidden="true" /> Project overview
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'agentQueue'">
+                    <PhRobot class="size-5" aria-hidden="true" /> Agent work queue
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'notes'">
+                    <PhNotePencil class="size-5" aria-hidden="true" /> Project notes
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     v-for="item in managementViews"
                     :key="item.view"
@@ -383,6 +400,18 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
           @open-card="openEditCardModal" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
       </div>
+      <div v-else-if="boardView === 'overview'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanProjectOverview :entries="cardEntries" :blocked="blockedIds" :now="boardTime"
+          :routes="board.mapEnabled ? board.mapRoutes ?? [] : []" :repository="board.gitHistory?.repository"
+          @open-card="openRelatedCard" @navigate="boardView = $event" />
+      </div>
+      <div v-else-if="boardView === 'agentQueue'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanAgentQueue :items="agentQueue" :agent-name="board.agentName || 'ChatGPT'"
+          @open-card="openRelatedCard" @start="startQueuedCard" />
+      </div>
+      <div v-else-if="boardView === 'notes'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanProjectNotes :key="board.id" :notes="board.projectNotes" @save="saveProjectNotes" />
+      </div>
       <div v-else-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanGitHistory :settings="board.gitHistory" @update:settings="setGitHistory" />
       </div>
@@ -394,13 +423,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         />
       </div>
       <div v-else-if="boardView === 'workflow'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" />
+        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" />
       </div>
       <div v-else-if="boardView === 'bulk'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
       </div>
       <div v-else-if="boardView === 'timeline'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanBoardTimeline :rows="matchingRows" @open-card="openEditCardModal" />
+        <KanbanBoardTimeline :rows="matchingRows" :blockers="blockerLabels" @open-card="openEditCardModal" />
       </div>
       <div v-else-if="boardView === 'activity'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanBoardActivity :columns="board.columns" @open-card="openEditCardModal" />
@@ -570,6 +599,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                     :card-count-display-enabled="columnCardCountEnabled"
                     :card-search-query="searchQuery"
                     :board-filter="boardFilter"
+                    :blocked-ids="blockedIds"
+                    :subcard-progress="subcardProgress"
+                    @open-card-links="openCardLinks"
                     :board-time="boardTime.getTime()"
                     @disableDragging="draggingEnabled = false"
                     @enableDragging="draggingEnabled = true"
@@ -614,8 +646,9 @@ import type {
 } from "@/types/kanban-types";
 import type { Ref } from "vue";
 import { savedAgentProvider } from "@/utils/agentProvider";
+import { activeCardEntries, blockedCards, closesCardCycle } from "@/utils/cardRelationships";
 import { cardAssignees } from "@/utils/cardAssignees";
-import type { AgentJobResult, CardAssignee, CardComment, ListCelebration } from "@/types/kanban-types";
+import type { AgentJobResult, CardAssignee, CardComment, CardWorkflowButton, ListCelebration } from "@/types/kanban-types";
 
 import { useTauriStore } from "@/stores/tauriStore";
 
@@ -645,6 +678,8 @@ import {
   PhPushPin,
   PhSparkle,
   PhFlowArrow,
+  PhRobot,
+  PhNotePencil,
   PhGitBranch,
   PhMapTrifold,
   PhArrowsLeftRight,
@@ -699,6 +734,8 @@ const boardFilter = ref<BoardFilter>("all");
 const boardFilters: BoardFilter[] = [
   "all",
   "open",
+  "ready",
+  "blocked",
   "complete",
   "overdue",
   "week",
@@ -710,13 +747,179 @@ const managementViews: Array<{ view: ManagementView; label: string }> = [
   { view: "templates", label: "Card templates" },
   { view: "fields", label: "Custom fields" },
 ];
-const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | "map" | ManagementView>("board");
+const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
 const managementMode = computed(
   () => managementViews.find((item) => item.view === boardView.value)?.view
 );
 const activeColumns = computed(() =>
   board.value.columns.filter((column) => !column.archivedAt)
 );
+const cardEntries = computed(() => activeCardEntries(activeColumns.value));
+const cardIndex = computed(() => new Map(cardEntries.value.map((entry) => [entry.id, entry])));
+const subcardProgress = computed(() => {
+  const values = new Map<string, { complete: number; total: number }>();
+  for (const { card } of cardEntries.value) {
+    if (!card.parentCardId || !cardIndex.value.has(card.parentCardId)) continue;
+    const progress = values.get(card.parentCardId) ?? { complete: 0, total: 0 };
+    progress.total++;
+    if (card.isDueDateCompleted) progress.complete++;
+    values.set(card.parentCardId, progress);
+  }
+  return values;
+});
+const showCardLinks = ref(false);
+
+function openCardLinks(columnId: string, card: Card) {
+  openEditCardModal(columnId, card);
+  showCardLinks.value = true;
+}
+
+function saveProjectNotes(text: string) {
+  board.value.projectNotes = text.trim().slice(0, 16000) || undefined;
+  void updateStorage();
+}
+const blockedIds = computed(() => blockedCards(cardIndex.value));
+const blockerLabels = computed(() => new Map<string, string[]>([...blockedIds.value].map((id) => {
+  const links = cardIndex.value.get(id)?.card.blockedBy ?? [];
+  const names = links.flatMap((key) => {
+    const card = cardIndex.value.get(key)?.card;
+    return card && !card.isDueDateCompleted ? [card.name] : [];
+  });
+  return [id, names];
+})));
+
+const sendingQueueIds = reactive(new Set<string>());
+const agentQueue = computed(() => cardEntries.value.flatMap((entry) => {
+  const { card, id } = entry;
+  if (card.isDueDateCompleted || !cardAssignees(card).includes("agent")) return [];
+  const recentRequest = card.comments?.findLast((comment) => comment.author === "me" && comment.request);
+  const recentReply = recentRequest
+    ? card.comments?.findLast((comment) => comment.author === "agent" && comment.inReplyTo === recentRequest.id)
+    : card.comments?.findLast((comment) => comment.author === "agent");
+  const pending = sendingQueueIds.has(id) || Boolean(recentRequest && !recentReply &&
+    boardTime.value.getTime() - Date.parse(recentRequest.at) < 300_000);
+  const blockers = blockerLabels.value.get(id) ?? [];
+  const status = pending ? "Running" : blockers.length ? "Blocked" : recentReply ? "Waiting for you" : "Ready";
+  return [{ ...entry, blockers, status, reply: recentReply?.text, canStart: !pending && !blockers.length }];
+}));
+
+async function startQueuedCard(id: string, instruction: string) {
+  const item = agentQueue.value.find((entry) => entry.id === id);
+  const text = instruction.trim().slice(0, 2000);
+  if (!item?.canStart || !text || !notificationsLoaded) return;
+  sendingQueueIds.add(id);
+  try {
+    await commentCard(item.column.id, id, `@${board.value.agentName || "ChatGPT"} ${text}`, text, false);
+  } finally {
+    sendingQueueIds.delete(id);
+  }
+}
+
+function openRelatedCard(id: string) {
+  const entry = cardIndex.value.get(id);
+  if (entry) openEditCardModal(entry.column.id, entry.card);
+}
+
+function linkCurrentCard(kind: string, targetId: string, remove = false) {
+  const id = currentlyActiveCardInfo.card?.id;
+  const entry = id && cardIndex.value.get(id);
+  const target = cardIndex.value.get(targetId);
+  if (!entry || !target || entry.id === target.id) return "Choose another active card.";
+  const index = new Map(activeCardEntries(board.value.columns, true).map((item) => [item.id, item]));
+  if (kind === "blocker") {
+    const blockers = entry.card.blockedBy ?? [];
+    if (!remove && closesCardCycle(index, entry.id, target.id, "blockedBy")) {
+      return "These cards would block each other.";
+    }
+    entry.card.blockedBy = remove ? blockers.filter((key) => key !== target.id) : [...new Set([...blockers, target.id])];
+    recordCardActivity(entry.card, "dependency", remove ? `Unlinked blocker ${target.card.name}` : `Blocked by ${target.card.name}`);
+  } else if (kind === "parent" || kind === "child") {
+    const child = kind === "child" ? target : entry;
+    const parent = kind === "child" ? entry : target;
+    if (!remove && closesCardCycle(index, child.id, parent.id, "parentCardId")) {
+      return "A card cannot be its own ancestor.";
+    }
+    if (remove) {
+      if (child.card.parentCardId !== parent.id) return "The parent has changed. Try again.";
+      delete child.card.parentCardId;
+    } else {
+      child.card.parentCardId = parent.id;
+    }
+    recordCardActivity(child.card, "subcard", remove ? `Unlinked from ${parent.card.name}` : `Subcard of ${parent.card.name}`);
+  } else {
+    return "Choose a relationship type.";
+  }
+  void updateStorage();
+}
+
+function createSubcard(title: string) {
+  const id = currentlyActiveCardInfo.card?.id;
+  const parent = id && cardIndex.value.get(id);
+  const name = title.trim().slice(0, 500);
+  if (!parent || !name || name === "---") return "Enter a subcard title.";
+  const child: Card = { id: generateUniqueID(), name, parentCardId: parent.id };
+  recordCardActivity(child, "created", `Subcard of ${parent.card.name}`);
+  applyListArrival(child, parent.column);
+  parent.column.cards = [...parent.column.cards, child];
+  void updateStorage();
+}
+
+function saveCardWorkflow(button: CardWorkflowButton) {
+  const buttons = board.value.cardWorkflowButtons ?? [];
+  const name = button.name.trim().slice(0, 60);
+  const instruction = button.agentInstruction?.trim().slice(0, 2000) || undefined;
+  const due = button.dueInDays;
+  if (!name || (due !== undefined && (!Number.isInteger(due) || due < 0 || due > 365))) return;
+  if (button.listId && !activeColumns.value.some(({ id }) => id === button.listId)) return;
+  if (!button.listId && !button.assignee && due === undefined && !instruction) return;
+  const next = { ...button, name, agentInstruction: instruction };
+  if (button.id) {
+    board.value.cardWorkflowButtons = buttons.map((saved) => saved.id === button.id ? next : saved);
+  } else if (buttons.length < 12) {
+    board.value.cardWorkflowButtons = [...buttons, { ...next, id: generateUniqueID() }];
+  }
+  void updateStorage();
+}
+
+function removeCardWorkflow(id: string) {
+  board.value.cardWorkflowButtons = board.value.cardWorkflowButtons?.filter((button) => button.id !== id);
+  void updateStorage();
+}
+
+const workflowAssignees = {
+  me: ["me"], agent: ["agent"], both: ["me", "agent"], none: [],
+} satisfies Record<NonNullable<CardWorkflowButton["assignee"]>, CardAssignee[]>;
+
+async function runCardWorkflow(id: string) {
+  const cardId = currentlyActiveCardInfo.card?.id;
+  const source = cardId && cardIndex.value.get(cardId);
+  const button = board.value.cardWorkflowButtons?.find((item) => item.id === id);
+  if (!source || !button) return "This workflow or card is unavailable.";
+  const destination = button.listId ? activeColumns.value.find((column) => column.id === button.listId) : source.column;
+  if (!destination) return "The destination list is unavailable. Edit the workflow in Workflow rules.";
+  if (destination !== source.column) {
+    if (!moveBoardCard(source.column.id, source.id, board.value, destination.id, true)) return "Could not move the card.";
+    currentlyActiveCardInfo.columnId = destination.id;
+    void nextTick(() => celebrateCardArrival(destination));
+  }
+  if (button.assignee) setCardAssignees(source.card, workflowAssignees[button.assignee]);
+  if (button.dueInDays !== undefined) {
+    const due = new Date();
+    due.setDate(due.getDate() + button.dueInDays);
+    due.setHours(23, 59, 0, 0);
+    source.card.dueDate = due.toISOString();
+    delete source.card.remindedFor;
+  }
+  recordCardActivity(source.card, "workflow", button.name);
+  if (button.agentInstruction) {
+    await commentCard(destination.id, source.id, `@${board.value.agentName || "ChatGPT"} ${button.agentInstruction}`, button.agentInstruction, false);
+    return "Workflow ran. Check card comments for the agent response.";
+  }
+  await updateStorage();
+  checkScheduledCards();
+  return "Workflow applied.";
+}
+
 const boardAgentOpen = ref(false);
 const sendingBoardAgentRequest = ref(false);
 const boardAgentPending = computed(() => {
@@ -814,22 +1017,24 @@ function editSyncedComment(columnId: string, cardId: string | undefined, id: str
   }, "comment");
 }
 
-function assignCard(columnId: string, cardId: string | undefined, values: CardAssignee[]) {
-  mutateCardData(columnId, cardId, (card) => {
-    const hadAgent = cardAssignees(card).includes("agent");
-    card.assignees = [...new Set(values)];
-    if (!hadAgent && values.includes("agent")) card.agentAssignedAt = new Date().toISOString();
-    else if (!values.includes("agent")) delete card.agentAssignedAt;
-  }, "assignment");
+function setCardAssignees(card: Card, values: CardAssignee[]) {
+  const hadAgent = cardAssignees(card).includes("agent");
+  card.assignees = [...new Set(values)];
+  if (!hadAgent && values.includes("agent")) card.agentAssignedAt = new Date().toISOString();
+  else if (!values.includes("agent")) delete card.agentAssignedAt;
 }
 
-async function commentCard(columnId: string, cardId: string | undefined, value: string, instruction?: string) {
+function assignCard(columnId: string, cardId: string | undefined, values: CardAssignee[]) {
+  mutateCardData(columnId, cardId, (card) => setCardAssignees(card, values), "assignment");
+}
+
+async function commentCard(columnId: string, cardId: string | undefined, value: string, instruction?: string, assignAgent = true) {
   const text = value.trim().slice(0, 8000);
   const card = activeColumns.value.find((column) => column.id === columnId)?.cards.find((item) => item.id === cardId);
   if (!text || !cardId || !card) return;
   const boardId = board.value.id;
   const id = generateUniqueID();
-  if (instruction && !cardAssignees(card).includes("agent")) {
+  if (instruction && assignAgent && !cardAssignees(card).includes("agent")) {
     card.assignees = [...cardAssignees(card), "agent"];
     card.agentAssignedAt = new Date().toISOString();
   }
@@ -924,7 +1129,11 @@ function agentCardContext(card: Card) {
   return {
     id: card.id, title: card.name.slice(0, 250), dueDate: card.dueDate, startDate: card.startDate,
     priority: card.priority, completed: Boolean(card.isDueDateCompleted), archived: Boolean(card.archivedAt),
-    assignees: cardAssignees(card), labels: (card.tags ?? []).map(({ id, text }) => ({ id, text })),
+    assignees: cardAssignees(card),
+    ready: Boolean(card.id && cardIndex.value.has(card.id) && !card.isDueDateCompleted && !blockedIds.value.has(card.id)),
+    blockedBy: card.blockedBy?.filter((id) => cardIndex.value.has(id)),
+    parentCardId: card.parentCardId && cardIndex.value.has(card.parentCardId) ? card.parentCardId : undefined,
+    labels: (card.tags ?? []).map(({ id, text }) => ({ id, text })),
     checklists: (card.checklists ?? []).slice(0, 20),
     checklist: (card.tasks ?? []).slice(0, 20).map(({ id, name, finished, checklistId }) =>
       ({ id, name: name.slice(0, 120), finished, checklistId })),
@@ -1241,6 +1450,15 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   if (destinationBoard.id !== board.value.id) {
     const destinationMembers = new Set((destinationBoard.trelloMembers ?? []).map(({ id }) => id));
     if (card.trelloMemberIds) card.trelloMemberIds = card.trelloMemberIds.filter((id) => destinationMembers.has(id));
+    delete card.projectPageId;
+    delete card.parentCardId;
+    delete card.blockedBy;
+    for (const column of board.value.columns) {
+      for (const peer of column.cards) {
+        if (peer.parentCardId === cardId) delete peer.parentCardId;
+        if (peer.blockedBy?.includes(cardId)) peer.blockedBy = peer.blockedBy.filter((id) => id !== cardId);
+      }
+    }
     // IDs are local to the destination board. Keep the card's labels and field definitions usable there.
     if (destinationBoard.columns.some((column) => column.cards.some((item) => item.id === card.id))) card.id = generateUniqueID();
     const linkedPlaces = board.value.mapPlaces?.filter((place) => place.cardId === cardId) ?? [];
@@ -1339,7 +1557,8 @@ const matchingRows = computed(() =>
       column.cards,
       searchQuery.value,
       boardFilter.value,
-      boardTime.value.getTime()
+      boardTime.value.getTime(),
+      blockedIds.value
     )
       .filter((card) => card.name !== "---")
       .map((card) => ({ card, column }))
@@ -2200,6 +2419,7 @@ watch(boardTime, checkScheduledCards);
 
 // Kanban card modal
 const openEditCardModal = (columnId: string, el: Card) => {
+  showCardLinks.value = false;
   currentlyActiveCardInfo.columnId = columnId;
   currentlyActiveCardInfo.card = el;
 

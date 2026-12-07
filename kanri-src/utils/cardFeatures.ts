@@ -30,6 +30,8 @@ export function instantiateCard(
     comments: undefined,
     assignees: undefined,
     agentAssignedAt: undefined,
+    parentCardId: undefined,
+    blockedBy: undefined,
     repeat: undefined,
     tasks: source.tasks?.map((task) => ({
       ...task,

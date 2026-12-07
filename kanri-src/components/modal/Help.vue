@@ -98,7 +98,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Boards, lists, and workflows</summary>
-            <p class="mt-2">Use the board menu for Workflow rules, Bulk move, Timeline, List celebrations, Activity log, and Edit Tags. The Workflow rules screen has separate triggers for checklist completion, marking a card complete, and entering a list.</p>
+            <p class="mt-2">Use the board menu for Workflow rules, Bulk move, Timeline, List celebrations, Activity log, and Edit Tags. The Workflow rules screen has separate triggers for checklist completion, marking a card complete, and entering a list. Add a workflow button there to run a saved move, assignment, deadline, or agent instruction from the top of a card.</p>
+            <p class="mt-2">Open Linked cards on a card to add a blocker, link a parent, or create a subcard. The parent shows completed subcards. Use Ready to work or Blocked in the board filter, and look for blocker labels on Timeline.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Project overview, agent queue, and notes</summary>
+            <p class="mt-2">Open Project overview from the board menu to see deadlines, blockers, and ready cards. Agent work queue shows unfinished cards assigned to the agent. Select Start to review and send a brief. Select a card title to open its replies. Project notes stores a board brief and links locally.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Today, search, and Quick Capture</summary>

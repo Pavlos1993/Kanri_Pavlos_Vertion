@@ -16,13 +16,13 @@
           <span v-for="day in days" :key="day" class="text-dim-1 text-center">{{ day }}</span>
         </div>
         <div v-for="entry in entries" :key="entry.card.id" class="kanri-timeline-row border-b border-elevation-3 py-1.5" :style="grid">
-          <button type="button" class="truncate rounded pr-2 text-left text-sm hover:underline" :title="entry.card.name" @click="$emit('openCard', entry.column.id, entry.card)">{{ entry.card.name }}</button>
+          <button type="button" class="truncate rounded pr-2 text-left text-sm hover:underline" :title="blockerText(entry.card) || entry.card.name" @click="$emit('openCard', entry.column.id, entry.card)">{{ entry.card.name }} <span v-if="blockerText(entry.card)" class="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-950">Blocked</span></button>
           <button
             type="button"
             class="rounded-md border border-elevation-3 px-1 text-xs"
-            :style="{ gridColumn: `${entry.start + 1} / ${entry.end + 2}`, backgroundColor: entry.card.isDueDateCompleted ? '#86efac' : '#93c5fd', color: '#172554' }"
+            :style="{ gridColumn: `${entry.start + 1} / ${entry.end + 2}`, backgroundColor: entry.card.isDueDateCompleted ? '#86efac' : blockerText(entry.card) ? '#fcd34d' : '#93c5fd', color: '#172554' }"
             :aria-label="`Open ${entry.card.name}, ${entry.from} to ${entry.to}`"
-            :title="`${entry.column.title} · ${entry.from} to ${entry.to}`"
+            :title="blockerText(entry.card) || `${entry.column.title} · ${entry.from} to ${entry.to}`"
             @click="$emit('openCard', entry.column.id, entry.card)"
           >{{ entry.start === entry.end ? "•" : "" }}</button>
         </div>
@@ -35,8 +35,13 @@
 import { PhCaretLeft, PhCaretRight, PhChartBarHorizontal } from "@phosphor-icons/vue";
 import type { Card, Column } from "@/types/kanban-types";
 import { localDateKey } from "@/utils/cardFeatures";
-const props = defineProps<{ rows: Array<{ card: Card; column: Column }> }>();
+const props = defineProps<{ rows: Array<{ card: Card; column: Column }>; blockers: ReadonlyMap<string, string[]> }>();
 defineEmits<{ openCard: [columnId: string, card: Card] }>();
+
+function blockerText(card: Card) {
+  const blockers = card.id ? props.blockers.get(card.id) : undefined;
+  return blockers?.length ? `Blocked by ${blockers.join(", ")}` : "";
+}
 
 const firstOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 const month = ref(firstOfMonth(new Date()));

@@ -144,18 +144,27 @@ tool("get_card", "Read a saved Kanri card, including its description, checklist 
   };
 });
 
-tool("agent_inbox", "List cards currently assigned to the local AI agent, with assignment and due-reminder events. Open the card to read instructions.", {
+tool("agent_inbox", "List cards currently assigned to the local AI agent, with assignment and due-reminder events, blockers, and readiness. Open the card to read instructions.", {
   ...page,
   boardId: z.string().min(1).optional(),
   includeCompleted: z.boolean().default(false),
+  readyOnly: z.boolean().default(false),
 }, (boards, args, store) => {
   const now = Date.now();
   const items = [];
   for (const board of boards) {
     if (args.boardId && board.id !== args.boardId) continue;
     const fallback = store[`notifications:${board.id}`]?.defaultReminder;
-    for (const { column, card } of cardsFor(board)) {
+    const entries = cardsFor(board);
+    const index = new Map(entries.filter(({ card }) => card.id).map(({ card }) => [card.id, card]));
+    for (const { column, card } of entries) {
       if (!card.assignees?.includes("agent") || (!args.includeCompleted && card.isDueDateCompleted)) continue;
+      const blockers = (card.blockedBy ?? []).flatMap((id) => {
+        const prerequisite = index.get(id);
+        return prerequisite && !prerequisite.isDueDateCompleted ? [{ id, title: prerequisite.name }] : [];
+      });
+      const ready = !card.isDueDateCompleted && !blockers.length;
+      if (args.readyOnly && !ready) continue;
       const events = [{ kind: "assignment", at: card.agentAssignedAt ?? null }];
       const latestNote = (card.comments ?? []).filter(({ author }) => author === "me").at(-1);
       const latestReply = (card.comments ?? []).filter(({ author }) => author === "agent").at(-1);
@@ -168,7 +177,7 @@ tool("agent_inbox", "List cards currently assigned to the local AI agent, with a
       if (!card.isDueDateCompleted && Number.isFinite(due) && Number.isFinite(minutes) && now >= due - minutes * 60_000) {
         events.push({ kind: "deadline", at: new Date(due - minutes * 60_000).toISOString(), dueAt: new Date(due).toISOString() });
       }
-      items.push({ ...cardSummary(board, column, card), events });
+      items.push({ ...cardSummary(board, column, card), ready, blockers, events });
     }
   }
   items.sort((a, b) => String(b.events[0].at ?? "").localeCompare(String(a.events[0].at ?? "")));

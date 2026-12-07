@@ -2,17 +2,20 @@
 
 import type { Card } from "@/types/kanban-types";
 
-export type BoardFilter = "all" | "open" | "complete" | "overdue" | "week";
+export type BoardFilter = "all" | "open" | "complete" | "overdue" | "week" | "ready" | "blocked";
 
 export function cardDueAt(card: Card): number {
   return card.dueDate ? new Date(card.dueDate).getTime() : Number.NaN;
 }
 
-function matchesStatus(card: Card, status: string, now: number): boolean {
+function matchesStatus(card: Card, status: string, now: number, blocked: ReadonlySet<string>): boolean {
   if (card.name === "---") return false;
   const complete = Boolean(card.isDueDateCompleted);
   if (status === "complete") return complete;
   if (status === "open") return !complete;
+  if (status === "ready" || status === "blocked") {
+    return !complete && Boolean(card.id) && blocked.has(card.id!) === (status === "blocked");
+  }
   const due = cardDueAt(card);
   if (status === "overdue") return !complete && due < now;
   const weekEnd = new Date(now);
@@ -57,13 +60,14 @@ export function filterBoardCards(
   cards: Card[],
   query = "",
   filter: BoardFilter = "all",
-  now = Date.now()
+  now = Date.now(),
+  blocked: ReadonlySet<string> = new Set()
 ): Card[] {
   const active = cards.filter((card) => !card.archivedAt);
   const candidates =
     filter === "all"
       ? active
-      : active.filter((card) => matchesStatus(card, filter, now));
+      : active.filter((card) => matchesStatus(card, filter, now, blocked));
   const searchQuery = query.trim();
   if (!searchQuery) return candidates;
 
@@ -78,7 +82,7 @@ export function filterBoardCards(
     const status = searchQuery.slice("status:".length).trim().toLowerCase();
     if (!status) return candidates;
 
-    return candidates.filter((card) => matchesStatus(card, status, now));
+    return candidates.filter((card) => matchesStatus(card, status, now, blocked));
   }
 
   // check for name: filter

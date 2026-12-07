@@ -48,6 +48,9 @@ Screenshots show sample projects and a demonstration agent conversation.
 - Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles.
 - Read-only Google Calendar iCal feeds, board dates export, and a portrait checklist PDF from Table.
 
+- Linked subcards and dependencies, with progress badges, Ready to work and Blocked filters, and configurable workflow buttons.
+- A project overview, local Markdown notes, and an agent work queue for assigning and reviewing work.
+
 ## Get started
 
 This repository contains source code. Build and install Kanri using the [Ubuntu or Apple silicon macOS instructions](docs/BUILD.md). Open the app and create or import a board.

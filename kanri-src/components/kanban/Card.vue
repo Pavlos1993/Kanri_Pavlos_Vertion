@@ -84,6 +84,12 @@ limitations under the License.
           </ClickCounter>
         </div>
 
+        <span v-if="blocked" class="mb-1 self-start rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-950">Blocked</span>
+        <button v-if="subcardProgress" type="button"
+          class="mb-1 self-start rounded border border-current px-1.5 py-0.5 text-xs hover:underline"
+          :class="cardTextColor" @click.stop="$emit('openLinks')">
+          {{ subcardProgress.complete }}/{{ subcardProgress.total }} subcards complete
+        </button>
         <KanbanAssigneeAvatars :assignees="localAssignees" :agent-name="agentName" :team="teamAssignees" class="self-end" />
         <div
           v-if="cardTags && cardTags?.length > 0"
@@ -212,6 +218,8 @@ const props = defineProps<{
   card: Card;
   agentName?: string;
   trelloMembers?: TrelloMember[];
+  blocked?: boolean;
+  subcardProgress?: { complete: number; total: number };
   zoomLevel: number;
 }>();
 
@@ -225,6 +233,7 @@ const emit = defineEmits<{
   (e: "disableDragging"): void;
   (e: "enableDragging"): void;
   (e: "openEditCardModal", card: Card): void;
+  (e: "openLinks"): void;
   (e: "removeCard", id: string | undefined): void;
   (
     e: "removeCardWithConfirmation",

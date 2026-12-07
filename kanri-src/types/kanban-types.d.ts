@@ -1,3 +1,4 @@
+import type { Milestone, ProjectKind, ProjectPage, Routine } from "@/utils/projectWorkspace";
 /* SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>
 
 SPDX-License-Identifier: GPL-3.0-or-later
@@ -66,6 +67,15 @@ export interface TrelloMember {
   username?: string;
 }
 
+export interface CardWorkflowButton {
+  id: string;
+  name: string;
+  listId?: string;
+  assignee?: "me" | "agent" | "both" | "none";
+  dueInDays?: number;
+  agentInstruction?: string;
+}
+
 export declare interface Board {
   trelloMembers?: TrelloMember[];
   trelloViewerId?: string;
@@ -83,6 +93,13 @@ export declare interface Board {
   globalTags?: Array<Tag> | null;
   customFields?: CustomField[];
   cardTemplates?: Card[];
+  cardWorkflowButtons?: CardWorkflowButton[];
+  projectNotes?: string;
+  projectGoal?: string;
+  projectKind?: ProjectKind;
+  projectPages?: ProjectPage[];
+  milestones?: Milestone[];
+  routine?: Routine;
   agentName?: string;
   agentConversation?: CardComment[];
   agentJobResults?: Record<string, AgentJobResult>;
@@ -178,11 +195,14 @@ export interface CardComment {
 }
 
 export declare interface Card {
+  projectPageId?: string;
   trelloDelete?: boolean;
   trelloCoverAttachmentId?: string;
   trelloCoverRequest?: string | null;
   trelloDescription?: { markdown: string; html: string };
   trelloMemberIds?: string[];
+  parentCardId?: string;
+  blockedBy?: string[];
   assignees?: CardAssignee[];
   agentAssignedAt?: string;
   comments?: CardComment[];

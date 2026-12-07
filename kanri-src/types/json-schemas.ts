@@ -20,6 +20,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 import { z } from "zod";
+import { milestoneSchema, projectKindSchema, projectPageSchema, routineSchema } from "@/utils/projectWorkspace";
 import { boardRouteSchema } from "@/utils/boardRoutes";
 
 export const kanriThemeSchema = z.object({
@@ -58,11 +59,14 @@ const agentMessageSchema = z.object({
 });
 
 const kanriCardSchema = z.object({
+  projectPageId: z.string().optional(),
   trelloDelete: z.boolean().optional(),
   trelloMemberIds: z.array(z.string()).optional(),
   trelloCoverAttachmentId: z.string().optional(),
   trelloCoverRequest: z.string().nullable().optional(),
   trelloDescription: z.object({ markdown: z.string(), html: z.string() }).optional(),
+  parentCardId: z.string().optional(),
+  blockedBy: z.array(z.string()).optional(),
   assignees: z.array(z.enum(["me", "agent"])).optional(),
   agentAssignedAt: z.string().optional(),
   comments: z.array(agentMessageSchema).optional(),
@@ -174,6 +178,18 @@ export const kanriBoardSchema = z.object({
   }).optional(),
   customFields: z.array(customFieldSchema).optional(),
   cardTemplates: z.array(kanriCardSchema).optional(),
+  projectKind: projectKindSchema.optional(),
+  projectPages: z.array(projectPageSchema).max(100).optional(),
+  milestones: z.array(milestoneSchema).max(100).optional(),
+  routine: routineSchema.optional(),
+  projectGoal: z.string().max(240).optional(),
+  projectNotes: z.string().max(16000).optional(),
+  cardWorkflowButtons: z.array(z.object({
+    id: z.string(), name: z.string().trim().min(1).max(60), listId: z.string().optional(),
+    assignee: z.enum(["me", "agent", "both", "none"]).optional(),
+    dueInDays: z.number().int().min(0).max(365).optional(),
+    agentInstruction: z.string().max(2000).optional(),
+  })).max(12).optional(),
   globalTags: z.array(kanriTagSchema).optional().nullable(),
   background: kanriBoardBackgroundSchema,
   columns: z.array(kanriColumnSchema),

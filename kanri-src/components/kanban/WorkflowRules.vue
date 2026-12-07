@@ -31,12 +31,14 @@
         {{ column.title }}
       </label>
     </div>
+    <KanbanCardWorkflowEditor :buttons="board.cardWorkflowButtons ?? []" :columns="columns"
+      @save="$emit('saveButton', $event)" @remove="$emit('removeButton', $event)" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { PhArrowsLeftRight, PhFlowArrow, PhListChecks } from "@phosphor-icons/vue";
-import type { Board, Column } from "@/types/kanban-types";
+import type { Board, CardWorkflowButton, Column } from "@/types/kanban-types";
 const props = defineProps<{ board: Board; columns: Column[] }>();
 defineEmits<{
   agentName: [name: string];
@@ -44,6 +46,8 @@ defineEmits<{
   destination: [id: string];
   completionDestination: [id: string];
   start: [id: string, enabled: boolean];
+  saveButton: [button: CardWorkflowButton];
+  removeButton: [id: string];
 }>();
 const destinations = computed(() => [
   { value: "off", label: "Keep in current list" },

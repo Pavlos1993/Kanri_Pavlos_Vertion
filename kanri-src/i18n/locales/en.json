@@ -42,6 +42,8 @@
         "filters": {
           "all": "All cards",
           "open": "Open",
+          "ready": "Ready to work",
+          "blocked": "Blocked",
           "complete": "Complete",
           "overdue": "Overdue",
           "week": "Due in 7 days"

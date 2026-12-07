@@ -310,6 +310,24 @@ limitations under the License.
                 </div>
               </template>
             </VDatePicker>
+            <template v-if="active && props.card?.id && props.card.name !== '---'">
+              <button v-if="workflowButtons[0]" type="button"
+                class="bg-elevation-2 bg-elevation-3-hover mt-1 rounded-md px-2 py-1 disabled:opacity-50"
+                :disabled="Boolean(runningWorkflow)"
+                :title="`Run workflow: ${workflowButtons[0].name}`"
+                @click="runWorkflow(workflowButtons[0].id)">{{ workflowButtons[0].name }}</button>
+              <details v-if="workflowButtons.length > 1" class="mt-1">
+                <summary class="bg-elevation-2 cursor-pointer rounded-md px-2 py-1">More workflows</summary>
+                <div class="mt-1 flex flex-wrap gap-1">
+                  <button v-for="button in workflowButtons.slice(1)" :key="button.id" type="button"
+                    class="bg-elevation-2 bg-elevation-3-hover rounded-md px-2 py-1 disabled:opacity-50"
+                    :disabled="Boolean(runningWorkflow)" @click="runWorkflow(button.id)">{{ button.name }}</button>
+                </div>
+              </details>
+              <button type="button" class="bg-elevation-2 bg-elevation-3-hover mt-1 rounded-md px-2 py-1"
+                @click="relationships?.reveal()">Linked cards</button>
+              <p v-if="workflowStatus" role="status" class="text-dim-1 w-full text-sm">{{ workflowStatus }}</p>
+            </template>
           </div>
         </div>
 
@@ -602,6 +620,15 @@ limitations under the License.
               @add="emit('pinCardPlace', $event)"
               @show="showPlaceOnMap"
             />
+            <template v-if="active && props.card?.id && props.card.name !== '---'">
+              <KanbanCardRelationships
+                ref="relationships"
+                :key="`links-${props.card.id}`"
+                :card="props.card" :index="relationshipIndex" :blocked="relationshipBlocked"
+                :on-link="linkCard" :on-create="createSubcard"
+                @open-card="emit('openRelatedCard', $event)"
+              />
+            </template>
             <KanbanCardCollaboration
               v-if="props.card && props.card.name !== '---'"
               :key="`collaboration-${props.card.id}`"
@@ -684,7 +711,8 @@ import type { Ref } from "vue";
 
 import emitter from "@/utils/emitter";
 import { cardVisitDate } from "@/utils/placeWeather";
-import type { BoardPlace, BoardRoute, TrelloMember } from "@/types/kanban-types";
+import type { BoardPlace, BoardRoute, CardWorkflowButton, TrelloMember } from "@/types/kanban-types";
+import type { CardIndex } from "@/utils/cardRelationships";
 import type { PlaceMatch } from "@/utils/placeSearch";
 import { tagStyle } from "@/utils/tagColors";
 import { PhListChecks, PhArrowSquareOut } from "@phosphor-icons/vue";
@@ -718,9 +746,37 @@ const props = defineProps<{
   mapRoutes: BoardRoute[];
   trelloMembers?: TrelloMember[];
   trelloViewerId?: string;
+  relationshipIndex: CardIndex;
+  showCardLinks: boolean;
+  relationshipBlocked: boolean;
+  linkCard: (kind: string, target: string, remove?: boolean) => string | undefined;
+  createSubcard: (title: string) => string | undefined;
+  workflowButtons: CardWorkflowButton[];
+  runWorkflowButton: (id: string) => Promise<string>;
 }>();
 
+const relationships = ref<{ reveal: () => void }>();
+watch([() => props.showCardLinks, relationships], ([visible, panel]) => {
+  if (visible) panel?.reveal();
+}, { flush: "post" });
+const runningWorkflow = ref("");
+const workflowStatus = ref("");
+watch(() => props.card?.id, () => { workflowStatus.value = ""; });
+
+async function runWorkflow(id: string) {
+  runningWorkflow.value = id;
+  workflowStatus.value = "Running workflow…";
+  const cardId = props.card?.id;
+  try {
+    const result = await props.runWorkflowButton(id);
+    if (props.card?.id === cardId) workflowStatus.value = result;
+  } finally {
+    runningWorkflow.value = "";
+  }
+}
+
 const emit = defineEmits<{
+  (e: "openRelatedCard", id: string): void;
   (e: "closeModal", columnID: string): void;
   (e: "pinCardPlace", place: PlaceMatch): void;
   (e: "showCardPlace", id: string): void;
