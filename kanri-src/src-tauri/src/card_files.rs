@@ -31,7 +31,7 @@ pub async fn pick_card_attachment(app: AppHandle, id: String) -> Result<Option<S
     }).await.map_err(|error| error.to_string())?
 }
 
-fn open_target(target: &std::ffi::OsStr) -> Result<(), String> {
+pub(crate) fn open_target(target: &std::ffi::OsStr) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     let command = "xdg-open";
     #[cfg(target_os = "macos")]
@@ -41,20 +41,24 @@ fn open_target(target: &std::ffi::OsStr) -> Result<(), String> {
     Command::new(command).arg(target).spawn().map(|_| ()).map_err(|error| error.to_string())
 }
 
-#[tauri::command]
-pub fn open_card_attachment(app: AppHandle, id: String, name: String) -> Result<(), String> {
-    let path = Path::new(&name);
+pub(crate) fn local_attachment_path(app: &AppHandle, id: &str, name: &str) -> Result<PathBuf, String> {
+    let path = Path::new(name);
     let mut components = path.components();
     if !matches!(components.next(), Some(Component::Normal(_))) || components.next().is_some() {
         return Err("Invalid file name".into());
     }
-    let folder = attachment_folder(&app, &id)?;
+    let folder = attachment_folder(app, id)?;
     let file = folder.join(path);
     let canonical = file.canonicalize().map_err(|_| "Attachment file is missing on this device")?;
     if canonical.parent() != Some(folder.canonicalize().map_err(|error| error.to_string())?.as_path()) || !canonical.is_file() {
         return Err("Attachment is outside its expected directory".into());
     }
-    open_target(canonical.as_os_str())
+    Ok(canonical)
+}
+
+#[tauri::command]
+pub fn open_card_attachment(app: AppHandle, id: String, name: String) -> Result<(), String> {
+    open_target(local_attachment_path(&app, &id, &name)?.as_os_str())
 }
 
 #[tauri::command]

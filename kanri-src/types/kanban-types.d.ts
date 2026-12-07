@@ -58,7 +58,18 @@ export interface BoardRoute {
   estimate?: RouteEstimate;
 }
 
+export interface TrelloMember {
+  id: string;
+  avatarUrl?: string | null;
+  fullName: string;
+  username?: string;
+}
+
 export declare interface Board {
+  trelloMembers?: TrelloMember[];
+  trelloViewerId?: string;
+  trelloBackground?: { color?: string; image?: string };
+  trelloBackgroundRequest?: string;
   mapEnabled?: boolean;
   mapPlaces?: BoardPlace[];
   mapRoutes?: BoardRoute[];
@@ -98,6 +109,7 @@ export declare interface Column {
 export declare interface Task {
   checklistId?: string;
   dueDate?: string;
+  trelloMemberId?: string;
   finished: boolean;
   id?: string;
   name: string;
@@ -111,17 +123,21 @@ export declare interface Tag {
 }
 
 export interface CardAttachment {
+  trelloDelete?: boolean;
   id: string;
   name: string;
   kind: "file" | "link";
   url?: string;
+  trelloFile?: { cardId: string; attachmentId: string; downloadUrl: string };
+  trelloPreview?: { cardId: string; attachmentId: string; id: string; url: string };
 }
 
 export interface CustomField {
   id: string;
   hidden?: boolean;
   name: string;
-  kind: "text" | "number" | "checkbox" | "date";
+  kind: "text" | "number" | "checkbox" | "date" | "select";
+  options?: { id: string; text: string }[];
 }
 
 export interface RepeatRule {
@@ -149,6 +165,9 @@ export type CardAssignee = "me" | "agent";
 
 export interface CardComment {
   id: string;
+  trelloAuthor?: string;
+  trelloAuthorId?: string;
+  trelloDelete?: boolean;
   author: CardAssignee;
   request?: boolean;
   inReplyTo?: string;
@@ -158,6 +177,11 @@ export interface CardComment {
 }
 
 export declare interface Card {
+  trelloDelete?: boolean;
+  trelloCoverAttachmentId?: string;
+  trelloCoverRequest?: string | null;
+  trelloDescription?: { markdown: string; html: string };
+  trelloMemberIds?: string[];
   assignees?: CardAssignee[];
   agentAssignedAt?: string;
   comments?: CardComment[];

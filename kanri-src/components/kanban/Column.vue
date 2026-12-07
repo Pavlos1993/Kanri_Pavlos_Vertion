@@ -167,6 +167,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <KanbanCard
           :card="card"
           :agent-name="agentName"
+          :trello-members="trelloMembers"
           :index="index"
           :zoom-level="zoomLevel"
           @disable-dragging="disableDragging"
@@ -252,7 +253,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
-import type { Card, Column } from "@/types/kanban-types";
+import type { Card, Column, TrelloMember } from "@/types/kanban-types";
 import {
   cardDueAt,
   filterBoardCards,
@@ -271,6 +272,7 @@ import { useI18n } from "vue-i18n";
 const props = defineProps<{
   cardsList: Array<Card>;
   agentName?: string;
+  trelloMembers?: TrelloMember[];
   colIndex: number;
   id: string;
   title: string;

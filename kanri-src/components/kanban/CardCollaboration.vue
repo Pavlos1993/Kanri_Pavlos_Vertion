@@ -4,6 +4,7 @@
     <summary class="cursor-pointer font-semibold">
       <PhUsers class="mr-1 inline size-4" aria-hidden="true" /> Assignees
       <KanbanAssigneeAvatars class="ml-1 align-middle" :assignees="assignees" :agent-name="agentName" />
+      <span v-if="assignedTeamNames.length" class="ml-2 text-sm font-normal">{{ assignedTeamNames.join(", ") }}</span>
     </summary>
     <div class="mt-2 flex flex-wrap gap-3 text-sm">
       <label v-for="person in people" :key="person.id" class="flex items-center gap-2">
@@ -11,18 +12,46 @@
         {{ person.label }}
       </label>
     </div>
+    <div v-if="teamMembers.length" class="mt-3 border-t border-elevation-3 pt-2">
+      <h3 class="font-medium">Trello team</h3>
+      <input v-if="teamMembers.length > 8" v-model="memberQuery" type="search" aria-label="Find a Trello member"
+        class="bg-elevation-2 my-2 w-full rounded px-2 py-1 text-sm" placeholder="Find a member…" @keydown.stop />
+      <div class="mt-2 grid max-h-52 gap-1 overflow-auto text-sm sm:grid-cols-2">
+        <label v-for="member in visibleTeamMembers" :key="member.id" class="flex items-center gap-2 break-all">
+          <input type="checkbox" :checked="card.trelloMemberIds?.includes(member.id)"
+            @change="toggleMember(member.id, ($event.target as HTMLInputElement).checked)" />
+          {{ member.fullName || member.username }}
+        </label>
+      </div>
+      <p v-if="!visibleTeamMembers.length" class="text-dim-1 text-sm">No matching members.</p>
+    </div>
   </details>
   <details class="rounded-md border border-elevation-3 p-2">
     <summary class="cursor-pointer font-semibold"><PhChatCircle class="mr-1 inline size-4" aria-hidden="true" /> Comments ({{ comments.length }})</summary>
     <ol v-if="comments.length" class="space-y-2 py-2">
       <li v-for="comment in comments" :key="comment.id" class="border-t border-elevation-3 pt-2 text-sm">
         <div class="flex flex-wrap items-baseline gap-2">
-          <span class="font-semibold">{{ comment.failed ? "Kanri" : comment.author === "me" ? "Me" : agentName }}</span>
+          <span class="font-semibold">{{ comment.failed ? "Kanri" : comment.trelloAuthor ?? (comment.author === "me" ? "Me" : agentName) }}</span>
           <span v-if="comment.request" class="bg-elevation-2 rounded px-2 py-0.5 text-xs" role="status">{{ requestStatus(comment.id) }}</span>
           <time :datetime="comment.at" class="text-dim-1 text-xs">{{ new Date(comment.at).toLocaleString() }}</time>
         </div>
         <KanbanAgentMarkdown v-if="comment.author === 'agent' && !comment.failed" :text="comment.text" />
+        <form v-else-if="editing === comment.id" class="space-y-2" @submit.prevent="saveComment(comment.id)">
+          <textarea v-model="editedText" maxlength="8000" aria-label="Edit comment"
+            class="bg-elevation-2 w-full rounded p-2" rows="2" @keydown.stop />
+          <div class="flex gap-2">
+            <button type="submit" class="bg-elevation-2 rounded px-2 py-1" :disabled="!editedText.trim()">Save</button>
+            <button type="button" class="bg-elevation-2 rounded px-2 py-1" @click="editing = ''">Cancel</button>
+          </div>
+        </form>
         <p v-else class="whitespace-pre-wrap break-words">{{ comment.text }}</p>
+        <div v-if="canEditComment(comment) && editing !== comment.id" class="mt-1 flex gap-2 text-xs">
+          <span v-if="comment.trelloDelete" role="status">Waiting to delete from Trello</span>
+          <template v-else>
+            <button type="button" class="underline" @click="editing = comment.id; editedText = comment.text">Edit</button>
+            <button type="button" class="underline" @click="deleteComment(comment.id)">Delete in Kanri and Trello</button>
+          </template>
+        </div>
       </li>
     </ol>
     <form class="mt-2 flex flex-col items-start gap-2" @submit.prevent="post">
@@ -67,10 +96,44 @@
 <script setup lang="ts">
 import { PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
 import { useId } from "vue";
-import type { Card, CardAssignee } from "@/types/kanban-types";
+import { ask } from "@tauri-apps/plugin-dialog";
+import type { Card, CardAssignee, CardComment, TrelloMember } from "@/types/kanban-types";
 import { cardAssignees } from "@/utils/cardAssignees";
-const props = defineProps<{ card: Card; agentName: string; active?: boolean }>();
-const emit = defineEmits<{ assign: [values: CardAssignee[]]; comment: [text: string, instruction?: string] }>();
+const props = withDefaults(defineProps<{ card: Card; agentName: string; active?: boolean; teamMembers?: TrelloMember[]; trelloViewerId?: string }>(), {
+  teamMembers: () => [],
+});
+const emit = defineEmits<{
+  assign: [values: CardAssignee[]];
+  assignTeam: [ids: string[]];
+  comment: [text: string, instruction?: string];
+  editComment: [id: string, text?: string];
+}>();
+const editing = ref("");
+const editedText = ref("");
+function canEditComment(comment: CardComment) {
+  return props.teamMembers.length > 0 && comment.author === "me" && !comment.request && !comment.inReplyTo &&
+    (!comment.trelloAuthor || (Boolean(props.trelloViewerId) && comment.trelloAuthorId === props.trelloViewerId));
+}
+function saveComment(id: string) {
+  if (editedText.value.trim()) emit("editComment", id, editedText.value.trim());
+  editing.value = "";
+}
+async function deleteComment(id: string) {
+  if (await ask("Permanently delete this comment in Kanri and Trello?", { title: "Delete comment" })) emit("editComment", id);
+}
+const memberQuery = ref("");
+const assignedTeamNames = computed(() => props.teamMembers.filter((member) => props.card.trelloMemberIds?.includes(member.id))
+  .map((member) => member.fullName || member.username));
+const visibleTeamMembers = computed(() => {
+  const query = memberQuery.value.trim().toLocaleLowerCase();
+  return props.teamMembers.filter((member) => `${member.fullName} ${member.username ?? ""}`.toLocaleLowerCase().includes(query));
+});
+function toggleMember(id: string, checked: boolean) {
+  const ids = new Set(props.card.trelloMemberIds ?? []);
+  if (checked) ids.add(id);
+  else ids.delete(id);
+  emit("assignTeam", [...ids].sort());
+}
 const draft = ref("");
 const editor = ref<HTMLTextAreaElement>();
 const cursor = ref(0);
@@ -138,7 +201,7 @@ function handleMentionKeys(event: KeyboardEvent) {
     insertMention();
   }
 }
-const assignees = computed(() => cardAssignees(props.card));
+const assignees = computed(() => props.teamMembers.length ? props.card.assignees ?? [] : cardAssignees(props.card));
 const comments = computed(() => props.card.comments ?? []);
 const people = computed<Array<{ id: CardAssignee; label: string }>>(() => [
   { id: "me", label: "Me" }, { id: "agent", label: props.agentName },

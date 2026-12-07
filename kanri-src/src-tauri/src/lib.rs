@@ -18,6 +18,8 @@ mod voice_input;
 mod google_calendar;
 mod mcp_connector;
 mod providers;
+mod trello;
+mod trello_callback;
 
 use tauri::Manager;
 use tauri_plugin_autostart::MacosLauncher;
@@ -57,6 +59,12 @@ pub fn run() {
             voice_input::finish_voice_input,
             google_calendar::calendar_feed,
             google_calendar::disconnect_calendar_feed,
+            trello::trello_credentials,
+            trello::trello_browser_connect,
+            trello::trello_request,
+            trello::trello_open_attachment,
+            trello::trello_attachment_preview,
+            trello::local_attachment_preview,
             providers::provider_key,
             providers::test_provider,
             mcp_connector::mcp_connector_info,

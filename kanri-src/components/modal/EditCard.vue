@@ -515,6 +515,12 @@ limitations under the License.
                           @change="setTaskDeadline(task, $event)"
                           @keydown.stop
                         />
+                        <select v-if="props.trelloMembers?.length" :value="task.trelloMemberId ?? ''"
+                          class="bg-elevation-2 max-w-24 rounded px-1 text-xs" :aria-label="`Assign ${task.name}`"
+                          @change="setTaskMember(task, $event)" @keydown.stop>
+                          <option value="">Unassigned</option>
+                          <option v-for="member in props.trelloMembers" :key="member.id" :value="member.id">{{ member.fullName }}</option>
+                        </select>
                         <button v-if="!taskEditMode && task.id" type="button" class="bg-elevation-2 inline-flex shrink-0 items-center gap-1 rounded px-1 text-xs" :aria-label="`Convert ${task.name} to a card`" @click="emit('convertTask', columnID, props.card?.id, task.id)">
                           <PhArrowSquareOut class="size-3.5" aria-hidden="true" /> To card
                         </button>
@@ -599,9 +605,13 @@ limitations under the License.
             :key="`collaboration-${props.card.id}`"
             :card="props.card"
             :agent-name="props.agentName"
+            :team-members="props.trelloMembers"
+            :trello-viewer-id="props.trelloViewerId"
             :active="active"
             class="mt-4"
             @assign="emit('assignCard', columnID, props.card?.id, $event)"
+            @assign-team="emit('assignTeam', columnID, props.card?.id, $event)"
+            @edit-comment="(id, text) => emit('editSyncedComment', columnID, props.card?.id, id, text)"
             @comment="(text, instruction) => emit('commentCard', columnID, props.card?.id, text, instruction)"
           />
           <KanbanCardMove
@@ -614,6 +624,7 @@ limitations under the License.
             @move="(boardId, listId) => emit('moveCard', boardId, listId)"
           />
           <KanbanCardExtras
+            :trello-linked="Boolean(props.trelloMembers?.length)"
             v-if="props.card && props.card.name !== '---'"
             :key="props.card.id"
             class="mt-4"
@@ -672,7 +683,7 @@ import type {
 import type { Ref } from "vue";
 
 import emitter from "@/utils/emitter";
-import type { BoardPlace } from "@/types/kanban-types";
+import type { BoardPlace, TrelloMember } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";
 import { tagStyle } from "@/utils/tagColors";
 import { PhListChecks, PhArrowSquareOut } from "@phosphor-icons/vue";
@@ -703,6 +714,8 @@ const props = defineProps<{
   active: boolean;
   mapEnabled: boolean;
   places: BoardPlace[];
+  trelloMembers?: TrelloMember[];
+  trelloViewerId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -744,6 +757,8 @@ const emit = defineEmits<{
   ): void;
   (e: "setChecklists", columnId: string, cardId: string | undefined, checklists: NonNullable<Card["checklists"]>): void;
   (e: "convertTask", columnId: string, cardId: string | undefined, taskId: string): void;
+  (e: "editSyncedComment", columnId: string, cardId: string | undefined, id: string, text?: string): void;
+  (e: "assignTeam", columnId: string, cardId: string | undefined, values: string[]): void;
   (e: "assignCard", columnId: string, cardId: string | undefined, values: CardAssignee[]): void;
   (e: "commentCard", columnId: string, cardId: string | undefined, text: string, instruction?: string): void;
   (e: "moveCard", boardId: string, listId: string): void;
@@ -768,7 +783,7 @@ const emit = defineEmits<{
     columnId: string,
     cardId: string | undefined,
     patch: Partial<
-      Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes">
+      Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
     >,
     action: string,
     detail?: string
@@ -1018,8 +1033,14 @@ const updateCardTasks = (checkedItem = false) => {
   );
 };
 
+function setTaskMember(task: Task, event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  task.trelloMemberId = value;
+  updateCardTasks();
+}
+
 const setTaskDeadline = (task: Task, event: Event) => {
-  task.dueDate = (event.target as HTMLInputElement).value || undefined;
+  task.dueDate = (event.target as HTMLInputElement).value;
   updateCardTasks();
 };
 

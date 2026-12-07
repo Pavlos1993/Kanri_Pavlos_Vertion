@@ -33,6 +33,8 @@ limitations under the License.
         class="kanban-card border-elevation-3 flex min-h-[30px] w-full cursor-pointer flex-col items-start gap-1 rounded-lg border p-3 shadow-sm"
         @click.self="$emit('openEditCardModal', card)"
       >
+        <KanbanCardImagePreview v-if="name !== '---' && !cardNameEditMode" :card="card"
+          @open="emit('openEditCardModal', card)" />
         <div
           :class="{ 'pb-1': cardHasNoExtraProperties }"
           class="flex w-full flex-row items-start justify-between"
@@ -82,7 +84,7 @@ limitations under the License.
           </ClickCounter>
         </div>
 
-        <KanbanAssigneeAvatars :assignees="cardAssignees(card)" :agent-name="agentName" class="self-end" />
+        <KanbanAssigneeAvatars :assignees="localAssignees" :agent-name="agentName" :team="teamAssignees" class="self-end" />
         <div
           v-if="cardTags && cardTags?.length > 0"
           class="-ml-0.5 -mt-0.5 mb-1 flex flex-row flex-wrap items-center gap-1"
@@ -185,7 +187,7 @@ limitations under the License.
 
 <script setup lang="ts">
 import { cardAssignees } from "@/utils/cardAssignees";
-import type { Card } from "@/types/kanban-types";
+import type { Card, TrelloMember } from "@/types/kanban-types";
 
 import { useTauriStore } from "@/stores/tauriStore";
 import { getContrast } from "~/utils/colorUtils";
@@ -209,8 +211,15 @@ import {
 const props = defineProps<{
   card: Card;
   agentName?: string;
+  trelloMembers?: TrelloMember[];
   zoomLevel: number;
 }>();
+
+const localAssignees = computed(() => props.trelloMembers?.length ? props.card.assignees ?? [] : cardAssignees(props.card));
+const teamAssignees = computed(() => {
+  const selected = new Set(props.card.trelloMemberIds ?? []);
+  return (props.trelloMembers ?? []).filter((member) => selected.has(member.id));
+});
 
 const emit = defineEmits<{
   (e: "disableDragging"): void;

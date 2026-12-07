@@ -50,6 +50,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
     <NuxtLink to="/workspace" class="bg-elevation-2 bg-elevation-3-hover float-right inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhCalendarCheck class="size-4" aria-hidden="true" /> Today &amp; search</NuxtLink>
     <NuxtLink to="/plan" class="bg-elevation-2 bg-elevation-3-hover float-right mr-2 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhSparkle class="size-4" aria-hidden="true" /> Plan with AI</NuxtLink>
+    <TrelloAccount />
     <section id="welcome-text">
       <h1 class="text-4xl font-bold">
         {{ $t("pages.index.welcome") }}

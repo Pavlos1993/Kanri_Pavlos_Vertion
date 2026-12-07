@@ -14,6 +14,9 @@
         <button type="button" class="feature-button" @click="emit('archive')">
           Archive card
         </button>
+        <button v-if="trelloLinked" type="button" class="feature-button" :disabled="card.trelloDelete" @click="queueCardDeletion">
+          {{ card.trelloDelete ? "Deletion queued" : "Delete card in both apps" }}
+        </button>
       </div>
     </details>
 
@@ -26,14 +29,20 @@
         <li
           v-for="attachment in card.attachments || []"
           :key="attachment.id"
-          class="flex items-start gap-2"
+          class="flex flex-wrap items-start gap-2 rounded-md p-1"
         >
+          <KanbanCardImagePreview :file="attachment" @open="openAttachment(attachment)" />
           <button
             type="button"
             class="min-w-0 flex-1 break-all text-left underline"
             @click="openAttachment(attachment)"
           >
             {{ attachment.name }}
+          </button>
+          <button v-if="trelloLinked && attachment.kind === 'file' && (attachment.trelloPreview || /\.(jpe?g|png|gif|webp)$/i.test(attachment.name))"
+            type="button" class="feature-button"
+            @click="emit('change', { trelloCoverRequest: attachment.id }, 'attachment', attachment.name)">
+            Set cover
           </button>
           <button
             type="button"
@@ -43,8 +52,16 @@
           >
             Remove
           </button>
+          <button v-if="trelloLinked" type="button" class="feature-button" :disabled="attachment.trelloDelete"
+            @click="queueAttachmentDeletion(attachment)">
+            {{ attachment.trelloDelete ? "Deletion queued" : "Delete in both apps" }}
+          </button>
         </li>
       </ul>
+      <button v-if="trelloLinked && (card.trelloCoverAttachmentId || card.trelloCoverRequest)"
+        type="button" class="feature-button mt-2" @click="emit('change', { trelloCoverRequest: null }, 'attachment')">
+        Clear Trello cover
+      </button>
       <button
         type="button"
         class="feature-button mt-2"
@@ -85,6 +102,11 @@
             :checked="fieldValue(field.id) === true"
             @change="updateField(field, $event)"
           />
+          <select v-else-if="field.kind === 'select'" class="feature-input" :value="fieldValue(field.id) ?? ''"
+            @change="updateField(field, $event)">
+            <option value="">None</option>
+            <option v-for="option in field.options" :key="option.id" :value="option.id">{{ option.text }}</option>
+          </select>
           <input
             v-else
             :type="field.kind"
@@ -146,6 +168,7 @@
 
 <script setup lang="ts">
 import { openCardAttachment, pickCardFile } from "@/utils/cardAttachments";
+import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAttachment, CustomField } from "@/types/kanban-types";
 import { generateUniqueID } from "@/utils/idGenerator";
 import { localDateKey, nextOccurrence } from "@/utils/cardFeatures";
@@ -153,9 +176,9 @@ import { localDateKey, nextOccurrence } from "@/utils/cardFeatures";
 import { deadlineReminderOptions } from "@/utils/boardNotifications";
 
 type CardDetails = Partial<
-  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes">
+  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
-const props = defineProps<{ card: Card; fields: CustomField[] }>();
+const props = defineProps<{ card: Card; fields: CustomField[]; trelloLinked?: boolean }>();
 const emit = defineEmits<{
   change: [patch: CardDetails, action: string, detail?: string];
   archive: [];
@@ -172,6 +195,21 @@ watch(
     attachmentError.value = "";
   }
 );
+
+async function queueCardDeletion() {
+  const id = props.card.id;
+  if (await ask(`Permanently delete “${props.card.name}” in Kanri and Trello?`, { title: "Delete card" }) &&
+      props.card.id === id) emit("change", { trelloDelete: true }, "archived");
+}
+
+async function queueAttachmentDeletion(attachment: CardAttachment) {
+  const id = props.card.id;
+  if (!await ask(`Permanently delete “${attachment.name}” from this card in both apps?`, {
+    title: "Delete attachment",
+  }) || props.card.id !== id) return;
+  const attachments = props.card.attachments?.map((item) => item.id === attachment.id ? { ...item, trelloDelete: true } : item);
+  emit("change", { attachments }, "attachment", attachment.name);
+}
 
 async function addFile() {
   const cardId = props.card.id;

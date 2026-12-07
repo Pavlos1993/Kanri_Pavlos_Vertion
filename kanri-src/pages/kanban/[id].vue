@@ -51,6 +51,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       :board-id="board.id"
       :map-enabled="Boolean(board.mapEnabled)"
       :places="currentCardPlaces"
+      :trello-members="board.trelloMembers"
+      :trello-viewer-id="board.trelloViewerId"
       :fields="(board.customFields || []).filter((field) => !field.hidden)"
       @archiveCard="archiveCard"
       @saveTemplate="saveTemplate"
@@ -65,7 +67,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @convertTask="convertTaskToCard"
       @moveCard="moveOpenCard"
       @assignCard="assignCard"
+      @assign-team="(columnId, cardId, ids) => mutateCardData(columnId, cardId, (card) => {
+        card.trelloMemberIds = ids;
+      }, 'assignment')"
       @commentCard="commentCard"
+      @edit-synced-comment="editSyncedComment"
       @setCardTitle="setCardTitle"
       @setCardPlanning="setCardPlanning"
       @setCardDueDate="setCardDueDate"
@@ -139,6 +145,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
         <div class="kanri-board-tools flex w-full flex-wrap items-center justify-between gap-2">
           <div class="kanri-board-tools-main flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <KanbanTrelloSync
+              v-if="board.id === route.params.id && board.title"
+              :key="board.id"
+              :board="board"
+              :blocked="editCardModalVisible || editTagModalVisible || boardTitleEditing || columnTitleEditing || columnCardAddMode || !draggingEnabled"
+              :commit="commitTrelloBoard"
+            />
             <KanbanSearchBar v-if="boardView !== 'git' && boardView !== 'map'" v-model="searchQuery" />
             <Dropdown v-if="boardView !== 'git' && boardView !== 'map'" align="start">
               <template #trigger>
@@ -517,7 +530,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
 
       <div v-else class="kanri-board-viewport relative isolate" :style="cssVars">
-        <div v-if="bgCustom" class="kanri-board-wallpaper" aria-hidden="true" />
+        <div v-if="wallpaperImage" class="kanri-board-wallpaper" aria-hidden="true" />
         <div
           id="kanban-cols-container"
           v-dragscroll:nochilddrag
@@ -543,6 +556,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                   <KanbanColumn
                     :id="column.id"
                     :cards-list="column.cards"
+                    :trello-members="board.trelloMembers"
                     :agent-name="board.agentName || 'ChatGPT'"
                     :class="
                       draggingEnabled ? 'dragging-handle' : 'nomoredragging'
@@ -608,6 +622,7 @@ import emitter from "@/utils/emitter";
 import type { BoardRoute } from "@/types/kanban-types";
 import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
 import type { PlaceMatch } from "@/utils/placeSearch";
+import { editAgentPlace, resolveAgentPlace, type AgentPlaceEdit } from "@/utils/agentPlaces";
 import { generateUniqueID } from "@/utils/idGenerator";
 import { getAverageColor } from "~/utils/colorUtils";
 import { tagColor, tagStyle } from "@/utils/tagColors";
@@ -717,14 +732,13 @@ async function sendBoardDictation(text: string) {
   const context = {
     board: board.value.title,
     today: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`,
-    boardCards: activeColumns.value.flatMap((list) =>
-      list.cards.filter((card) => card.id && !card.archivedAt && card.name !== "---")
-        .map((card) => ({
-          id: card.id, title: card.name, list_id: list.id, dueDate: card.dueDate,
-          completed: Boolean(card.isDueDateCompleted),
-        }))
-    ),
-    lists: activeColumns.value.map(({ id, title }) => ({ id, title })),
+    boardCards: board.value.columns.flatMap((list) =>
+      list.cards.filter((card) => card.id && card.name !== "---").map((card) => ({
+        ...agentCardContext(card), list_id: list.id,
+      }))
+    ).slice(0, 100),
+    lists: board.value.columns.map(({ id, title, archivedAt }) => ({ id, title, archived: Boolean(archivedAt) })),
+    labels: (board.value.globalTags ?? []).map(({ id, text }) => ({ id, text })),
     recentMessages: conversation.slice(-12).map(({ author, text }) => ({ author, text: text.slice(0, 1800) })),
   };
 
@@ -788,6 +802,16 @@ function setAgentName(name: string) {
   updateStorage();
 }
 
+function editSyncedComment(columnId: string, cardId: string | undefined, id: string, text?: string) {
+  mutateCardData(columnId, cardId, (card) => {
+    const comment = card.comments?.find((entry) => entry.id === id);
+    if (!comment || comment.author !== "me" || comment.request || comment.inReplyTo ||
+        (comment.trelloAuthor && (!board.value.trelloViewerId || comment.trelloAuthorId !== board.value.trelloViewerId))) return;
+    if (text === undefined) comment.trelloDelete = true;
+    else if (text.trim()) comment.text = text.trim().slice(0, 8000);
+  }, "comment");
+}
+
 function assignCard(columnId: string, cardId: string | undefined, values: CardAssignee[]) {
   mutateCardData(columnId, cardId, (card) => {
     const hadAgent = cardAssignees(card).includes("agent");
@@ -816,14 +840,15 @@ async function commentCard(columnId: string, cardId: string | undefined, value: 
   html.innerHTML = (card.description ?? "").replace(/<\/(?:p|div|li|h[1-6])>/gi, "$& ");
   const wantsMultipleCards = /\b(?:cards|tasks|all|both|every|each|selected)\b/i.test(instruction);
   const context = {
+    ...agentCardContext(card),
     cardId,
+    labels: (board.value.globalTags ?? []).map(({ id, text }) => ({ id, text })),
     boardCards: wantsMultipleCards ? activeColumns.value.flatMap((list) =>
       list.cards.filter((entry) => entry.id && !entry.archivedAt && entry.name !== "---")
-        .map((entry) => ({ id: entry.id, title: entry.name.slice(0, 180), list: list.title.slice(0, 120), completed: Boolean(entry.isDueDateCompleted) }))
+        .map((entry) => ({ ...agentCardContext(entry), list: list.title.slice(0, 120) }))
     ).slice(0, 100) : undefined,
     title: card.name.slice(0, 500),
     description: (html.content.textContent ?? "").slice(0, 6000),
-    checklist: (card.tasks ?? []).slice(0, 30).map((task) => ({ name: task.name.slice(0, 250), finished: task.finished })),
     recentComments: (card.comments ?? []).filter((note) => note.id !== id && !note.failed)
       .slice(-5).map((note) => ({ author: note.author, text: note.text.slice(0, 750) })),
     list: activeColumns.value.find((column) => column.id === columnId)?.title,
@@ -893,6 +918,28 @@ function applyAgentCardJob(job: AgentCardJob): AgentJobResult | undefined {
   return { status: "failed", message: "Unsupported card action." };
 }
 
+function agentCardContext(card: Card) {
+  return {
+    id: card.id, title: card.name.slice(0, 250), dueDate: card.dueDate, startDate: card.startDate,
+    priority: card.priority, completed: Boolean(card.isDueDateCompleted), archived: Boolean(card.archivedAt),
+    assignees: cardAssignees(card), labels: (card.tags ?? []).map(({ id, text }) => ({ id, text })),
+    checklists: (card.checklists ?? []).slice(0, 20),
+    checklist: (card.tasks ?? []).slice(0, 20).map(({ id, name, finished, checklistId }) =>
+      ({ id, name: name.slice(0, 120), finished, checklistId })),
+    places: (board.value.mapPlaces ?? []).filter((place) => place.cardId === card.id).slice(0, 20),
+  };
+}
+
+type AgentListEdit = { operation: "create" | "rename" | "archive" | "restore"; list_id: string | null; title: string | null };
+type AgentReplyAction = {
+  complete?: boolean;
+  moveTo?: string;
+  updateCards?: AgentCardUpdate[];
+  createCards?: Array<{ title: string; list_id: string }>;
+  boardTitle?: string | null;
+  listEdits?: AgentListEdit[];
+};
+
 type AgentCardUpdate = {
   card_id: string;
   complete: boolean;
@@ -901,6 +948,15 @@ type AgentCardUpdate = {
   description?: string | null;
   append_description?: string | null;
   due_date?: string | null;
+  start_date?: string | null;
+  priority?: Card["priority"] | null;
+  archived?: boolean | null;
+  due_complete?: boolean | null;
+  tag_ids?: string[] | null;
+  assignees?: CardAssignee[] | null;
+  checklist_edits?: Array<{ operation: "add" | "update" | "remove"; task_id: string | null;
+    name: string | null; finished: boolean | null; checklist_id: string | null }>;
+  place_edits?: AgentPlaceEdit[];
 };
 
 function editCardFromAgent(card: Card, update: AgentCardUpdate) {
@@ -938,8 +994,92 @@ function editCardFromAgent(card: Card, update: AgentCardUpdate) {
       }
     }
   }
+  const start = update.start_date;
+  if (typeof start === "string") {
+    const utc = /^\d{4}-\d{2}-\d{2}$/.test(start) ? new Date(`${start}T00:00:00Z`) : null;
+    if (start === "" || (utc && Number.isFinite(utc.getTime()) && utc.toISOString().slice(0, 10) === start)) {
+      const next = start ? new Date(`${start}T00:00:00`).toISOString() : undefined;
+      if (next !== card.startDate) { card.startDate = next; edited = true; }
+    }
+  }
+  if (update.priority && ["low", "normal", "high", "urgent"].includes(update.priority) && update.priority !== card.priority) {
+    card.priority = update.priority;
+    edited = true;
+  }
+  if (typeof update.archived === "boolean" && Boolean(card.archivedAt) !== update.archived) {
+    card.archivedAt = update.archived ? new Date().toISOString() : undefined;
+    edited = true;
+  }
+  if (update.due_complete === false && card.isDueDateCompleted) {
+    card.isDueDateCompleted = false;
+    edited = true;
+  }
+  if (Array.isArray(update.assignees) && update.assignees.every((value) => value === "me" || value === "agent")) {
+    const next = [...new Set(update.assignees)];
+    if (JSON.stringify(next) !== JSON.stringify(cardAssignees(card))) {
+      if (next.includes("agent") && !cardAssignees(card).includes("agent")) card.agentAssignedAt = new Date().toISOString();
+      if (!next.includes("agent")) delete card.agentAssignedAt;
+      card.assignees = next;
+      edited = true;
+    }
+  }
+  if (Array.isArray(update.tag_ids)) {
+    const tags = update.tag_ids.map((id) => board.value.globalTags?.find((tag) => tag.id === id));
+    if (tags.every((tag) => tag !== undefined) &&
+        JSON.stringify(tags.map((tag) => tag.id)) !== JSON.stringify((card.tags ?? []).map((tag) => tag.id))) {
+      card.tags = tags.map((tag) => ({ ...tag }));
+      edited = true;
+    }
+  }
+  for (const change of Array.isArray(update.checklist_edits) ? update.checklist_edits.slice(0, 20) : []) {
+    if (!change) continue;
+    const name = typeof change.name === "string" ? change.name.trim().slice(0, 500) : "";
+    const tasks = (card.tasks ??= []);
+    const task = tasks.find((item) => item.id && item.id === change.task_id);
+    const checklistId = card.checklists?.find((list) => list.id === change.checklist_id)?.id;
+    if (change.operation === "add" && name && !tasks.some((item) => item.name === name && item.checklistId === checklistId)) {
+      tasks.push({ id: generateUniqueID(), name, finished: change.finished === true, checklistId });
+      edited = true;
+    } else if (change.operation === "update" && task) {
+      if (name && task.name !== name) { task.name = name; edited = true; }
+      if (typeof change.finished === "boolean" && task.finished !== change.finished) {
+        task.finished = change.finished;
+        edited = true;
+      }
+      if (checklistId && task.checklistId !== checklistId) { task.checklistId = checklistId; edited = true; }
+    } else if (change.operation === "remove" && task) {
+      card.tasks = tasks.filter((item) => item !== task);
+      edited = true;
+    }
+  }
   if (edited) recordCardActivity(card, "edited", "Edited by agent request");
   return edited;
+}
+
+function editAgentBoard(action: AgentReplyAction | undefined, applied: string[]) {
+  const title = typeof action?.boardTitle === "string" ? action.boardTitle.trim().slice(0, 500) : "";
+  if (title && title !== board.value.title) {
+    board.value.title = title;
+    emitter.emit("updateBoardPin", board.value);
+    applied.push("Renamed the board.");
+  }
+  let listsChanged = 0;
+  for (const edit of Array.isArray(action?.listEdits) ? action.listEdits.slice(0, 20) : []) {
+    if (!edit) continue;
+    const list = board.value.columns.find((entry) => entry.id === edit.list_id);
+    const name = typeof edit.title === "string" ? edit.title.trim().slice(0, 500) : "";
+    if (edit.operation === "create" && name && !board.value.columns.some((entry) => entry.title === name && !entry.archivedAt)) {
+      board.value.columns.push({ id: generateUniqueID(), title: name, cards: [] });
+    } else if (edit.operation === "rename" && list && name && name !== list.title) {
+      list.title = name;
+    } else if (edit.operation === "archive" && list && !list.archivedAt) {
+      list.archivedAt = new Date().toISOString();
+    } else if (edit.operation === "restore" && list?.archivedAt) {
+      delete list.archivedAt;
+    } else continue;
+    listsChanged++;
+  }
+  if (listsChanged) applied.push(`Updated ${listsChanged} ${listsChanged === 1 ? "list" : "lists"}.`);
 }
 
 async function collectAgentReplies() {
@@ -947,7 +1087,7 @@ async function collectAgentReplies() {
   const boardId = board.value.id;
   readingReplies = true;
   try {
-    const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string | null; at?: string; action?: { complete?: boolean; moveTo?: string; updateCards?: AgentCardUpdate[]; createCards?: Array<{ title: string; list_id: string }> } }>>("read_agent_replies", { boardId });
+    const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string | null; at?: string; action?: AgentReplyAction }>>("read_agent_replies", { boardId });
     if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(replies)) return;
     let changed = false;
     const notices: DeadlineNotification[] = [];
@@ -969,7 +1109,19 @@ async function collectAgentReplies() {
       if (request && !reply.failed) {
         const updates: AgentCardUpdate[] = Array.isArray(reply.action?.updateCards) ? reply.action.updateCards.slice(0, 100)
           : card?.id ? [{ card_id: card.id, complete: reply.action?.complete === true, move_to: reply.action?.moveTo ?? null }] : [];
+        const placeEdits = updates.flatMap((update) => Array.isArray(update?.place_edits)
+          ? update.place_edits.filter((edit) => edit?.operation === "add") : []).slice(0, 24);
+        const resolved = new Map<AgentPlaceEdit, Awaited<ReturnType<typeof resolveAgentPlace>>>();
+        for (let index = 0; index < placeEdits.length; index += 6) {
+          await Promise.all(placeEdits.slice(index, index + 6).map(async (edit) => {
+            resolved.set(edit, await resolveAgentPlace(edit).catch(() => undefined));
+          }));
+          if (!notificationsLoaded || board.value.id !== boardId) return;
+        }
+        if (boardReply) editAgentBoard(reply.action, applied);
         const seen = new Set<string>();
+        const unresolved: string[] = [];
+        let placesChanged = 0;
         let completedCount = 0;
         let movedCount = 0;
         let editedCount = 0;
@@ -978,11 +1130,18 @@ async function collectAgentReplies() {
           const id = update?.card_id;
           if (typeof id !== "string" || seen.has(id)) continue;
           seen.add(id);
-          const source = activeColumns.value.find((item) => item.cards.some((entry) => entry.id === id && !entry.archivedAt));
+          const source = board.value.columns.find((item) => item.cards.some((entry) =>
+            entry.id === id && (!entry.archivedAt || update.archived === false)));
           const subject = source?.cards.find((entry) => entry.id === id);
           if (!source || !subject || subject.name === "---") continue;
-          if (boardReply && editCardFromAgent(subject, update)) editedCount++;
-          const completed = update.complete === true && !subject.isDueDateCompleted;
+          if (editCardFromAgent(subject, update)) editedCount++;
+          for (const edit of Array.isArray(update.place_edits) ? update.place_edits.slice(0, 24) : []) {
+            if (!edit) continue;
+            const result = editAgentPlace(board.value, id, edit, resolved.get(edit), generateUniqueID);
+            if (result === "changed") placesChanged++;
+            if (result === "unresolved") unresolved.push(String(edit.name || edit.query || subject.name).slice(0, 120));
+          }
+          const completed = (update.complete === true || update.due_complete === true) && !subject.isDueDateCompleted;
           if (completed) {
             subject.isDueDateCompleted = true;
             recordCardActivity(subject, "complete", "Completed by agent request");
@@ -996,6 +1155,8 @@ async function collectAgentReplies() {
             lastDestination = target;
           }
         }
+        if (placesChanged) applied.push(`Updated ${placesChanged} map ${placesChanged === 1 ? "pin" : "pins"} on the cards.`);
+        if (unresolved.length) applied.push(`Could not apply these map edits: ${[...new Set(unresolved)].slice(0, 12).join("; ")}. For an ambiguous place, provide a more specific name or coordinates.`);
         if (editedCount) applied.push(`Edited ${editedCount} ${editedCount === 1 ? "card" : "cards"}.`);
         if (completedCount) applied.push(`Marked ${completedCount} ${completedCount === 1 ? "card" : "cards"} complete.`);
         if (movedCount) applied.push(`Moved ${movedCount} ${movedCount === 1 ? "card" : "cards"}.`);
@@ -1076,6 +1237,8 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   if (!source || !destination || !card || source === destination) return false;
 
   if (destinationBoard.id !== board.value.id) {
+    const destinationMembers = new Set((destinationBoard.trelloMembers ?? []).map(({ id }) => id));
+    if (card.trelloMemberIds) card.trelloMemberIds = card.trelloMemberIds.filter((id) => destinationMembers.has(id));
     // IDs are local to the destination board. Keep the card's labels and field definitions usable there.
     if (destinationBoard.columns.some((column) => column.cards.some((item) => item.id === card.id))) card.id = generateUniqueID();
     const linkedPlaces = board.value.mapPlaces?.filter((place) => place.cardId === cardId) ?? [];
@@ -1290,10 +1453,16 @@ const editTagModalVisible = ref(false);
 const columnRemoveDialog = useConfirmDialog(removeColumnModalVisible);
 const cardRemoveDialog = useConfirmDialog(removeCardModalVisible);
 
+const wallpaperImage = computed(() => {
+  const trelloImage = board.value.trelloBackground?.image;
+  return bgCustom.value || (trelloImage && /^https:\/\/trello-backgrounds\.s3\.amazonaws\.com\/[a-z0-9_/%.-]+$/i.test(trelloImage)
+    ? trelloImage : undefined);
+});
 const cssVars = computed(() => {
   return {
     "--bg-brightness": bgBrightness.value,
-    "--bg-custom-image": `url("${bgCustom.value}")`,
+    "--bg-custom-image": wallpaperImage.value ? `url("${wallpaperImage.value}")` : "none",
+    backgroundColor: bgCustom.value ? undefined : board.value.trelloBackground?.color,
     "--blur-intensity": bgBlur.value,
   };
 });
@@ -1837,7 +2006,7 @@ const updateTagName = (tagId: string, newName: string) => {
 };
 
 type CardDetails = Partial<
-  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes">
+  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
 
 function setCardDetails(
@@ -2256,6 +2425,21 @@ function saveBoardPlaces(places: NonNullable<Board["mapPlaces"]>) {
 function setGitHistory(settings: Board["gitHistory"]) {
   board.value.gitHistory = settings;
   void updateStorage();
+}
+
+async function commitTrelloBoard(next: Board) {
+  const saved = await store.get<Board[]>("boards") ?? [];
+  const index = saved.findIndex((entry) => entry.id === next.id);
+  if (index < 0 || board.value.id !== next.id ||
+      JSON.stringify(saved[index]) !== JSON.stringify(board.value)) {
+    throw new Error("Kanri changed while syncing. Wait for the next check.");
+  }
+  next.lastEdited = new Date().toISOString();
+  saved[index] = next;
+  await store.set("boards", saved);
+  await store.save();
+  boards.value = saved;
+  board.value = next;
 }
 
 const updateStorage = () => {

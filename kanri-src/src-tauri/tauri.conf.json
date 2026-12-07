@@ -66,7 +66,7 @@
       "csp": {
         "default-src": "'self' customprotocol: asset:",
         "connect-src": "'self' ipc: http://ipc.localhost https://tiles.openfreemap.org https://photon.komoot.io",
-        "img-src": "'self' asset: http://asset.localhost blob: data: https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://gis.ktimanet.gr",
+        "img-src": "'self' asset: http://asset.localhost blob: data: https://trello-members.s3.amazonaws.com https://trello-backgrounds.s3.amazonaws.com https://tiles.openfreemap.org https://gibs.earthdata.nasa.gov https://gis.ktimanet.gr",
         "style-src": "'unsafe-inline' 'self'",
         "style-scr-elem": "'unsafe-inline' 'self'",
         "font-src": "'self' data:"

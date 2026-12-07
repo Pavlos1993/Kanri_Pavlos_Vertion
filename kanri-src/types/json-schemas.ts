@@ -48,15 +48,21 @@ const customFieldSchema = z.object({
   id: z.string(),
   hidden: z.boolean().optional(),
   name: z.string(),
-  kind: z.enum(["text", "number", "checkbox", "date"]),
+  kind: z.enum(["text", "number", "checkbox", "date", "select"]),
+  options: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
 });
 
 const agentMessageSchema = z.object({
-  id: z.string(), author: z.enum(["me", "agent"]), text: z.string(), at: z.string(),
+  id: z.string(), author: z.enum(["me", "agent"]), text: z.string(), at: z.string(), trelloAuthor: z.string().optional(), trelloAuthorId: z.string().optional(), trelloDelete: z.boolean().optional(),
   request: z.boolean().optional(), inReplyTo: z.string().optional(), failed: z.boolean().optional(),
 });
 
 const kanriCardSchema = z.object({
+  trelloDelete: z.boolean().optional(),
+  trelloMemberIds: z.array(z.string()).optional(),
+  trelloCoverAttachmentId: z.string().optional(),
+  trelloCoverRequest: z.string().nullable().optional(),
+  trelloDescription: z.object({ markdown: z.string(), html: z.string() }).optional(),
   assignees: z.array(z.enum(["me", "agent"])).optional(),
   agentAssignedAt: z.string().optional(),
   comments: z.array(agentMessageSchema).optional(),
@@ -76,6 +82,9 @@ const kanriCardSchema = z.object({
         id: z.string(),
         name: z.string(),
         kind: z.enum(["file", "link"]),
+        trelloDelete: z.boolean().optional(),
+        trelloFile: z.object({ cardId: z.string(), attachmentId: z.string(), downloadUrl: z.string().url() }).optional(),
+        trelloPreview: z.object({ cardId: z.string(), attachmentId: z.string(), id: z.string(), url: z.string().url() }).optional(),
         url: z.string().optional(),
       })
     )
@@ -104,7 +113,8 @@ const kanriCardSchema = z.object({
         finished: z.boolean(),
         checklistId: z.string().optional(),
         name: z.string(),
-        dueDate: z.string().date().optional(),
+        dueDate: z.union([z.string().date(), z.literal("")]).optional(),
+        trelloMemberId: z.string().optional(),
       })
     )
     .optional(),
@@ -136,6 +146,11 @@ const kanriBoardBackgroundSchema = z
   .nullable();
 
 export const kanriBoardSchema = z.object({
+  trelloMembers: z.array(z.object({ id: z.string(), fullName: z.string(), username: z.string().optional(),
+    avatarUrl: z.string().url().nullable().optional() })).optional(),
+  trelloViewerId: z.string().optional(),
+  trelloBackgroundRequest: z.string().optional(),
+  trelloBackground: z.object({ color: z.string().optional(), image: z.string().url().optional() }).optional(),
   mapEnabled: z.boolean().optional(),
   mapRoutes: z.array(boardRouteSchema).optional(),
   mapPlaces: z.array(z.object({

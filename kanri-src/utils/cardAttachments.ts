@@ -9,6 +9,9 @@ export async function pickCardFile(): Promise<CardAttachment | undefined> {
 }
 
 export function openCardAttachment(attachment: CardAttachment) {
+  if (attachment.trelloFile) {
+    return invoke("trello_open_attachment", attachment.trelloFile);
+  }
   return attachment.kind === "link"
     ? invoke("open_card_link", { url: attachment.url })
     : invoke("open_card_attachment", { id: attachment.id, name: attachment.name });
