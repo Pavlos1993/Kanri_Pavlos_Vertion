@@ -1,3 +1,4 @@
+import { timeBlockDates } from "./cardTimeBlock";
 import ICAL from "ical.js";
 import type { Card, Column } from "@/types/kanban-types";
 import { cardDueAt } from "@/utils/boardCards";
@@ -72,11 +73,12 @@ export function exportBoardCalendar(boardId: string, title: string, rows: Calend
   calendar.addPropertyWithValue("prodid", "-//Kanri//Board calendar//EN");
   calendar.addPropertyWithValue("x-wr-calname", title);
   const stamp = ICAL.Time.fromJSDate(new Date(), true);
-  function add(id: string, label: string, date: ICAL.Time, description: string) {
+  function add(id: string, label: string, date: ICAL.Time, description: string, end?: ICAL.Time) {
     const entry = new ICAL.Component("vevent");
     entry.addPropertyWithValue("uid", `${boardId}-${id}@kanri.local`);
     entry.addPropertyWithValue("dtstamp", stamp);
     entry.addPropertyWithValue("dtstart", date);
+    if (end) entry.addPropertyWithValue("dtend", end);
     entry.addPropertyWithValue("summary", label);
     entry.addPropertyWithValue("description", description);
     calendar.addSubcomponent(entry);
@@ -88,6 +90,8 @@ export function exportBoardCalendar(boardId: string, title: string, rows: Calend
     const id = card.id ?? `${column.id}-${index}`;
     const due = cardDueAt(card);
     const note = `${title} / ${column.title}`;
+    const block = timeBlockDates(card.timeBlock);
+    if (block) add(`${id}-scheduled`, card.name, ICAL.Time.fromJSDate(block.start, true), note, ICAL.Time.fromJSDate(block.end, true));
     if (Number.isFinite(due)) add(`${id}-due`, `Due: ${card.name}`, ICAL.Time.fromJSDate(new Date(due), true), note);
     const start = allDay(card.startDate ?? "");
     if (start && (!Number.isFinite(due) || localDateKey(new Date(due)) !== card.startDate)) add(`${id}-start`, `Start: ${card.name}`, start, note);

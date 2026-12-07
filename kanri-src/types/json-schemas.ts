@@ -127,6 +127,10 @@ const kanriCardSchema = z.object({
   isDueDateCompleted: z.boolean().optional(),
   priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
   startDate: z.string().date().optional(),
+  timeBlock: z.object({
+    startsAt: z.string().datetime({ offset: true }),
+    durationMinutes: z.number().int().min(1).max(1440),
+  }).optional(),
   tags: z.array(kanriTagSchema).optional().nullable(),
 });
 
@@ -158,6 +162,7 @@ export const kanriBoardSchema = z.object({
   mapEnabled: z.boolean().optional(),
   mapRoutes: z.array(boardRouteSchema).optional(),
   mapPlaces: z.array(z.object({
+    group: z.string().trim().min(1).max(60).optional(),
     id: z.string().min(1),
     name: z.string().trim().min(1).max(120),
     lat: z.number().min(-85).max(85),
@@ -167,6 +172,7 @@ export const kanriBoardSchema = z.object({
   gitHistory: z.object({ repository: z.string().nullable(), openByDefault: z.boolean() }).optional(),
   agentName: z.string().optional(),
   agentConversation: z.array(agentMessageSchema).optional(),
+  handledAgentReplies: z.array(z.string()).optional(),
   agentJobResults: z.record(z.object({
     status: z.enum(["done", "failed"]), cardId: z.string().optional(),
     boardId: z.string().optional(), message: z.string(),

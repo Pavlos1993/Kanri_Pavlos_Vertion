@@ -121,6 +121,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @confirmAction="cardRemoveDialog.confirm(true)"
     />
 
+    <div v-if="undoStatus" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-elevation-3 bg-elevation-1 px-4 py-2 text-sm text-normal shadow-lg">
+      <span role="status">{{ undoStatus }}</span>
+      <button v-if="undoLabel && undoStatus === undoLabel" type="button" class="rounded-md bg-elevation-2 px-2 py-1 font-semibold" @click="applyBoardUndo()">Undo</button>
+    </div>
     <div :inert="editCardModalVisible" :class="{ 'kanri-map-workspace': boardView === 'map' }">
       <div class="kanri-board-toolbar z-50 rounded-xl p-2.5"
         :class="boardView === 'map' ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
@@ -328,6 +332,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                   <DropdownMenuItem class="kanri-menu-item" @select="router.push('/workspace')"><PhCalendarCheck class="size-5" aria-hidden="true" /> Today &amp; search</DropdownMenuItem>
                   <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'bulk'"><PhArrowsLeftRight class="size-5" aria-hidden="true" /> Bulk move</DropdownMenuItem>
                   <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'timeline'"><PhChartBarHorizontal class="size-5" aria-hidden="true" /> Timeline</DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" :disabled="!undoLabel" @select="applyBoardUndo()">
+                    <PhArrowCounterClockwise class="size-5" aria-hidden="true" /> Undo <kbd class="ml-auto text-xs">Ctrl+Z</kbd>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" :disabled="!redoLabel" @select="applyBoardUndo(true)">
+                    <PhArrowClockwise class="size-5" aria-hidden="true" /> Redo <kbd class="ml-auto text-xs">Ctrl+Shift+Z</kbd>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'recovery'">
+                    <PhClockCounterClockwise class="size-5" aria-hidden="true" /> Board recovery
+                  </DropdownMenuItem>
                   <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'activity'"><PhClockCounterClockwise class="size-5" aria-hidden="true" /> Activity log</DropdownMenuItem>
                   <DropdownMenuItem class="kanri-menu-item" @select="boardView = 'git'">
                     <PhGitBranch class="size-5" aria-hidden="true" /> Git history
@@ -398,7 +411,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       <div v-if="boardView === 'map'" class="kanri-map-content">
         <KanbanMapView :key="board.id" :board-id="board.id" :board-title="board.title" :places="board.mapPlaces ?? []" :routes="board.mapRoutes ?? []" :columns="activeColumns"
           :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
-          @open-card="openEditCardModal" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
+          @open-card="openEditCardModal" @import-gpx="saveGpxImport" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
       </div>
       <div v-else-if="boardView === 'overview'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanProjectOverview :entries="cardEntries" :blocked="blockedIds" :now="boardTime"
@@ -433,6 +446,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
       <div v-else-if="boardView === 'activity'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanBoardActivity :columns="board.columns" @open-card="openEditCardModal" />
+      </div>
+      <div v-else-if="boardView === 'recovery'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+        <KanbanBoardRecovery :board-id="board.id" @restored="boards.push($event)" />
       </div>
       <div v-else-if="managementMode" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanBoardManage
@@ -637,6 +653,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import KanbanBoardRecovery from "@/components/kanban/BoardRecovery.vue";
+import { BoardUndo, boardState } from "@/utils/boardUndo";
+import { PhArrowClockwise, PhArrowCounterClockwise } from "@phosphor-icons/vue";
 import type {
   Board,
   Card,
@@ -716,6 +735,47 @@ const router = useRouter();
 
 const { t } = useI18n();
 
+const undoHistory = new BoardUndo();
+const undoStatus = ref("");
+const undoLabel = ref("");
+const redoLabel = ref("");
+let lastBoardState = "";
+let undoTimer: ReturnType<typeof setTimeout> | undefined;
+function refreshUndoLabels() {
+  undoLabel.value = undoHistory.peek(false)?.label ?? "";
+  redoLabel.value = undoHistory.peek(true)?.label ?? "";
+}
+function announceUndo(message: string) {
+  undoStatus.value = message;
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { undoStatus.value = ""; }, 6500);
+}
+function applyBoardUndo(redo = false) {
+  if (!draggingEnabled.value && !editCardModalVisible.value) return;
+  const result = undoHistory.step(redo, boardState(board.value));
+  if (!result) return;
+  if (editCardModalVisible.value) closeEditCardModal();
+  board.value = {
+    ...result.board,
+    agentJobResults: board.value.agentJobResults,
+    handledAgentReplies: board.value.handledAgentReplies,
+  };
+  lastBoardState = boardState(board.value);
+  refreshUndoLabels();
+  announceUndo(`${redo ? "Redid" : "Undid"} ${result.label.toLowerCase()}`);
+  void updateStorage();
+}
+function undoShortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || (!event.ctrlKey && !event.metaKey) || event.altKey || event.repeat ||
+    (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable], [data-command-palette]"))) return;
+  const key = event.key.toLowerCase();
+  if (key !== "z" && key !== "y") return;
+  const redo = event.shiftKey || key === "y";
+  if (!undoHistory.peek(redo)) return;
+  event.preventDefault();
+  applyBoardUndo(redo);
+}
+
 const boards: Ref<Array<Board>> = ref([]);
 const board: Ref<Board> = ref({ columns: [], id: "123", title: "" });
 const notificationState = ref<BoardNotifications>({
@@ -747,7 +807,7 @@ const managementViews: Array<{ view: ManagementView; label: string }> = [
   { view: "templates", label: "Card templates" },
   { view: "fields", label: "Custom fields" },
 ];
-const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
+const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "recovery" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
 const managementMode = computed(
   () => managementViews.find((item) => item.view === boardView.value)?.view
 );
@@ -998,7 +1058,7 @@ function onDraggedCardArrival(columnId: string, point: { x: number; y: number },
   const column = activeColumns.value.find((entry) => entry.id === columnId);
   const card = column?.cards.find((entry) => entry.id === cardId);
   if (!column || !card) return;
-  if (applyListArrival(card, column)) updateStorage();
+  if (applyListArrival(card, column)) updateStorage("Moved card", cardId ? `drag:${cardId}` : undefined);
   celebrateCardArrival(column, point);
 }
 
@@ -1300,7 +1360,6 @@ async function collectAgentReplies() {
   try {
     const replies = await invoke<Array<Omit<CardComment, "author" | "at"> & { cardId: string | null; at?: string; action?: AgentReplyAction }>>("read_agent_replies", { boardId });
     if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(replies)) return;
-    let changed = false;
     const notices: DeadlineNotification[] = [];
     for (const reply of replies.sort((a, b) => String(a?.at).localeCompare(String(b?.at)))) {
       if (!reply || typeof reply.id !== "string" || typeof reply.text !== "string" ||
@@ -1310,13 +1369,14 @@ async function collectAgentReplies() {
       const card = column?.cards.find((item) => item.id === reply.cardId);
       if (!boardReply && (!card || card.archivedAt)) continue;
       const messages = boardReply ? board.value.agentConversation : card?.comments;
-      const alreadyHandled = messages?.some((item) => item.id === reply.id ||
+      const alreadyHandled = board.value.handledAgentReplies?.includes(reply.id) || messages?.some((item) => item.id === reply.id ||
         (boardReply && item.author === "agent" && item.inReplyTo === reply.inReplyTo));
       if (alreadyHandled) continue;
       const request = reply.inReplyTo && messages?.find((item) => item.id === reply.inReplyTo && item.request);
       if ((boardReply || reply.inReplyTo) && !request) continue;
       const at = reply.at && Number.isFinite(Date.parse(reply.at)) ? reply.at : new Date().toISOString();
       const applied: string[] = [];
+      let before: Board | undefined;
       if (request && !reply.failed) {
         const updates: AgentCardUpdate[] = Array.isArray(reply.action?.updateCards) ? reply.action.updateCards.slice(0, 100)
           : card?.id ? [{ card_id: card.id, complete: reply.action?.complete === true, move_to: reply.action?.moveTo ?? null }] : [];
@@ -1329,6 +1389,11 @@ async function collectAgentReplies() {
           }));
           if (!notificationsLoaded || board.value.id !== boardId) return;
         }
+        // The user may edit the board while map places are being resolved.
+        const liveMessages = boardReply ? board.value.agentConversation :
+          board.value.columns.flatMap((list) => list.cards).find((item) => item.id === reply.cardId)?.comments;
+        if (reply.inReplyTo && !liveMessages?.some((item) => item.id === reply.inReplyTo && item.request)) continue;
+        before = JSON.parse(boardState(board.value)) as Board;
         if (boardReply) editAgentBoard(reply.action, applied);
         const seen = new Set<string>();
         const unresolved: string[] = [];
@@ -1381,31 +1446,48 @@ async function collectAgentReplies() {
           if (created && list) applied.push(`Created ${created.name} in ${list.title}.`);
         }
       }
-      const destination = boardReply ? (board.value.agentConversation ??= []) : card && (card.comments ??= []);
-      destination?.push({
+      const comment: CardComment = {
         id: reply.id, author: "agent", text: reply.text.slice(0, 8000) + (applied.length ? `\n\n${applied.join(" ")}` : ""), at,
         inReplyTo: reply.inReplyTo, failed: reply.failed === true,
-      });
-      changed = true;
+      };
+      function addReply(target: Board) {
+        const recipient = boardReply ? undefined : target.columns.flatMap((list) => list.cards)
+          .find((item) => item.id === reply.cardId);
+        const destination = boardReply ? (target.agentConversation ??= []) : recipient && (recipient.comments ??= []);
+        destination?.push(comment);
+      }
+      addReply(board.value);
+      if (before && applied.length) {
+        addReply(before);
+        undoHistory.clear();
+        lastBoardState = boardState(before);
+        (board.value.handledAgentReplies ??= []).push(reply.id);
+      }
+      await updateStorage(before && applied.length ? "Agent changes" : undefined);
+      if (!notificationsLoaded || board.value.id !== boardId) return;
       if (boardReply) {
         notices.push({ id: reply.id, columnId: "", title: "Board agent", dueAt: at, kind: "agent_reply", boardAgent: true, read: false });
       } else if (card && column && !reply.failed) {
         notices.push({ id: reply.id, cardId: card.id, columnId: column.id, title: card.name, dueAt: at, kind: "agent_reply", read: false });
       }
     }
-    if (changed) await updateStorage();
     if (notices.length && board.value.id === boardId) publishNotifications(notices);
     const jobs = await invoke<AgentCardJob[]>("read_agent_card_jobs", { boardId });
     if (!notificationsLoaded || board.value.id !== boardId || !Array.isArray(jobs)) return;
     let processedJobs = false;
+    let changedAnotherBoard = false;
     for (const job of jobs) {
       if (!job || Object.hasOwn(board.value.agentJobResults ?? {}, job.id)) continue;
       const result = applyAgentCardJob(job);
       if (!result) continue;
+      if (result.status === "done" && result.boardId && result.boardId !== boardId) changedAnotherBoard = true;
       (board.value.agentJobResults ??= {})[job.id] = result;
       processedJobs = true;
     }
-    if (processedJobs) await updateStorage();
+    if (processedJobs) {
+      await updateStorage(changedAnotherBoard ? undefined : "Agent changes", undefined, true);
+      refreshUndoLabels();
+    }
   } catch (error) {
     console.warn("Could not read agent replies", error);
   } finally {
@@ -1441,7 +1523,7 @@ function setStartOnArrival(id: string, enabled: boolean) {
   updateStorage();
 }
 
-function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board, destinationId: string, batch = false) {
+function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board, destinationId: string, batch = false, undoGroup?: string) {
   const source = activeColumns.value.find((column) => column.id === sourceId);
   const destination = destinationBoard.columns.find((column) => column.id === destinationId && !column.archivedAt);
   const card = source?.cards.find((item) => item.id === cardId && !item.archivedAt);
@@ -1485,7 +1567,7 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   recordCardActivity(card, "moved", destination.title);
   applyListArrival(card, destination);
   if (batch) return true;
-  const saved = updateStorage();
+  const saved = updateStorage(destinationBoard.id === board.value.id ? "Moved card" : undefined, undoGroup);
 
   if (destinationBoard.id === board.value.id) {
     void nextTick(() => celebrateCardArrival(destination));
@@ -1505,7 +1587,7 @@ function bulkMove(cardIds: string[], destinationId: string) {
     if (card.id && moveBoardCard(column.id, card.id, board.value, destination.id, true)) moved = true;
   }
   if (moved) {
-    updateStorage();
+    updateStorage("Moved cards");
     void nextTick(() => celebrateCardArrival(destination));
   }
 }
@@ -1691,6 +1773,7 @@ const cssVars = computed(() => {
 onMounted(async () => {
   await loadCurrentBoard();
   if (board.value.gitHistory?.openByDefault && !route.query.card && !route.query.list) boardView.value = "git";
+  openPaletteView();
   openLinkedCard();
   if (!boards.value.some((entry) => entry.id === board.value.id)) return;
   const savedNotifications = await store.get<BoardNotifications>(
@@ -1776,7 +1859,10 @@ onMounted(async () => {
  * Keyboard shortcut handler + utility methods
  */
 
+useEventListener("keydown", undoShortcut);
+
 onBeforeUnmount(async () => {
+  clearTimeout(undoTimer);
   notificationsLoaded = false;
   clearInterval(replyTimer);
   document.removeEventListener("keydown", keyDownListener);
@@ -1798,6 +1884,7 @@ const loadCurrentBoard = async () => {
     return;
   }
   board.value = savedBoard;
+  lastBoardState = boardState(savedBoard);
   const workflow = savedBoard.workflow;
   const migratedCompletionRule = Boolean(workflow?.completeChecklist && workflow.checklistDestination && workflow.completionDestination === undefined);
   if (workflow && migratedCompletionRule) workflow.completionDestination = workflow.checklistDestination;
@@ -1971,7 +2058,7 @@ const onDrop = (dropResult: object) => {
     ...moved,
     ...board.value.columns.filter((column) => column.archivedAt),
   ];
-  updateStorage();
+  updateStorage("Moved list");
 };
 
 /**
@@ -2029,7 +2116,10 @@ const mutateCardData = (
     if (JSON.stringify(card) === before) return;
     recordCardActivity(card, action, detail);
   }
-  updateColumnProperties(column);
+  const label = action === "complete" ? "Completed card" :
+    action === "reopened" ? "Reopened card" : action === "archived" ? "Archived card" :
+    action === "schedule" ? "Changed time block" : undefined;
+  updateColumnProperties(column, label, action === "complete" ? `complete:${cardId}` : undefined);
 };
 
 const setCardTitle = (
@@ -2141,7 +2231,7 @@ const setCardDueDate = (
   );
   const destination = board.value.workflow?.completionDestination;
   if (existing && cardId && isCompleted && completionChanged && destination &&
-      moveBoardCard(columnId, cardId, board.value, destination)) {
+      moveBoardCard(columnId, cardId, board.value, destination, false, `complete:${cardId}`)) {
     closeEditCardModal();
   }
 };
@@ -2227,7 +2317,7 @@ const updateTagName = (tagId: string, newName: string) => {
 };
 
 type CardDetails = Partial<
-  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
+  Pick<Card, "timeBlock" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
 
 function setCardDetails(
@@ -2439,7 +2529,18 @@ function openLinkedCard() {
     if (column && card && !card.archivedAt && card.name !== "---") openEditCardModal(column.id, card);
   }
 }
-watch(() => route.query, openLinkedCard);
+function openPaletteView() {
+  if (!route.query.palette || route.query.card || route.query.list) return;
+  if (editCardModalVisible.value) closeEditCardModal();
+  const view = route.query.view;
+  boardFilter.value = view === "ready" ? "ready" : "all";
+  searchQuery.value = "";
+  boardView.value = view === "calendar" || view === "table" || (view === "map" && board.value.mapEnabled) ? view : "board";
+}
+watch(() => route.query, () => {
+  openPaletteView();
+  openLinkedCard();
+});
 
 const closeEditCardModal = () => {
   editCardModalVisible.value = false;
@@ -2538,7 +2639,7 @@ const removeColumn = (columnID: string) => {
   updateStorage();
 };
 
-const updateColumnProperties = (columnObj: Column) => {
+const updateColumnProperties = (columnObj: Column, label?: string, group?: string) => {
   const boardSaved: Board = board.value;
   const column = boardSaved.columns.filter((obj: Column) => {
     return obj.id === columnObj.id;
@@ -2550,7 +2651,7 @@ const updateColumnProperties = (columnObj: Column) => {
   Object.assign(boardSaved.columns[columnIndex], columnObj);
 
   board.value = boardSaved;
-  updateStorage();
+  updateStorage(label, group);
 };
 
 /**
@@ -2594,6 +2695,12 @@ function toggleBoardMap() {
 const routeCardIds = computed(() => board.value.columns.flatMap((column) =>
   column.cards.flatMap((card) => card.id ? [card.id] : [])
 ));
+
+function saveGpxImport({ places, routes }: { places: BoardPlace[]; routes: BoardRoute[] }) {
+  board.value.mapPlaces = [...(board.value.mapPlaces ?? []), ...places];
+  board.value.mapRoutes = [...(board.value.mapRoutes ?? []), ...routes];
+  void updateStorage();
+}
 
 function saveBoardRoute(route: BoardRoute) {
   const routes = board.value.mapRoutes ?? [];
@@ -2658,24 +2765,37 @@ async function commitTrelloBoard(next: Board) {
   }
   next.lastEdited = new Date().toISOString();
   saved[index] = next;
-  await store.set("boards", saved);
-  await store.save();
+  await store.writeBoards(saved, { checkpoint: true });
+  undoHistory.clear();
+  lastBoardState = boardState(next);
+  refreshUndoLabels();
   boards.value = saved;
   board.value = next;
 }
 
-const updateStorage = () => {
-  // TODO!!!: add safety measures to prevent potential overrides of the global boards with the empty array which is a fallback value for the vue ref
-
-  const currentBoard = boards.value.filter((obj: Board) => {
-    return obj.id === board.value.id;
-  })[0];
-
-  const currentBoardIndex = boards.value.indexOf(currentBoard);
-  if (currentBoardIndex < 0) return;
+const updateStorage = (label?: string, group?: string, checkpoint = label === "Agent changes") => {
+  const index = boards.value.findIndex((entry) => entry.id === board.value.id);
+  if (index < 0) return;
+  const next = boardState(board.value);
+  if (next !== lastBoardState) {
+    if (label && lastBoardState) {
+      undoHistory.record(lastBoardState, next, label, group);
+      announceUndo(label);
+    } else {
+      undoHistory.clear();
+      undoStatus.value = "";
+    }
+    refreshUndoLabels();
+  }
+  lastBoardState = next;
   board.value.lastEdited = new Date();
-  boards.value[currentBoardIndex] = board.value; // Override old board with new one
-  return store.set("boards", boards.value).then(() => store.save()).catch(console.warn);
+  boards.value[index] = board.value;
+  return store.writeBoards(boards.value, { checkpoint }).catch((error: unknown) => {
+    undoHistory.clear();
+    refreshUndoLabels();
+    announceUndo("Could not save board changes");
+    console.warn(error);
+  });
 };
 
 /**

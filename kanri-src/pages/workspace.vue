@@ -1,11 +1,19 @@
 <template>
   <main class="mx-auto max-w-5xl space-y-4 p-6">
-    <h1 class="text-2xl font-semibold">Today &amp; search</h1>
+    <template v-if="$route.query.recovery">
+      <NuxtLink to="/workspace" class="text-sm underline">Back to Today &amp; search</NuxtLink>
+      <KanbanBoardRecovery />
+    </template>
+    <template v-else>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-2xl font-semibold">Today &amp; search</h1>
+      <NuxtLink to="/workspace?recovery=1" class="text-dim-1 text-sm underline">Board recovery</NuxtLink>
+    </div>
     <div class="kanri-view-switch inline-flex p-0.5" role="group" aria-label="Workspace view">
       <button type="button" :aria-pressed="!searchMode" @click="searchMode = false" class="inline-flex items-center gap-1.5"><PhCalendarCheck class="size-4" aria-hidden="true" /> Today</button>
       <button type="button" :aria-pressed="searchMode" @click="searchMode = true" class="inline-flex items-center gap-1.5"><PhMagnifyingGlass class="size-4" aria-hidden="true" /> Search</button>
     </div>
-    <KanbanQuickCapture v-if="!searchMode" :boards="boards" @refresh="boards = $event" />
+    <KanbanQuickCapture v-if="!searchMode" ref="capture" :boards="boards" @refresh="boards = $event" />
     <div class="flex flex-wrap items-center gap-2 text-sm">
       <span>Assignee</span>
       <ThemedPicker v-model="assignee" label="Assignee filter" :options="assigneeOptions" />
@@ -40,10 +48,12 @@
         </li>
       </ul>
     </section>
+    </template>
   </main>
 </template>
 
 <script setup lang="ts">
+import KanbanBoardRecovery from "@/components/kanban/BoardRecovery.vue";
 import { PhBookmarkSimple, PhCalendarCheck, PhMagnifyingGlass } from "@phosphor-icons/vue";
 import type { Board, Card } from "@/types/kanban-types";
 import { useTauriStore } from "@/stores/tauriStore";
@@ -74,6 +84,20 @@ interface Row {
 const store = useTauriStore().store;
 const boards = ref<Board[]>([]);
 const saved = ref<SavedSearch[]>([]);
+const route = useRoute();
+const capture = ref<{ focusTitle: () => void }>();
+async function applyRoute() {
+  if (route.query.recovery) return;
+  const item = saved.value.find(({ id }) => id === route.query.search);
+  searchMode.value = Boolean(item);
+  if (item) applySearch(item);
+  if (route.query.capture) {
+    await nextTick();
+    capture.value?.focusTitle();
+  }
+}
+watch(() => route.query, applyRoute);
+
 const searchMode = ref(false);
 const query = ref("");
 const status = ref("all");
@@ -115,6 +139,7 @@ onMounted(async () => {
   try {
     boards.value = await store.get<Board[]>("boards") ?? [];
     saved.value = await store.get<SavedSearch[]>("workspace:savedSearches") ?? [];
+    await applyRoute();
   } catch {
     error.value = "Could not load your boards.";
   }

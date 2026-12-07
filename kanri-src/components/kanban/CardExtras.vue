@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <template>
   <div class="grid gap-4">
+    <KanbanCardTimeBlock :model-value="card.timeBlock" @update:model-value="emit('change', { timeBlock: $event }, 'schedule')" />
     <KanbanCardEditorPanel title="Card actions">
       <div class="flex flex-wrap gap-2">
         <button
@@ -160,6 +161,7 @@
 </template>
 
 <script setup lang="ts">
+import KanbanCardTimeBlock from "@/components/kanban/CardTimeBlock.vue";
 import { openCardAttachment, pickCardFile } from "@/utils/cardAttachments";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAttachment, CustomField } from "@/types/kanban-types";
@@ -169,7 +171,7 @@ import { localDateKey, nextOccurrence } from "@/utils/cardFeatures";
 import { deadlineReminderOptions } from "@/utils/boardNotifications";
 
 type CardDetails = Partial<
-  Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
+  Pick<Card, "timeBlock" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
 const props = defineProps<{ card: Card; fields: CustomField[]; trelloLinked?: boolean }>();
 const emit = defineEmits<{

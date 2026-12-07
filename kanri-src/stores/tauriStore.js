@@ -20,10 +20,60 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 import { defineStore } from "pinia";
+import { markRaw } from "vue";
 import { LazyStore } from "@tauri-apps/plugin-store";
+
+import { collectSnapshots, snapshotKey } from "@/utils/boardRecovery";
+
+class KanriStore extends LazyStore {
+  #boardWrites = Promise.resolve();
+
+  get(key) {
+    if (key === "boards" || key === snapshotKey) {
+      return this.#boardWrites.then(() => super.get(key));
+    }
+    return super.get(key);
+  }
+
+  set(key, value) {
+    if (key !== "boards") return super.set(key, value);
+    return this.writeBoards(value);
+  }
+
+  writeBoards(boards, { checkpoint = false } = {}) {
+    // Capture before the caller can mutate its reactive boards again.
+    const next = JSON.parse(JSON.stringify(boards));
+    return this.#queueBoardWrite(() => this.#commitBoards(next, checkpoint));
+  }
+
+  appendBoard(board) {
+    return this.#queueBoardWrite(async () => {
+      const current = await super.get("boards") ?? [];
+      await this.#commitBoards([...current, board], false, current);
+    });
+  }
+
+  async #commitBoards(next, checkpoint, previous) {
+    previous ??= await super.get("boards") ?? [];
+    const history = await super.get(snapshotKey) ?? [];
+    const snapshots = collectSnapshots(history, previous, next, checkpoint);
+    if (snapshots !== history) {
+      await super.set(snapshotKey, snapshots);
+      await super.save();
+    }
+    await super.set("boards", next);
+    await super.save();
+  }
+
+  #queueBoardWrite(work) {
+    const result = this.#boardWrites.then(work);
+    this.#boardWrites = result.catch(() => {});
+    return result;
+  }
+}
 
 export const useTauriStore = defineStore("tauriStore", {
   state: () => {
-    return { store: new LazyStore(".kanri.dat") };
+    return { store: markRaw(new KanriStore(".kanri.dat")) };
   },
 });

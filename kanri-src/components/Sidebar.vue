@@ -57,6 +57,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <template #content>{{ $t("components.sidebar.home") }}</template>
       </Tooltip>
 
+      <button type="button" class="bg-elevation-2-hover rounded-md p-2" aria-label="Find anything" aria-keyshortcuts="Control+k Meta+k" title="Find anything (Ctrl+K)" @click="$emit('openCommands')">
+        <PhMagnifyingGlass class="size-7" aria-hidden="true" />
+      </button>
+
       <Tooltip v-if="!showAddButton">
         <template #trigger>
           <button
@@ -137,10 +141,13 @@ import emitter from "@/utils/emitter";
 import {
   PhArrowBendUpLeft,
   PhHouse,
+  PhMagnifyingGlass,
   PhArrowsLeftRight,
   PhGearSix,
   PhQuestion,
 } from "@phosphor-icons/vue";
+
+defineEmits(["openCommands"]);
 
 const router = useRouter();
 

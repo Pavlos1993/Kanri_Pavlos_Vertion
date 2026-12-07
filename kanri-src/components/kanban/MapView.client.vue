@@ -2,6 +2,8 @@
   <section class="board-map bg-elevation-1 text-normal" aria-labelledby="board-map-title">
     <header class="map-header">
       <h2 id="board-map-title"><PhMapTrifold aria-hidden="true" /> Map</h2>
+      <input ref="gpxInput" type="file" accept=".gpx,application/gpx+xml" class="sr-only" tabindex="-1"
+        aria-label="Choose a GPX file" @change="importGpx" />
       <div class="map-actions">
         <button v-if="!planning" type="button" class="map-button" :aria-pressed="browsingRoutes" @click="toggleSavedRoutes">
           <PhBookmarkSimple aria-hidden="true" /> Saved routes
@@ -9,6 +11,20 @@
         <button type="button" class="map-button" :class="{ 'map-primary': !planning }" :aria-pressed="planning" @click="togglePlanner">
           <PhPath aria-hidden="true" /> {{ planning ? "Back to places" : "Plan route" }}
         </button>
+        <details ref="mapActions" class="map-more">
+          <summary class="map-button">Map tools</summary>
+          <div class="map-more-menu" @click="closeMapActions">
+            <button v-if="!planning" type="button" class="map-button" :disabled="gpxBusy" @click="gpxInput?.click()">Import GPX</button>
+            <button v-if="!planning && !browsingRoutes && visiblePlaces.length" type="button" class="map-button" :disabled="gpxBusy" @click="exportGpx()">Export pins GPX</button>
+            <template v-if="browsingRoutes && savedRoute">
+              <button type="button" class="map-button" :disabled="exportingTrip" @click="exportTrip">Export trip PDF</button>
+              <button type="button" class="map-button" :disabled="gpxBusy" @click="exportGpx(savedRoute)">Export route GPX</button>
+              <button type="button" class="map-button" :disabled="offlineMap || loading || downloadingMap" @click="saveRouteMap(savedRoute)">Download trip map</button>
+            </template>
+            <button type="button" class="map-button" :disabled="downloadingMap || loading || offlineMap || activeStyle !== 'light'" @click="saveOfflineArea">Download area</button>
+            <button v-if="greeceAvailable" type="button" class="map-button" :disabled="downloadingMap || loading" @click="openOfflineGreece">Greece offline</button>
+          </div>
+        </details>
       </div>
     </header>
     <div class="map-layout">
@@ -17,14 +33,10 @@
           <ThemedPicker :model-value="activeStyle" :options="[...mapStyles]" label="Map style"
             :disabled="loading || downloadingMap || offlineMap" @update:model-value="changeMapStyle" />
           <div class="map-actions">
-            <button type="button" class="map-button" :disabled="downloadingMap || loading || offlineMap || activeStyle !== 'light'" @click="saveOfflineArea">
-              <PhDownloadSimple aria-hidden="true" /> {{ downloadingMap ? "Downloading area…" : "Download area" }}
-            </button>
-            <button v-if="greeceAvailable" type="button" class="map-button" :disabled="downloadingMap || loading" @click="openOfflineGreece">Greece offline</button>
             <button type="button" class="map-button" :disabled="downloadingMap || loading" :aria-pressed="offlineMap" @click="toggleOfflineMap">Offline map</button>
           </div>
         </div>
-        <div ref="mapTarget" class="map-canvas" tabindex="0" aria-label="Interactive map" />
+        <div ref="mapTarget" class="map-canvas" :class="{ 'map-pick-active': pickingRouteStop }" tabindex="0" aria-label="Interactive map" />
         <p v-if="offlineMessage" role="status">{{ offlineMessage }}</p>
         <p v-if="loading" role="status">Loading map…</p>
         <p v-else-if="mapError" role="alert">
@@ -50,14 +62,9 @@
       </div>
       <aside class="map-sidebar" :aria-label="planning ? 'Route planning' : browsingRoutes ? 'Saved routes' : 'Board places'">
         <KanbanRoutePlanner v-if="plannerStarted" ref="routePlanner" v-show="planning" :active="planning" :places="places" :routes="routes" :columns="columns" :card-ids="cardIds" :offline="offlineMap"
-          @preview="updateRouteDraft" @save="$emit('save-route', $event)" @create-cards="(routeId, columnId) => $emit('create-route-cards', routeId, columnId)" />
+          @preview="updateRouteDraft" @pick-map="pickingRouteStop = $event" @select-stop="selectRouteStop" @fit="fitRoute" @save="$emit('save-route', $event)" @create-cards="(routeId, columnId) => $emit('create-route-cards', routeId, columnId)" />
         <section v-if="browsingRoutes" class="map-form" aria-label="Saved itineraries">
-          <div class="map-bar">
-            <h3 class="font-semibold">Saved routes</h3>
-            <button v-if="routes.length" type="button" class="map-button" :disabled="exportingTrip" @click="exportTrip">
-              <PhDownloadSimple aria-hidden="true" /> {{ exportingTrip ? "Exporting…" : "Export trip PDF" }}
-            </button>
-          </div>
+          <div class="map-bar"><h3 class="font-semibold">Saved routes</h3></div>
           <p v-if="tripExportStatus" class="text-dim-1 text-sm" role="status">{{ tripExportStatus }}</p>
           <p v-if="!routes.length" class="text-dim-1">Save an itinerary in Plan route to see it here.</p>
           <ul v-else class="map-places">
@@ -68,14 +75,33 @@
             </li>
           </ul>
           <template v-if="savedRoute">
+            <div class="map-actions">
+              <button type="button" class="map-button map-primary" @click="editSavedRoute(savedRoute)">Edit route</button>
+              <button type="button" class="map-button" @click="fitRoute">Fit route</button>
+            </div>
+            <p v-if="routeDownloadStatus" role="status">{{ routeDownloadStatus }}</p>
+            <p v-if="savedCoverage" class="map-stop-time">{{ coverageDescription(savedCoverage) }}</p>
+            <p v-if="!savedRoute.estimate && savedRoute.importedPath" class="map-stop-time">Imported GPX track</p>
             <p v-if="savedRoute.estimate">{{ formatRouteDistance(savedRoute.estimate.distance) }}, about {{ formatRouteDuration(savedRoute.estimate.duration) }}</p>
+            <KanbanRouteTimingSummary :timing="savedTiming" />
             <ol class="map-route-stops" aria-label="Saved route stops">
-              <li v-for="stop in savedRoute.stops" :key="stop.id">
-                <strong>{{ stop.name }}</strong>
-                <KanbanPlaceWeather :lat="stop.lat" :lng="stop.lng" :date="stop.visitDate ?? linkedVisitDate(stop)" />
+              <li v-for="(stop, index) in savedRoute.stops" :key="stop.id">
+                <button type="button" class="map-place" :aria-expanded="selectedRouteStop === stop.id"
+                  @click="selectRouteStop(selectedRouteStop === stop.id ? '' : stop.id)">
+                  <span class="map-pin-label">{{ index + 1 }}</span><strong>{{ stop.name }}</strong>
+                </button>
+                <p v-if="savedTiming && savedTiming.stops[index]?.arrival !== undefined" class="map-stop-time">
+                  {{ index ? 'Arrive' : 'Start' }} {{ formatRouteTime(savedTiming.stops[index]!.arrival!, savedTiming.start) }}
+                  <template v-if="savedTiming.stops[index]?.stay">
+                    · Stay {{ formatRouteDuration(savedTiming.stops[index]!.stay * 60) }}
+                  </template>
+                </p>
+                <p v-if="routeDateConflict(savedTiming?.stops[index]?.arrival, stop.visitDate ?? linkedVisitDate(stop))" class="map-stop-time">
+                  Estimated arrival is on a different day from the visit date.
+                </p>
+                <KanbanPlaceWeather v-if="selectedRouteStop === stop.id" :lat="stop.lat" :lng="stop.lng" :date="stop.visitDate ?? linkedVisitDate(stop)" />
               </li>
             </ol>
-            <button type="button" class="map-button justify-self-start" @click="editSavedRoute(savedRoute)">Edit route</button>
           </template>
         </section>
         <form v-else-if="!planning && editing" class="map-form" @submit.prevent="savePlace">
@@ -90,8 +116,6 @@
               <label>Longitude <input v-model.number="draft.lng" type="number" step="any" min="-180" max="180" /></label>
             </div>
           </details>
-          <ThemedPicker :model-value="draft.cardId ? `card:${draft.cardId}` : 'none'" :options="cardOptions"
-            label="Link to a card" @update:model-value="draft.cardId = $event === 'none' ? '' : $event.slice(5)" />
           <div class="map-actions">
             <button type="submit" class="map-button map-primary">Save place</button>
             <button type="button" class="map-button" @click="editing = false">Cancel</button>
@@ -137,6 +161,7 @@
             </li>
           </ul>
         </div>
+        <p v-if="gpxStatus" role="status">{{ gpxStatus }}</p>
         <p v-if="linkError" role="alert">{{ linkError }}</p>
       </aside>
     </div>
@@ -165,8 +190,10 @@ import { PhBookmarkSimple, PhDownloadSimple, PhMapTrifold, PhPath, PhPlus, PhX }
 import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeFile } from "@tauri-apps/plugin-fs";
-import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
-import { downloadMapArea, mapStyleUrl, offlineMapResponse } from "@/utils/offlineMaps";
+import { calculateRouteTiming, formatRouteTime, routeDateConflict } from "@/utils/routeTiming";
+import { formatRouteDistance, formatRouteDuration, routeGeometry, routeModeLabel } from "@/utils/boardRoutes";
+import { downloadMapArea, downloadRouteMap, mapStyleUrl, offlineMapResponse, routeMapKey } from "@/utils/offlineMaps";
+import { exportBoardGpx, importBoardGpx, maxGpxBytes } from "@/utils/boardGpx";
 import { generateUniqueID } from "@/utils/idGenerator";
 import type { PlaceMatch } from "@/utils/placeSearch";
 import { cardVisitDate, placeVisitDates, weatherConsentKey } from "@/utils/placeWeather";
@@ -177,17 +204,38 @@ const emit = defineEmits<{
   "update:places": [places: BoardPlace[]];
   "open-card": [columnId: string, card: Card];
   "save-route": [route: BoardRoute];
+  "import-gpx": [data: { places: BoardPlace[]; routes: BoardRoute[] }];
   "create-route-cards": [routeId: string, columnId: string];
 }>();
 const mapTarget = ref<HTMLElement>();
 const filter = ref("all");
+const mapActions = ref<HTMLDetailsElement>();
+const pickingRouteStop = ref(false);
+const selectedRouteStop = ref("");
+function closeMapActions(event: MouseEvent) {
+  if ((event.target as HTMLElement).closest("button") && mapActions.value) mapActions.value.open = false;
+}
+function selectRouteStop(id: string) {
+  if (selectedRouteStop.value === id) return;
+  selectedRouteStop.value = id;
+  drawPins();
+}
+const gpxInput = ref<HTMLInputElement>();
+const gpxStatus = ref("");
+const gpxBusy = ref(false);
 const selectedId = ref("");
 const editing = ref(false);
 const planning = ref(false);
 const browsingRoutes = ref(false);
 const savedRouteId = ref("");
 const savedRoute = computed(() => props.routes.find((route) => route.id === savedRouteId.value));
-const routePlanner = ref<{ loadRoute: (route?: BoardRoute) => void; startDirections: (place: BoardPlace) => void }>();
+const savedTiming = computed(() => savedRoute.value && calculateRouteTiming(savedRoute.value));
+const routePlanner = ref<{
+  loadRoute: (route?: BoardRoute) => void;
+  startDirections: (place: BoardPlace) => void;
+  addMapStop: (point: { lng: number; lat: number }) => void;
+  focusStop: (id: string) => void;
+}>();
 const routeDraft = shallowRef<BoardRoute | null>(null);
 const plannerStarted = ref(false);
 const routePreview = shallowRef<BoardRoute | null>(null);
@@ -215,7 +263,7 @@ const satelliteTiles = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueM
 const greeceAvailable = ref(false);
 const downloadingMap = ref(false);
 const offlineMessage = ref("");
-const draft = reactive({ id: "", name: "", lat: "" as number | "", lng: "" as number | "", cardId: "" });
+const draft = reactive({ id: "", name: "", lat: "" as number | "", lng: "" as number | "", });
 
 function linkableCards(column: Column) {
   return column.cards.filter((card) => card.id && !card.archivedAt && card.name !== "---");
@@ -224,12 +272,6 @@ function linkableCards(column: Column) {
 const cardIndex = computed(() => new Map(props.columns.flatMap((column) =>
   linkableCards(column).map((card) => [card.id!, { card, columnId: column.id }] as const)
 )));
-const cardOptions = computed(() => [
-  { value: "none", label: "No linked card" },
-  ...props.columns.flatMap((column) => linkableCards(column).map((card) =>
-    ({ value: `card:${card.id}`, label: `${column.title} / ${card.name}` })
-  )),
-]);
 const filterOptions = computed(() => [
   { value: "all", label: "All places" },
   { value: "unlinked", label: "Standalone places" },
@@ -253,6 +295,86 @@ function linkedStopCard(stop: BoardRouteStop) {
 
 function linkedVisitDate(stop: BoardRouteStop) {
   return cardVisitDate(linkedStopCard(stop));
+}
+
+async function importGpx(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file || gpxBusy.value) return;
+  gpxBusy.value = true;
+  gpxStatus.value = "Reading GPX…";
+  try {
+    if (file.size > maxGpxBytes) throw new Error("Choose a GPX file under 8 MB.");
+    const data = importBoardGpx(await file.text());
+    emit("import-gpx", data);
+    filter.value = "all";
+    browsingRoutes.value = Boolean(data.routes.length);
+    await nextTick();
+    if (data.routes.length) viewSavedRoute(data.routes[0]!);
+    else {
+      showRoutePreview(null);
+      fitPlaces();
+    }
+    gpxStatus.value = `Imported ${data.places.length} waypoints and ${data.routes.length} routes.`;
+  } catch (reason) {
+    gpxStatus.value = reason instanceof Error ? reason.message : "Could not import GPX.";
+  } finally { gpxBusy.value = false; }
+}
+
+async function exportGpx(route?: BoardRoute) {
+  if (gpxBusy.value) return;
+  gpxBusy.value = true;
+  gpxStatus.value = "";
+  try {
+    const name = (route?.name ?? props.boardTitle).replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim().slice(0, 100) || "Map";
+    const path = await save({ defaultPath: `${name}.gpx`, filters: [{ name: "GPX", extensions: ["gpx"] }] });
+    if (!path) return;
+    await writeFile(path, new TextEncoder().encode(exportBoardGpx(route ? [] : visiblePlaces.value, route)));
+    gpxStatus.value = "GPX saved.";
+  } catch {
+    gpxStatus.value = "Could not save GPX.";
+  } finally { gpxBusy.value = false; }
+}
+
+type Coverage = Awaited<ReturnType<typeof downloadRouteMap>>;
+const coverageKey = `kanri-trip-map:${props.boardId}`;
+const routeCoverage = ref<Record<string, Coverage>>({});
+const downloadingRouteId = ref("");
+const routeDownloadStatus = ref("");
+const savedCoverage = computed(() => {
+  if (!savedRoute.value) return undefined;
+  const coverage = routeCoverage.value[savedRoute.value.id];
+  return coverage?.key === routeMapKey(savedRoute.value) ? coverage : undefined;
+});
+watch(savedRouteId, () => { routeDownloadStatus.value = ""; });
+
+function coverageDescription(coverage: Coverage) {
+  const data = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(coverage.bytes / 1_000_000);
+  const scope = coverage.routeZoom ? `route through zoom ${coverage.routeZoom}, stops through zoom ${coverage.stopZoom}`
+    : `stops through zoom ${coverage.stopZoom}`;
+  return `Light map saved offline: ${scope} (about ${data} MB).`;
+}
+
+async function saveRouteMap(route: BoardRoute) {
+  if (offlineMap.value || downloadingMap.value || loading.value) return;
+  downloadingMap.value = true;
+  downloadingRouteId.value = route.id;
+  routeDownloadStatus.value = "Downloading the Light map around this trip…";
+  try {
+    const lightLayers = activeStyle.value === "light" ? basemap : new LayerGroup();
+    if (lightLayers !== basemap) await apply(lightLayers, mapStyleUrl);
+    const coverage = await downloadRouteMap(route, lightLayers);
+    routeCoverage.value = { ...routeCoverage.value, [route.id]: coverage };
+    try { localStorage.setItem(coverageKey, JSON.stringify(routeCoverage.value)); } catch { /* Tiles remain cached. */ }
+    if (savedRouteId.value === route.id) routeDownloadStatus.value = "Trip map downloaded. Switch to Offline map to use it.";
+  } catch (reason) {
+    if (savedRouteId.value === route.id) routeDownloadStatus.value = reason instanceof Error ? reason.message :
+      typeof reason === "string" ? reason : "Could not download the trip map.";
+  } finally {
+    downloadingRouteId.value = "";
+    downloadingMap.value = false;
+  }
 }
 
 const exportingTrip = ref(false);
@@ -390,7 +512,10 @@ function openOfflineGreece() {
 function toggleOfflineMap() {
   offlineMap.value = !offlineMap.value;
   offlineMessage.value = "";
-  if (offlineMap.value) restoreDownloadedView();
+  if (offlineMap.value) {
+    if (browsingRoutes.value && savedRoute.value && savedCoverage.value) showRoutePreview(savedRoute.value);
+    else restoreDownloadedView();
+  }
   void loadBasemap();
 }
 
@@ -405,7 +530,7 @@ function drawPins() {
     visiblePlaces.value.filter((place) => !editing.value || place.id !== draft.id);
   pins.addFeatures(shown.map((place, index) => {
     const feature = new Feature(new Point(fromLonLat([place.lng, place.lat])));
-    const selected = place.id === selectedId.value;
+    const selected = place.id === (planning.value || browsingRoutes.value ? selectedRouteStop.value : selectedId.value);
     feature.setId(place.id);
     feature.setStyle(new Style({
       image: new Circle({ radius: selected ? 15 : 12, fill: new Fill({ color: surface }),
@@ -428,6 +553,7 @@ function drawPins() {
 
 function togglePlanner() {
   planning.value = !planning.value;
+  selectedRouteStop.value = "";
   browsingRoutes.value = false;
   editing.value = false;
   if (planning.value) plannerStarted.value = true;
@@ -435,13 +561,17 @@ function togglePlanner() {
   if (!planning.value) fitPlaces();
 }
 
+let draftRouteId = "";
 function updateRouteDraft(route: BoardRoute | null) {
+  const firstView = Boolean(route && route.id !== draftRouteId);
+  draftRouteId = route?.id ?? "";
   routeDraft.value = route;
-  if (planning.value) showRoutePreview(route);
+  if (planning.value) showRoutePreview(route, firstView);
 }
 
 function toggleSavedRoutes() {
   browsingRoutes.value = !browsingRoutes.value;
+  selectedRouteStop.value = "";
   planning.value = false;
   editing.value = false;
   if (browsingRoutes.value && !savedRoute.value) savedRouteId.value = props.routes[0]?.id ?? "";
@@ -451,6 +581,7 @@ function toggleSavedRoutes() {
 
 function viewSavedRoute(route: BoardRoute) {
   savedRouteId.value = route.id;
+  selectedRouteStop.value = "";
   showRoutePreview(route);
 }
 
@@ -466,24 +597,39 @@ async function startDirections(place: BoardPlace) {
   routePlanner.value?.startDirections(place);
 }
 
-function showRoutePreview(route: BoardRoute | null) {
+let renderedStops: BoardRouteStop[] | undefined;
+let renderedPath: BoardRoute["importedPath"];
+
+function showRoutePreview(route: BoardRoute | null, fit = true) {
   routePreview.value = route;
-  routeLines.clear();
-  drawPins();
-  if ((!planning.value && !browsingRoutes.value) || !map || !route || !mapTarget.value) return;
-  const path = route.estimate?.path;
-  if (path) {
-    const theme = getComputedStyle(mapTarget.value);
-    const line = new Feature(new LineString(path.map((coordinate) => fromLonLat(coordinate))));
-    line.setStyle([
-      new Style({ stroke: new Stroke({ color: theme.getPropertyValue("--text-buttons").trim(), width: 7 }) }),
-      new Style({ stroke: new Stroke({ color: theme.getPropertyValue("--accent").trim(), width: 4 }) }),
-    ]);
-    routeLines.addFeature(line);
-    map.getView().fit(line.getGeometry()!, { padding: [48, 48, 48, 48], maxZoom: 15 });
-  } else {
-    map.getView().fit(pins.getExtent(), { padding: [48, 48, 48, 48], maxZoom: 15 });
+  if (!route || renderedStops !== route.stops) {
+    renderedStops = route?.stops;
+    drawPins();
   }
+  const path = route?.estimate?.path ?? route?.importedPath;
+  if (renderedPath !== path) {
+    renderedPath = path;
+    routeLines.clear();
+    if (path && mapTarget.value) {
+      const theme = getComputedStyle(mapTarget.value);
+      const line = new Feature(new LineString(path.map((coordinate) => fromLonLat(coordinate))));
+      line.setStyle([
+        new Style({ stroke: new Stroke({ color: theme.getPropertyValue("--text-buttons").trim(), width: 7 }) }),
+        new Style({ stroke: new Stroke({ color: theme.getPropertyValue("--accent").trim(), width: 4 }) }),
+      ]);
+      routeLines.addFeature(line);
+    }
+  }
+  if (fit) fitRoute();
+}
+
+function fitRoute() {
+  const route = routePreview.value;
+  if (!map || !route?.stops.length) return;
+  const coverage = offlineMap.value ? routeCoverage.value[route.id] : undefined;
+  const maxZoom = coverage?.key === routeMapKey(route) ? coverage.routeZoom ?? coverage.stopZoom ?? 15 : 15;
+  const extent = routeLines.getFeatures().length ? routeLines.getExtent() : pins.getExtent();
+  map.getView().fit(extent, { padding: [48, 48, 48, 48], maxZoom });
 }
 
 function previewSearchResult(place: PlaceMatch) {
@@ -527,7 +673,7 @@ function editPlace(place?: BoardPlace) {
   linkError.value = "";
   formError.value = "";
   Object.assign(draft, { id: place?.id ?? "", name: place?.name ?? "", lat: place?.lat ?? "",
-    lng: place?.lng ?? "", cardId: place?.cardId && cardIndex.value.has(place.cardId) ? place.cardId : "" });
+    lng: place?.lng ?? "" });
   editing.value = true;
 }
 
@@ -536,8 +682,10 @@ function savePlace() {
     formError.value = "Enter a name and choose a search result, click the map, or enter valid coordinates.";
     return;
   }
-  const place: BoardPlace = { id: draft.id || generateUniqueID(), name: draft.name, lat: draft.lat, lng: draft.lng,
-    ...(draft.cardId ? { cardId: draft.cardId } : {}) };
+  const existing = props.places.find((place) => place.id === draft.id);
+  const place: BoardPlace = {
+    ...existing, id: draft.id || generateUniqueID(), name: draft.name, lat: draft.lat, lng: draft.lng,
+  };
   emit("update:places", draft.id ? props.places.map((item) => item.id === draft.id ? place : item) : [...props.places, place]);
   filter.value = "all";
   selectPlace(place, true);
@@ -568,6 +716,10 @@ watch(() => props.focusPlace, focusRequestedPlace);
 
 watch(mapTarget, (target) => {
   if (!target || map) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(coverageKey) ?? "{}");
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) routeCoverage.value = saved;
+  } catch { /* The cache still works without its local coverage labels. */ }
   map = new OlMap({
     target,
     layers: [basemap, routeLayer, pinLayer],
@@ -576,7 +728,19 @@ watch(mapTarget, (target) => {
     controls: defaultControls({ attribution: false }),
   });
   map.on("singleclick", (event) => {
-    if (planning.value || browsingRoutes.value) return;
+    if (planning.value || browsingRoutes.value) {
+      if (planning.value && pickingRouteStop.value) {
+        const [lng, lat] = toLonLat(event.coordinate);
+        routePlanner.value?.addMapStop({ lng: Number(lng.toFixed(6)), lat: Number(lat.toFixed(6)) });
+        return;
+      }
+      const routeHit = map?.forEachFeatureAtPixel(event.pixel, (feature) => feature.getId(), { layerFilter: (layer) => layer === pinLayer, hitTolerance: 4 });
+      if (typeof routeHit === "string") {
+        if (planning.value) routePlanner.value?.focusStop(routeHit);
+        else selectRouteStop(routeHit);
+      }
+      return;
+    }
     if (editing.value) {
       const [lng, lat] = toLonLat(event.coordinate);
       draft.lat = Number(Math.max(-85, Math.min(85, lat)).toFixed(6));
@@ -663,7 +827,8 @@ onBeforeUnmount(() => map?.dispose());
 .map-place small { display: block; color: var(--text-dim-1); font-weight: 400; }
 .map-pin-label { flex-shrink: 0; width: 1.65rem; height: 1.65rem; display: grid; place-items: center; border: 1px solid var(--accent); border-radius: 50%; font-variant-numeric: tabular-nums; }
 .map-place-selected { background: var(--elevation-1); border-inline-start: 2px solid var(--accent); }
-.map-route-stops { list-style: decimal; margin-inline-start: 1.4rem; overflow-wrap: anywhere; display: grid; gap: var(--map-gap); }
+.map-route-stops { list-style: none; overflow-wrap: anywhere; display: grid; gap: .25rem; }
+.map-route-stops .map-stop-time { margin-inline-start: 2rem; }
 .map-credit { font-size: 0.75rem; color: var(--text-dim-1); }
 .map-link { display: inline-flex; min-height: 2rem; align-items: center; white-space: nowrap; text-decoration: underline; }
 .map-place-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; align-items: center; }
@@ -680,4 +845,11 @@ onBeforeUnmount(() => map?.dispose());
 @media (max-width: 32rem) {
   .board-map { --map-padding: 0.7rem; }
 }
+.map-stop-time { font-variant-numeric: tabular-nums; color: var(--text-dim-1); }
+.map-more { position: relative; }
+.map-more > summary { cursor: pointer; list-style: none; }
+.map-more > summary::-webkit-details-marker { display: none; }
+.map-more-menu { position: absolute; inset: calc(100% + .35rem) 0 auto auto; z-index: 20; display: grid; min-width: 11rem; gap: .25rem; padding: .35rem; background: var(--elevation-2); border: 1px solid var(--desktop-edge); border-radius: .5rem; box-shadow: var(--desktop-shadow); }
+.map-more-menu button { justify-content: flex-start; }
+.map-pick-active :deep(.ol-viewport) { cursor: crosshair; }
 </style>

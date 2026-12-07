@@ -36,7 +36,8 @@ Screenshots show sample projects and a demonstration agent conversation.
 
 ## What’s included
 
-- Kanban, table, calendar, and timeline views, with search, saved searches, quick capture, and bulk moves.
+- Kanban, table, calendar, and timeline views, with a Ctrl+K command palette for cards, boards, saved searches, and Quick Capture.
+- Undo and redo for supported board edits and agent batches, plus local snapshots you can preview and restore as separate boards.
 - Rich card descriptions, attachments, colored tags, checklists, due dates, priorities, and assignees.
 - Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Kanri projects.
 - Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.
@@ -45,9 +46,8 @@ Screenshots show sample projects and a demonstration agent conversation.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
 - Board-wide agent chat with local voice dictation, card and list editing, map pins, Markdown replies, and notifications. Card mentions are also available.
 - Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
-- Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles.
-- Read-only Google Calendar iCal feeds, board dates export, and a portrait checklist PDF from Table.
-
+- Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles. The route planner supports trip timing and GPX import and export.
+- Calendar time blocks with start and end pickers, read-only Google Calendar iCal feeds, iCal export, and a portrait checklist PDF from Table.
 - Linked subcards and dependencies, with progress badges, Ready to work and Blocked filters, and configurable workflow buttons.
 - A project overview, local Markdown notes, and an agent work queue for assigning and reviewing work.
 

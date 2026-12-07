@@ -1,7 +1,8 @@
 import { PDFArray, PDFHexString, PDFName, rgb, type PDFPage } from "pdf-lib";
 import type { BoardRoute, BoardRouteStop } from "@/types/kanban-types";
 import { a4Page, createBoardPdf, wrapPdfText } from "@/utils/boardPdf";
-import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
+import { formatRouteDistance, formatRouteDuration, routeGeometry, routeModeLabel } from "@/utils/boardRoutes";
+import { calculateRouteTiming, formatRouteTime, routeDateConflict } from "@/utils/routeTiming";
 import { forecastForDate, loadPlaceForecast, weatherForecastWindow } from "@/utils/placeWeather";
 
 interface TripStop extends BoardRouteStop {
@@ -44,7 +45,7 @@ function drawOverview(page: PDFPage, route: TripRoute, top: number, draw: (text:
   const height = 152;
   const bottom = top - height;
   const stops: Point[] = route.stops.map(({ lng, lat }) => [lng, lat]);
-  const path = route.estimate?.path.length ? route.estimate.path : stops;
+  const path = routeGeometry(route);
   const [referenceLng, referenceLat] = stops[0];
   const longitudeScale = Math.cos(referenceLat * Math.PI / 180);
   const project = ([lng, lat]: Point): Point => [(((lng - referenceLng + 540) % 360) - 180) * longitudeScale, lat];
@@ -66,7 +67,7 @@ function drawOverview(page: PDFPage, route: TripRoute, top: number, draw: (text:
     const current = position(point);
     if (previous.x !== current.x || previous.y !== current.y) {
       page.drawLine({ start: previous, end: current, color: accent, thickness: 1.65,
-        dashArray: route.estimate?.path.length ? undefined : [3, 3] });
+        dashArray: route.estimate || route.importedPath ? undefined : [3, 3] });
     }
     previous = current;
   }
@@ -162,10 +163,18 @@ export async function makeRouteTripPdf(title: string, routes: TripRoute[], inclu
       ? `${formatRouteDistance(route.estimate.distance)}, about ${formatRouteDuration(route.estimate.duration)}`
       : "Distance and travel time have not been calculated";
     paragraph(`${routeModeLabel[route.mode]} / ${route.stops.length} stops / ${total}`, 10, muted);
+    const timing = calculateRouteTiming(route);
+    if (timing) {
+      const start = new Date(timing.start).toLocaleString();
+      const finish = timing.finish === undefined ? "Finish estimate unavailable" : `Estimated finish ${formatRouteTime(timing.finish, timing.start)}`;
+      paragraph(`Start ${start} / ${finish}`, 10, muted);
+      if (timing.finishDelay) paragraph(`${formatRouteDuration(timing.finishDelay * 60)} past the finish-by time.`, 10);
+    }
     y -= 6;
     if (y < 240) newPage();
     y = drawOverview(page, route, y, draw) - 14;
     paragraph(route.estimate?.path.length ? "Route overview based on saved routing geometry. North is up."
+      : route.importedPath ? "Route overview based on the imported GPX track. North is up."
       : "Stop overview. Dotted lines show stop order; no route has been calculated.", 9, muted);
     y -= 5;
 
@@ -176,6 +185,13 @@ export async function makeRouteTripPdf(title: string, routes: TripRoute[], inclu
       paragraph(`${stopIndex + 1}. ${stop.name}`, 13);
       const visit = stop.visitDate ? date.format(new Date(`${stop.visitDate}T00:00:00Z`)) : "Visit date not set";
       paragraph(`${visit} / ${coordinate(stop)}`, 10, muted);
+      const stopTiming = timing?.stops[stopIndex];
+      if (timing && stopTiming?.arrival !== undefined) {
+        const label = stopIndex ? "Estimated arrival" : "Start";
+        const stay = stopTiming.stay ? ` / Stay ${formatRouteDuration(stopTiming.stay * 60)}` : "";
+        paragraph(`${label} ${formatRouteTime(stopTiming.arrival, timing.start)}${stay}`);
+        if (routeDateConflict(stopTiming.arrival, stop.visitDate)) paragraph("Estimated arrival is on a different day from the visit date.");
+      }
       paragraph(`Weather: ${weather.get(stop)}`);
       const prior = route.stops[stopIndex - 1];
       if (prior) {

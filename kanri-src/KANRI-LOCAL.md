@@ -32,7 +32,7 @@ If the Greece download is installed on this device, **Greece offline** opens its
 
 ## Plan a multi-stop route
 
-Open **Map → Plan route**, give the itinerary a name, and use **Add a stop** to pick an existing pin or search for a place. Move stops up or down to set the order. Choose **Driving** or **Walking** and select **Calculate route** to draw the route and see estimated distance and time for each leg. Kanri sends the stop coordinates to the FOSSGIS routing service when you calculate. Calculations require internet access and do not require an API key.
+Open **Map → Plan route**, give the itinerary a name, and use **Add stop** to search or choose a saved pin, or **Pick on map** to add a point directly. Drag the handle to reorder, or focus it and use the Up and Down keys. Select a stop to edit its name, visit date, stay duration, or weather. Use **Fit route** to recenter when you want to. Choose **Driving** or **Walking** and select **Calculate route** to draw the route and see estimated distance and time for each leg. Kanri sends the stop coordinates to the FOSSGIS routing service when you calculate. Calculations require internet access and do not require an API key.
 
 Use **Save itinerary** to keep the route on the board, then reopen it from **Map → Saved routes**. Select **Directions** on a pin to start an in-app route with that pin as the destination. If you want tasks for the trip, expand **Create cards**, choose a destination list, and confirm the preview. Kanri adds one card per stop that does not already have a linked card. Saved itineraries and previously calculated estimates remain available offline.
 
@@ -40,7 +40,21 @@ Set a **Visit date** on each stop and save the itinerary. Kanri shows the foreca
 
 The forecast shows expected midday conditions, temperatures, and wind speeds in your device’s time zone. Review and accept the MET Norway terms before enabling forecasts. Forecasts require internet access and cover up to nine days ahead.
 
-Open **Map → Saved routes → Export trip PDF** to save every itinerary on the board. The PDF includes a numbered offline route diagram for each itinerary, visit dates, coordinates, clickable Google Maps directions, linked card descriptions, saved distance and time estimates, and any available forecasts. Calculate and save each route first to include estimates. An itinerary without calculations includes the stop order.
+Open **Map → Saved routes → Map tools → Export trip PDF** to save every itinerary on the board. The PDF includes a numbered offline route diagram for each itinerary, visit dates, coordinates, clickable Google Maps directions, linked card descriptions, saved distance and time estimates, and any available forecasts. Calculate and save each route first to include estimates. An itinerary without calculations includes the stop order.
+
+### Time a route
+
+In **Plan route**, expand **Route timing** and open **Start at first stop**, choose **Hour** and **Minute** at the top, then choose the day and select **Apply**. Enter the minutes you plan to stay at each stop and optionally a **Finish by** time. Calculate the route once to see estimated arrivals and finish time. Changing the schedule reuses saved travel estimates, including offline. Reordering stops or changing travel mode requires a new calculation. The map flags a late finish or an arrival on a different day from the visit date. Times use the device’s time zone. Save the itinerary to see the schedule under **Saved routes** and include it in the trip PDF.
+
+### Exchange GPX files
+
+To link a place to a card, open **Places on map** from the card.
+
+Choose **Map tools → Import GPX** from Places or Saved routes. Waypoints become board places, route points become route stops, and tracks retain their drawn path. Long GPX routes are reduced to at most 12 editable stops while the full imported path remains visible. GPX tracks have no Kanri travel-time estimate until you calculate one. **Export pins GPX** exports the visible pins. **Export route GPX** exports the selected route’s stops and path for another mapping app.
+
+### Download a trip map
+
+Open **Saved routes**, select a route, and choose **Map tools → Download trip map**. Kanri caches the Light map around the saved path and stops. A route without a calculated or imported path downloads around its stops. The card shows the saved zoom levels and approximate download size. Turn on **Offline map** to use the cached tiles. New place searches and road routing still require internet. Detailed imported tracks and offline coverage stay on this device when using Trello sync.
 
 ## Export a checklist from Table
 
@@ -124,3 +138,10 @@ Open **Board menu → Project overview** to see deadlines, blockers, and ready c
 Use **Board menu → Project notes** for a local project brief, decisions, and reference links. Select **Add notes** or **Edit notes**, then **Save notes**. Markdown supports headings, lists, and web links. The notes are included in Kanri board exports.
 
 The **Linked cards** shortcut at the top of a card opens its relationship section. A parent card also shows its subcard progress on the board. Select that progress badge to open its links.
+
+## Find anything, undo, and recover a board
+
+- Open Find anything with Ctrl+K (or Command+K) or the sidebar magnifier. Search cards, boards, and saved searches. Open Quick Capture or switch the current board to Calendar, Table, Map, or Ready to work.
+- Use Ctrl+Z and Ctrl+Shift+Z (or the Undo and Redo items in the board menu) for supported changes such as moving cards within a board, marking a card complete, archiving, changing time blocks, and local agent batches. Undo is session-scoped and can reset after an intervening edit or Trello sync.
+- Board recovery keeps local versions of changed boards at five-minute intervals, with checkpoints before imports that replace existing data, Trello changes, agent edits, and board deletion. History is capped at 30 days, 100 snapshots, and 20 MiB across the workspace. Snapshots refer to existing local files. Open Board recovery in a board menu, or find all snapshots in Today & search. Expand a snapshot to preview it and choose Restore as copy.
+- In the card editor, expand Calendar time block to set a start and end date and time. Calendar shows the block and its time range alongside due dates. The board’s iCal export includes the scheduled start and end.

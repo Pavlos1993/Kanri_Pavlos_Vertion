@@ -304,7 +304,7 @@ const emit = defineEmits<{
   (e: "archiveColumn", columnId: string): void;
   (e: "removeColumnNoConfirmation", columnId: string): void;
   (e: "setColumnEditIndex", columnId: number, eventType: string): void;
-  (e: "updateStorage", column: Column): void;
+  (e: "updateStorage", column: Column, label?: string, group?: string): void;
   (e: "cardArrived", columnId: string, point: { x: number; y: number }, cardId?: string): void;
 
 }>();
@@ -704,7 +704,8 @@ const onDrop = (dropResult: any) => {
     ...applyDrag(active, dropResult),
     ...cards.value.filter((card) => card.archivedAt),
   ];
-  updateStorage();
+  const cardId = dropResult.payload?.id;
+  updateStorage("Moved card", cardId ? `drag:${cardId}` : undefined);
   if (enteredList) announceArrival(dropResult.payload.id);
 };
 
@@ -862,14 +863,14 @@ const openEditCardModal = (el: Card) => {
   emit("openEditCardModal", props.id, el);
 };
 
-const updateStorage = () => {
+const updateStorage = (label?: string, group?: string) => {
   const column = {
     cards: cards.value,
     id: props.id,
     title: boardTitle.value,
   };
 
-  emit("updateStorage", column);
+  emit("updateStorage", column, label, group);
 };
 
 const getGhostParent = () => {

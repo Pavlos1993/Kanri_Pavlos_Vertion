@@ -340,7 +340,7 @@ const importFromKanriFull = async () => {
   }
   if (zodParsed === null) return;
 
-  store.set("boards", zodParsed.boards);
+  await store.writeBoards(zodParsed.boards, { checkpoint: true });
   store.set("pins", zodParsed.pins);
   store.set("colors", zodParsed.colors);
   store.set("activeTheme", zodParsed.activeTheme);
@@ -435,7 +435,7 @@ const importFromKanbanElectronFull = async () => {
     });
   });
 
-  store.set("boards", convertedBoards);
+  await store.writeBoards(convertedBoards, { checkpoint: true });
   store.set("colors", zodParsed.colors);
   store.set("activeTheme", zodParsed.activeTheme);
   if (zodParsed.columnZoomLevel) {
@@ -521,7 +521,7 @@ const importFromKanriBoard = async () => {
 
   if (convertedBoards.length === 0) return;
 
-  await store.set("boards", convertedBoards);
+  await store.writeBoards(convertedBoards, { checkpoint: true });
 
   await message(t("pages.import.importSuccessPartial"), { kind: "info" });
 };
@@ -605,7 +605,7 @@ const importFromTrelloBoard = async () => {
 
   if (convertedBoards.length === 0) return;
 
-  await store.set("boards", convertedBoards);
+  await store.writeBoards(convertedBoards, { checkpoint: true });
 
   await message(t("pages.import.importSuccessPartial"), { kind: "info" });
 
@@ -848,7 +848,7 @@ const importFromGithubProject = async () => {
     convertedBoards.push(board);
   }
 
-  await store.set("boards", convertedBoards);
+  await store.writeBoards(convertedBoards, { checkpoint: true });
   await message(t("pages.import.importSuccessGithub"), { kind: "info" });
 };
 </script>

@@ -1,3 +1,4 @@
+import type { CardTimeBlock } from "@/utils/cardTimeBlock";
 import type { Milestone, ProjectKind, ProjectPage, Routine } from "@/utils/projectWorkspace";
 /* SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>
 
@@ -26,6 +27,7 @@ export interface GitHistorySettings {
 }
 
 export interface BoardPlace {
+  group?: string;
   id: string;
   name: string;
   lat: number;
@@ -43,6 +45,7 @@ export interface BoardRouteStop {
   placeId?: string;
   cardId?: string;
   visitDate?: string;
+  stayMinutes?: number;
 }
 
 export interface RouteEstimate {
@@ -58,6 +61,9 @@ export interface BoardRoute {
   mode: RouteMode;
   stops: BoardRouteStop[];
   estimate?: RouteEstimate;
+  importedPath?: [number, number][];
+  startsAt?: string;
+  finishBy?: string;
 }
 
 export interface TrelloMember {
@@ -102,6 +108,7 @@ export declare interface Board {
   routine?: Routine;
   agentName?: string;
   agentConversation?: CardComment[];
+  handledAgentReplies?: string[];
   agentJobResults?: Record<string, AgentJobResult>;
   workflow?: { completeChecklist?: boolean; checklistDestination?: string; completionDestination?: string };
 }
@@ -195,6 +202,7 @@ export interface CardComment {
 }
 
 export declare interface Card {
+  timeBlock?: CardTimeBlock;
   projectPageId?: string;
   trelloDelete?: boolean;
   trelloCoverAttachmentId?: string;

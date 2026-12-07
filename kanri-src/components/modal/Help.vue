@@ -36,6 +36,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </h2>
         <section class="mb-5 space-y-2" aria-label="Local Kanri features">
           <h3 class="text-xl font-bold">Using Kanri</h3>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Find anything, undo, and recover a board</summary>
+            <p class="mt-2">Press <strong>Ctrl+K</strong> or click <strong>Find anything</strong> in the sidebar. Search boards, cards, and saved searches, or open Quick Capture. Use the arrow keys to select a result and Enter to open it.</p>
+            <p class="mt-2">Use <strong>Ctrl+Z</strong> to undo card moves within a board, completion, archiving, and supported agent batches. Use <strong>Ctrl+Shift+Z</strong> to redo. These actions also appear in the board menu. Local undo history lasts while the board is open and can reset after an intervening edit or sync.</p>
+            <p class="mt-2">Open <strong>Board recovery</strong> from the board menu or command palette. Expand a snapshot to inspect its lists and cards, then choose <strong>Restore as copy</strong>. The recovery page in <strong>Today &amp; search</strong> includes snapshots from deleted boards.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Schedule a time block</summary>
+            <p class="mt-2">Open a card and expand <strong>Calendar time block</strong>. Choose start and end dates and times, apply each picker, then click <strong>Save time block</strong>. Switch to Calendar to see it alongside deadlines and imported events. Time blocks are included in the board’s iCal export.</p>
+          </details>
           <details open class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Connect and sync Trello</summary>
             <p class="mt-2">Open <strong>Home → Trello</strong> to connect your account and choose an existing Trello board. Kanri creates a separate local project or opens its existing link. From inside a Kanri project, use <strong>Trello</strong> to create a new private Trello board or manage the current link.</p>
@@ -73,7 +83,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a route</summary>
-            <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary and reopen it in Map → Saved routes. Use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access.</p>
+            <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary and reopen it in Map → Saved routes. Use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access. Expand Route timing to set the start time, minutes at each stop, and an optional finish-by time. Timing uses the saved travel estimates and appears on the saved route and in the trip PDF. Use the Hour and Minute controls above the calendar. Use Add stop to search or choose a saved pin, or Pick on map to add a stop directly. Drag the stop to reorder it or use the arrow keys on its handle. Open Map tools to import or export GPX or download a saved trip map.</p>
             <p class="mt-2">Set a visit date on each stop and save the itinerary. The forecast appears directly on the stop, on the selected map pin’s place card, and under Places on map in its linked card. Click the Places on map heading to collapse or expand the entire section. To close the map place card, click × beside its name or press Esc while focused inside it. A linked card’s start date or due date is used if the stop has no visit date. Review and accept the MET Norway terms the first time you enable forecasts. Forecasts need internet access and are available up to nine days ahead.</p>
             <p class="mt-2">In Map → Saved routes, select Export trip PDF to save all itineraries on the board. The PDF includes numbered route diagrams, visit dates, directions links, linked card notes, saved travel estimates, and available forecasts. Calculate and save each route first to include distances and travel times.</p>
           </details>

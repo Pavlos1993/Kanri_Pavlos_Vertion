@@ -2,12 +2,19 @@
   <div class="place-search">
     <label class="place-field">
       Find a place
-      <input v-model.trim="query" type="search" maxlength="160" placeholder="Place or address, plus city"
+      <input ref="searchInput" v-model.trim="query" type="search" maxlength="160" placeholder="Place or address, plus city"
         @input="resetResults" @keydown.enter.stop.prevent="search" />
     </label>
     <button class="place-control" type="button" :disabled="busy || query.length < 2" @click="search">Search places</button>
     <p v-if="offline" class="place-hint">Offline search looks through saved board pins.</p>
     <p v-else class="place-hint">Search sends the place or address to Photon.</p>
+    <ul v-if="showSaved && !query && localPlaces?.length" class="place-results" aria-label="Saved pins">
+      <li v-for="match in localPlaces.slice(0, 5)" :key="`${match.name}:${match.lat}:${match.lng}`">
+        <button type="button" class="place-result" @click="emit('choose', { ...match, detail: 'Saved pin' })">
+          <strong>{{ match.name }}</strong><small>Saved pin</small>
+        </button>
+      </li>
+    </ul>
     <p v-if="busy" role="status">Searching…</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <p v-else-if="results && !results.length" role="status">No matches. Try adding a city or country.</p>
@@ -26,9 +33,11 @@
 <script setup lang="ts">
 import { searchPlaces, type PlaceMatch } from "@/utils/placeSearch";
 
-const props = defineProps<{ offline?: boolean; localPlaces?: Array<Pick<PlaceMatch, "name" | "lat" | "lng">> }>();
+const props = defineProps<{ offline?: boolean; showSaved?: boolean; autoFocus?: boolean; localPlaces?: Array<Pick<PlaceMatch, "name" | "lat" | "lng">> }>();
 const emit = defineEmits<{ choose: [place: PlaceMatch]; clear: [] }>();
 const query = ref("");
+const searchInput = ref<HTMLInputElement>();
+onMounted(() => { if (props.autoFocus) searchInput.value?.focus(); });
 const results = ref<PlaceMatch[]>();
 const selected = ref(-1);
 const busy = ref(false);
@@ -52,28 +61,32 @@ async function search() {
   emit("clear");
   selected.value = -1;
   error.value = "";
+  const local = (props.localPlaces ?? []).filter((place) => place.name.toLowerCase().includes(term.toLowerCase()))
+    .slice(0, 6).map((place) => ({ ...place, detail: "Saved pin" }));
   if (props.offline) {
-    const key = term.toLocaleLowerCase();
-    results.value = (props.localPlaces ?? []).filter((place) => place.name.toLocaleLowerCase().includes(key))
-      .slice(0, 6).map((place) => ({ ...place, detail: "Saved pin" }));
+    results.value = local;
     return;
   }
+  const combined = (matches: PlaceMatch[]) => props.showSaved ? [
+    ...local,
+    ...matches.filter((match) => !local.some((pin) => pin.name === match.name && pin.lat === match.lat && pin.lng === match.lng)),
+  ].slice(0, 8) : matches;
   const cached = cache.get(term);
   if (cached) {
-    results.value = cached;
+    results.value = combined(cached);
     return;
   }
   const request = new AbortController();
   current = request;
   busy.value = true;
-  results.value = undefined;
+  results.value = props.showSaved && local.length ? local : undefined;
   const timeout = setTimeout(() => request.abort(), 9000);
   try {
     const matches = await searchPlaces(term, request.signal);
     if (current !== request) return;
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(term, matches);
-    results.value = matches;
+    results.value = combined(matches);
   } catch {
     if (current === request) error.value = "Place search is unavailable. Try again in a moment.";
   } finally {

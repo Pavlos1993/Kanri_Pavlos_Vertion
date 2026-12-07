@@ -90,7 +90,7 @@
               >
                 <span
                   class="kanri-calendar-event-kind block text-[0.6875rem] font-semibold"
-                  >{{ item.kind }}</span
+                  >{{ item.kind }}<template v-if="item.time"> {{ item.time }}</template></span
                 >
                 <span class="line-clamp-2 break-words">{{ item.label }}</span>
               </button>
@@ -114,6 +114,7 @@ import { exportBoardCalendar, googleEventsByDay, parseCalendarFeed } from "@/uti
 import { PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue";
 import type { Card, Column } from "@/types/kanban-types";
 import { localDateKey } from "@/utils/cardFeatures";
+import { timeBlockDates } from "@/utils/cardTimeBlock";
 import { cardDueAt } from "@/utils/boardCards";
 
 const props = defineProps<{
@@ -259,7 +260,8 @@ const entries = computed(() => {
     Array<{
       key: string;
       label: string;
-      kind: "Deadline" | "Start" | "Checklist";
+      kind: "Deadline" | "Start" | "Checklist" | "Scheduled";
+      time?: string;
       complete: boolean;
       card: Card;
       columnId: string;
@@ -269,19 +271,32 @@ const entries = computed(() => {
     date: string,
     key: string,
     label: string,
-    kind: "Deadline" | "Start" | "Checklist",
+    kind: "Deadline" | "Start" | "Checklist" | "Scheduled",
     complete: boolean,
     card: Card,
-    column: Column
+    column: Column,
+    time?: string
   ) {
     const items = byDay.get(date) || [];
-    items.push({ key, label, kind, complete, card, columnId: column.id });
+    items.push({ key, label, kind, complete, card, columnId: column.id, time });
     byDay.set(date, items);
   }
+  const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
   for (const { card, column } of props.rows) {
     const due = cardDueAt(card);
     const dueKey = Number.isFinite(due) ? localDateKey(new Date(due)) : "";
     const key = `${column.id}:${card.id}`;
+    const block = timeBlockDates(card.timeBlock);
+    if (block) {
+      for (const day of days.value) {
+        const start = new Date(`${day.key}T00:00:00`);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 1);
+        if (block.start >= end || block.end <= start) continue;
+        const time = clock.formatRange(new Date(Math.max(+block.start, +start)), new Date(Math.min(+block.end, +end)));
+        add(day.key, key + ":scheduled", card.name, "Scheduled", !!card.isDueDateCompleted, card, column, time);
+      }
+    }
     if (dueKey)
       add(
         dueKey,
@@ -319,6 +334,9 @@ const entries = computed(() => {
 });
 </script>
 <style scoped>
+.kanri-calendar-event[data-kind="Scheduled"] {
+  border-inline-start: 2px solid var(--accent);
+}
 .calendar-button {
   background: var(--elevation-3);
   @apply rounded px-2 py-1 text-sm;

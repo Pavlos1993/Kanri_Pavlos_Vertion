@@ -28,7 +28,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       class="default-layout custom-scrollbar-hidden overflow-auto"
     >
       <div v-if="mounted">
-        <Sidebar class="fixed left-0 w-8" />
+        <Sidebar class="fixed left-0 w-8" @open-commands="palette?.open()" />
+        <CommandPalette ref="palette" />
       </div>
       <div class="min-h-screen pl-16">
         <slot />
@@ -38,6 +39,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup>
+import CommandPalette from "@/components/CommandPalette.vue";
 import { useTauriStore } from "@/stores/tauriStore";
 import { hslToHex, rgbToHsl } from "@/utils/colorUtils";
 import emitter from "@/utils/emitter";
@@ -47,6 +49,7 @@ import versionInfo from "@/version_info.json";
 const store = useTauriStore().store;
 const savedColors = ref({});
 const mounted = ref(false);
+const palette = ref(null);
 
 const { setLocale, setLocaleCookie } = useI18n();
 

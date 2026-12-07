@@ -7,10 +7,11 @@ const point = { lat: z.number().min(-85).max(85), lng: z.number().min(-180).max(
 const name = z.string().min(1).max(200);
 const schema = z.object({
   mapEnabled: z.boolean(),
-  places: z.array(z.object({ id, name, ...point, cardId: id.optional() })).max(150),
+  places: z.array(z.object({ id, name, ...point, cardId: id.optional(), group: z.string().trim().min(1).max(60).optional() })).max(150),
   routes: z.array(z.object({
     id, name, mode: z.enum(["driving", "walking"]),
-    stops: z.array(z.object({ id, name, ...point, placeId: id.optional(), cardId: id.optional(), visitDate: z.string().date().optional() })).max(50),
+    startsAt: z.string().datetime().optional(), finishBy: z.string().datetime().optional(),
+    stops: z.array(z.object({ id, name, ...point, placeId: id.optional(), cardId: id.optional(), visitDate: z.string().date().optional(), stayMinutes: z.number().int().min(0).max(1440).optional() })).max(50),
   })).max(30),
   workflow: z.object({ completeChecklist: z.boolean().optional(), checklistDestination: id.optional(),
     completionDestination: id.optional() }).nullable(),
@@ -90,9 +91,20 @@ export async function syncKanriProjectData(options: {
     const lists = new Map([...boardListIds].map((id) => [link.ids[id], id]));
     board.mapEnabled = incoming.mapEnabled;
     board.mapPlaces = incoming.places.map((place) => ({ ...place, cardId: place.cardId ? cards.get(place.cardId) : undefined }));
-    board.mapRoutes = incoming.routes.map((route) => ({
-      ...route, stops: route.stops.map((stop) => ({ ...stop, cardId: stop.cardId ? cards.get(stop.cardId) : undefined })),
-    }));
+    const previousRoutes = new Map((board.mapRoutes ?? []).map((route) => [route.id, route]));
+    board.mapRoutes = incoming.routes.map((route) => {
+      const known = previousRoutes.get(route.id);
+      const sameStops = known?.stops.length === route.stops.length && route.stops.every((stop, index) => {
+        const previous = known.stops[index];
+        return previous.id === stop.id && previous.lat === stop.lat && previous.lng === stop.lng;
+      });
+      return {
+        ...route,
+        estimate: sameStops && known.mode === route.mode ? known.estimate : undefined,
+        importedPath: sameStops ? known.importedPath : undefined,
+        stops: route.stops.map((stop) => ({ ...stop, cardId: stop.cardId ? cards.get(stop.cardId) : undefined })),
+      };
+    });
     board.workflow = incoming.workflow ? {
       ...incoming.workflow,
       checklistDestination: incoming.workflow.checklistDestination ? lists.get(incoming.workflow.checklistDestination) : undefined,

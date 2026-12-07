@@ -2,7 +2,7 @@
   <section class="kanri-desktop-panel bg-elevation-1 space-y-3 p-4">
     <h2 class="flex items-center gap-2 font-semibold"><PhTray class="size-5" aria-hidden="true" /> Quick Capture</h2>
     <form class="flex flex-wrap gap-2" @submit.prevent="capture">
-      <input v-model.trim="draft" maxlength="500" aria-label="Quick capture title" placeholder="Capture a task for later…" class="bg-elevation-2 min-w-48 flex-1 rounded-md p-2" />
+      <input ref="titleInput" v-model.trim="draft" maxlength="500" aria-label="Quick capture title" placeholder="Capture a task for later…" class="bg-elevation-2 min-w-48 flex-1 rounded-md p-2" />
       <button type="submit" class="bg-accent text-buttons rounded-md px-2 py-1 disabled:opacity-50" :disabled="!draft || busy">Add to inbox</button>
     </form>
     <p v-if="error" role="alert" class="text-sm">{{ error }}</p>
@@ -26,6 +26,8 @@ import { generateUniqueID } from "@/utils/idGenerator";
 import { localDateKey, recordCardActivity } from "@/utils/cardFeatures";
 
 type Capture = { id: string; name: string };
+const titleInput = ref<HTMLInputElement>();
+defineExpose({ focusTitle: () => titleInput.value?.focus() });
 const props = defineProps<{ boards: Board[] }>();
 const emit = defineEmits<{ refresh: [boards: Board[]] }>();
 const store = useTauriStore().store;
