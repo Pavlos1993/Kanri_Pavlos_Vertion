@@ -590,7 +590,7 @@ import {
   PhArrowsLeftRight,
   PhChartBarHorizontal,
   PhClockCounterClockwise,
-  PhCalendarCheck,
+  PhMagnifyingGlass,
   PhTag,
 } from "@phosphor-icons/vue";
 
@@ -705,7 +705,7 @@ const boardMenuGroups = computed<BoardMenuGroup[]>(() => {
       view("notes", "Project notes", PhNotePencil),
       view("agentQueue", "Agent work queue", PhRobot),
       view("git", "Git history", PhGitBranch),
-      { id: "workspace", label: "Today & search", icon: PhCalendarCheck, select: () => router.push("/workspace") },
+      { id: "workspace", label: "Search cards", icon: PhMagnifyingGlass, select: () => router.push("/workspace") },
     ] },
     { label: "Cards and workflows", items: [
       view("bulk", "Bulk move", PhArrowsLeftRight),

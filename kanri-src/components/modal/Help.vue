@@ -43,9 +43,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Find anything, undo, and recover a board</summary>
-            <p class="mt-2">Press <strong>Ctrl+K</strong> or click <strong>Find anything</strong> in the sidebar. Search boards, cards, and saved searches, or open Quick Capture. Use the arrow keys to select a result and Enter to open it.</p>
+            <p class="mt-2">Press <strong>Ctrl+K</strong> or click <strong>Find anything</strong> in the sidebar. Search boards, cards, and saved searches. Use the arrow keys to select a result and Enter to open it.</p>
             <p class="mt-2">Use <strong>Ctrl+Z</strong> to undo card moves within a board, completion, archiving, and supported agent batches. Use <strong>Ctrl+Shift+Z</strong> to redo. These actions also appear in the board menu. Local undo history lasts while the board is open and can reset after an intervening edit or sync.</p>
-            <p class="mt-2">Open <strong>Board recovery</strong> from the board menu or command palette. Expand a snapshot to inspect its lists and cards, then choose <strong>Restore as copy</strong>. The recovery page in <strong>Today &amp; search</strong> includes snapshots from deleted boards. You can also reach it from Settings → Board recovery.</p>
+            <p class="mt-2">Open <strong>Board recovery</strong> from the board menu. Select a saved version, expand a list to inspect its cards, then choose <strong>Restore as copy</strong>. For versions across all boards, including deleted boards, open <strong>Settings → Board recovery</strong> or find Board recovery with Ctrl+K.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Schedule a time block</summary>
@@ -121,8 +121,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <p class="mt-2">Open Project overview from the board menu to see deadlines, blockers, and ready cards. Agent work queue shows unfinished cards assigned to the agent. Select Start to review and send a brief. Select a card title to open its replies. Project notes stores a board brief and links locally.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
-            <summary class="cursor-pointer font-semibold">Today, search, and Quick Capture</summary>
-            <p class="mt-2">Open Today &amp; search from Home or the board menu. Check due dates across boards, capture a task to file later, or filter and save a search by priority, status, or assignee.</p>
+            <summary class="cursor-pointer font-semibold">Search across boards</summary>
+            <p class="mt-2">Open <strong>Search cards</strong> from Home or the board menu. Search names, descriptions, checklist items, and tags across boards. Filter by status, priority, or assignee and save searches you use often.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Inside a card</summary>

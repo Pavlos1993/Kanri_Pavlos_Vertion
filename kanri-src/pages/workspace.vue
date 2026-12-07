@@ -1,60 +1,59 @@
 <template>
-  <main class="mx-auto max-w-5xl space-y-4 p-6">
-    <template v-if="$route.query.recovery">
-      <NuxtLink to="/workspace" class="text-sm underline">Back to Today &amp; search</NuxtLink>
-      <KanbanBoardRecovery />
-    </template>
-    <template v-else>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h1 class="text-2xl font-semibold">Today &amp; search</h1>
-      <NuxtLink to="/workspace?recovery=1" class="text-dim-1 text-sm underline">Board recovery</NuxtLink>
-    </div>
-    <div class="kanri-view-switch inline-flex p-0.5" role="group" aria-label="Workspace view">
-      <button type="button" :aria-pressed="!searchMode" @click="searchMode = false" class="inline-flex items-center gap-1.5"><PhCalendarCheck class="size-4" aria-hidden="true" /> Today</button>
-      <button type="button" :aria-pressed="searchMode" @click="searchMode = true" class="inline-flex items-center gap-1.5"><PhMagnifyingGlass class="size-4" aria-hidden="true" /> Search</button>
-    </div>
-    <KanbanQuickCapture v-if="!searchMode" ref="capture" :boards="boards" @refresh="boards = $event" />
-    <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span>Assignee</span>
-      <ThemedPicker v-model="assignee" label="Assignee filter" :options="assigneeOptions" />
-    </div>
-    <section v-if="searchMode" class="kanri-desktop-panel bg-elevation-1 space-y-3 p-4">
-      <form class="flex flex-wrap gap-2" @submit.prevent="saveSearch">
-        <input v-model="query" aria-label="Search all boards" placeholder="Search cards, descriptions, or checklist items" class="bg-elevation-2 min-w-48 flex-1 rounded-md p-2" />
-        <ThemedPicker v-model="status" label="Status filter" :options="statuses" />
-        <ThemedPicker v-model="priority" label="Priority filter" :options="priorities" />
-        <button type="submit" class="bg-elevation-3 inline-flex items-center gap-1.5 rounded-md px-2" :disabled="!canSave"><PhBookmarkSimple class="size-4" aria-hidden="true" /> Save search</button>
+  <main class="workspace-search mx-auto max-w-4xl space-y-4 px-3 py-5 sm:px-6">
+    <h1 class="text-2xl font-semibold">Search cards</h1>
+
+    <section class="space-y-3 rounded-xl border border-elevation-3 bg-elevation-1 p-3 sm:p-4" aria-label="Search and filters">
+      <form class="workspace-form" role="search" @submit.prevent>
+        <div class="workspace-query">
+          <PhMagnifyingGlass class="size-5 shrink-0 text-dim-1" aria-hidden="true" />
+          <input v-model="query" type="search" aria-label="Search all boards" placeholder="Search cards across boards" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <ThemedPicker v-model="status" label="Status filter" :options="statuses" />
+          <ThemedPicker v-model="priority" label="Priority filter" :options="priorities" />
+          <ThemedPicker v-model="assignee" label="Assignee filter" :options="assigneeOptions" />
+          <button v-if="canSave" type="button" class="workspace-control" @click="clearSearch">Clear</button>
+          <button type="button" class="workspace-control ml-auto" :disabled="!canSave || alreadySaved" @click="saveSearch">
+            <PhBookmarkSimple class="size-4" aria-hidden="true" /> {{ alreadySaved ? 'Saved' : 'Save search' }}
+          </button>
+        </div>
       </form>
-      <div v-if="saved.length" class="flex flex-wrap gap-2">
-        <div v-for="item in saved" :key="item.id" class="bg-elevation-2 flex rounded-md text-sm">
-          <button type="button" class="inline-flex items-center gap-1.5 px-2 py-1" @click="applySearch(item)"><PhBookmarkSimple class="size-4" aria-hidden="true" /> {{ item.label }}</button>
-          <button type="button" class="px-2" :aria-label="`Remove saved search ${item.label}`" @click="removeSearch(item.id)">×</button>
+      <div v-if="saved.length" class="flex flex-wrap gap-2 border-t border-elevation-3 pt-3" aria-label="Saved searches">
+        <div v-for="item in saved" :key="item.id" class="workspace-saved">
+          <button type="button" class="px-2 py-1 text-left" @click="applySearch(item)">{{ item.label }}</button>
+          <button type="button" class="shrink-0 px-2 py-1" :aria-label="`Remove saved search ${item.label}`" @click="removeSearch(item.id)">
+            <PhX class="size-3" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </section>
+
     <p v-if="error" role="alert">{{ error }}</p>
-    <section v-for="group in groups" :key="group.title" class="kanri-desktop-panel bg-elevation-1 p-4">
-      <h2 class="mb-2 font-semibold">{{ group.title }}</h2>
-      <p v-if="!group.rows.length" class="text-dim-1 text-sm">{{ searchMode ? "No matching cards." : "Nothing due here." }}</p>
-      <ul v-else>
-        <li v-for="row in group.rows" :key="row.key" class="border-t border-elevation-3">
-          <NuxtLink :to="{ path: `/kanban/${row.board.id}`, query: row.card.id ? { card: row.card.id } : { list: row.listId, index: row.cardIndex } }" class="bg-elevation-2-hover flex flex-wrap items-center justify-between gap-2 rounded px-2 py-2">
-            <span>
-              <span class="inline-flex items-center gap-2 font-medium">{{ row.title }} <KanbanAssigneeAvatars :assignees="cardAssignees(row.card)" :agent-name="row.board.agentName || 'ChatGPT'" /></span>
-              <span class="text-dim-1 block text-xs">{{ row.board.title }} · {{ row.list }}<template v-if="row.title !== row.card.name"> · {{ row.card.name }}</template></span>
+    <p v-if="loading" class="text-sm text-dim-1" role="status">Loading boards…</p>
+    <p v-else-if="!canSave" class="text-sm text-dim-1">Enter a search or choose a filter to find cards.</p>
+    <section v-else class="space-y-2" aria-label="Search results">
+      <h2 class="text-sm font-semibold" role="status">{{ matching.length }} {{ matching.length === 1 ? 'card found' : 'cards found' }}</h2>
+      <ul class="divide-y divide-elevation-3">
+        <li v-for="row in matching.slice(0, limit)" :key="row.key">
+          <NuxtLink :to="{ path: `/kanban/${row.board.id}`, query: row.card.id ? { card: row.card.id } : { list: row.listId, index: row.cardIndex } }"
+            class="workspace-result flex flex-wrap items-center justify-between gap-2 rounded-md p-2">
+            <span class="min-w-0 break-words">
+              <span class="inline-flex flex-wrap items-center gap-2 font-medium">{{ row.card.name }}
+                <KanbanAssigneeAvatars :assignees="cardAssignees(row.card)" :agent-name="row.board.agentName || 'ChatGPT'" />
+              </span>
+              <span class="block text-xs text-dim-1">{{ row.board.title }} / {{ row.list }}</span>
             </span>
-            <time v-if="row.date" :datetime="row.date" class="text-dim-1 text-sm">{{ row.date }}</time>
+            <time v-if="row.date" :datetime="row.date" class="text-sm text-dim-1">{{ row.date }}</time>
           </NuxtLink>
         </li>
       </ul>
+      <button v-if="matching.length > limit" type="button" class="workspace-control" @click="limit += pageSize">Show more cards</button>
     </section>
-    </template>
   </main>
 </template>
 
 <script setup lang="ts">
-import KanbanBoardRecovery from "@/components/kanban/BoardRecovery.vue";
-import { PhBookmarkSimple, PhCalendarCheck, PhMagnifyingGlass } from "@phosphor-icons/vue";
+import { PhBookmarkSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
 import type { Board, Card } from "@/types/kanban-types";
 import { useTauriStore } from "@/stores/tauriStore";
 import { localDateKey } from "@/utils/cardFeatures";
@@ -77,28 +76,27 @@ interface Row {
   list: string;
   listId: string;
   cardIndex: number;
-  title: string;
   date?: string;
 }
 
 const store = useTauriStore().store;
-const boards = ref<Board[]>([]);
+const boards = shallowRef<Board[]>([]);
 const saved = ref<SavedSearch[]>([]);
 const route = useRoute();
-const capture = ref<{ focusTitle: () => void }>();
+const loading = ref(true);
+const pageSize = 32;
+const limit = ref(pageSize);
+
 async function applyRoute() {
-  if (route.query.recovery) return;
-  const item = saved.value.find(({ id }) => id === route.query.search);
-  searchMode.value = Boolean(item);
-  if (item) applySearch(item);
-  if (route.query.capture) {
-    await nextTick();
-    capture.value?.focusTitle();
+  if (route.query.recovery) {
+    await navigateTo("/recovery", { replace: true });
+    return;
   }
+  const item = saved.value.find(({ id }) => id === route.query.search);
+  if (item) applySearch(item);
 }
 watch(() => route.query, applyRoute);
 
-const searchMode = ref(false);
 const query = ref("");
 const status = ref("all");
 const priority = ref("all");
@@ -114,12 +112,6 @@ function matchesAssignee(card: Card) {
 }
 const error = ref("");
 const now = useNow({ interval: 60_000 });
-const today = computed(() => localDateKey(now.value));
-const soon = computed(() => {
-  const end = new Date(now.value);
-  end.setDate(end.getDate() + 7);
-  return localDateKey(end);
-});
 const statuses = [
   { value: "all", label: "All statuses" },
   { value: "open", label: "Open" },
@@ -135,6 +127,8 @@ const priorities = [
 ];
 const canSave = computed(() => Boolean(query.value.trim()) || status.value !== "all" || priority.value !== "all" || assignee.value !== "all");
 
+watch([query, status, priority, assignee], () => { limit.value = pageSize; });
+
 onMounted(async () => {
   try {
     boards.value = await store.get<Board[]>("boards") ?? [];
@@ -142,6 +136,8 @@ onMounted(async () => {
     await applyRoute();
   } catch {
     error.value = "Could not load your boards.";
+  } finally {
+    loading.value = false;
   }
 });
 
@@ -152,7 +148,7 @@ const cards = computed<Row[]>(() => boards.value.flatMap((board) =>
       const due = cardDueAt(card);
       return [{
         key: `${board.id}/${list.id}/${card.id ?? index}`,
-        board, card, list: list.title, listId: list.id, cardIndex: index, title: card.name,
+        board, card, list: list.title, listId: list.id, cardIndex: index,
         date: Number.isFinite(due) ? localDateKey(new Date(due)) : undefined,
       }];
     })
@@ -166,7 +162,21 @@ function descriptionText(html: string) {
   return template.content.textContent ?? "";
 }
 
+const searchText = new WeakMap<Card, string>();
+function textForCard(card: Card) {
+  const cached = searchText.get(card);
+  if (cached !== undefined) return cached;
+  const text = [
+    card.name, descriptionText(card.description ?? ""),
+    ...(card.tasks ?? []).map((task) => task.name),
+    ...(card.tags ?? []).map((tag) => tag.text),
+  ].join(" ").toLowerCase();
+  searchText.set(card, text);
+  return text;
+}
+
 const matching = computed(() => {
+  if (!canSave.value) return [];
   const terms = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   return cards.value.filter(({ card }) => {
     if (!matchesAssignee(card)) return false;
@@ -175,30 +185,22 @@ const matching = computed(() => {
     if (["open", "overdue"].includes(status.value) && card.isDueDateCompleted) return false;
     if (status.value === "overdue" && !(cardDueAt(card) < now.value.getTime())) return false;
     if (!terms.length) return true;
-    const haystack = [
-      card.name, descriptionText(card.description ?? ""),
-      ...(card.tasks ?? []).map((task) => task.name),
-      ...(card.tags ?? []).map((tag) => tag.text),
-    ].join(" ").toLowerCase();
+    const haystack = textForCard(card);
     return terms.every((term) => haystack.includes(term));
   });
 });
 
-const dueRows = computed(() => cards.value.filter(({ card }) => matchesAssignee(card)).flatMap((row) => [
-  ...(row.date && !row.card.isDueDateCompleted ? [row] : []),
-  ...(row.card.tasks ?? []).flatMap((task, index) => !task.finished && task.dueDate
-    ? [{ ...row, key: `${row.key}/task/${task.id ?? index}`, title: task.name, date: task.dueDate }]
-    : []),
-]).sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "")));
+const alreadySaved = computed(() => saved.value.some((item) =>
+  item.query === query.value.trim() && item.status === status.value &&
+  item.priority === priority.value && (item.assignee ?? "all") === assignee.value
+));
 
-const groups = computed(() => searchMode.value
-  ? [{ title: "Search results", rows: matching.value }]
-  : [
-    { title: "Overdue", rows: dueRows.value.filter((row) => row.date! < today.value) },
-    { title: "Due today", rows: dueRows.value.filter((row) => row.date === today.value) },
-    { title: "Next seven days", rows: dueRows.value.filter((row) => row.date! > today.value && row.date! <= soon.value) },
-  ]
-);
+function clearSearch() {
+  query.value = "";
+  status.value = "all";
+  priority.value = "all";
+  assignee.value = "all";
+}
 
 async function persistSearches() {
   error.value = "";
@@ -211,9 +213,8 @@ async function persistSearches() {
 }
 
 function saveSearch() {
-  if (!canSave.value) return;
+  if (!canSave.value || alreadySaved.value) return;
   const text = query.value.trim();
-  if (saved.value.some((item) => item.query === text && item.status === status.value && item.priority === priority.value && (item.assignee ?? "all") === assignee.value)) return;
   const label = [
     text,
     status.value !== "all" ? statuses.find((item) => item.value === status.value)?.label : "",
@@ -236,3 +237,19 @@ function removeSearch(id: string) {
   void persistSearches();
 }
 </script>
+
+<style scoped>
+/* Hallmark · app screen: workspace search · theme: Kanri · v2.0.0 */
+/* Search leads with filters and saved searches below it. */
+.workspace-form { display: grid; gap: .75rem; }
+.workspace-query { display: flex; align-items: center; gap: .5rem; border: 1px solid var(--elevation-3); border-radius: .625rem; padding: 0 .75rem; background: var(--elevation-2); }
+.workspace-query input { min-width: 0; width: 100%; min-height: 2.75rem; background: transparent; padding: .5rem .125rem; }
+.workspace-query:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.workspace-query input:focus { outline: none; }
+.workspace-control { display: inline-flex; min-height: 2.25rem; align-items: center; gap: .375rem; border-radius: .5rem; padding: .375rem .625rem; background: var(--elevation-2); font-size: .875rem; font-weight: 600; }
+.workspace-saved { display: flex; min-width: 0; border-radius: .5rem; background: var(--elevation-2); overflow-wrap: anywhere; font-size: .875rem; }
+.workspace-control:hover, .workspace-saved button:hover, .workspace-result:hover { background: var(--elevation-3); }
+.workspace-search button:active { background: var(--elevation-1); }
+.workspace-control:disabled { background: var(--elevation-1); color: var(--text-dim-1); cursor: not-allowed; }
+.workspace-search :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>

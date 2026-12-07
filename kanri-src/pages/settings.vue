@@ -294,7 +294,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <h3 class="text-lg">Board recovery</h3>
             <p class="text-dim-2">Preview local board snapshots or restore a copy.</p>
           </div>
-          <NuxtLink to="/workspace?recovery=1" class="bg-elevation-2 bg-elevation-2-hover rounded-md px-3 py-2 font-medium">
+          <NuxtLink to="/recovery" class="bg-elevation-2 bg-elevation-2-hover rounded-md px-3 py-2 font-medium">
             Open board recovery
           </NuxtLink>
         </div>

@@ -111,7 +111,7 @@ Open **Board menu → Activity log** for recent changes across the board. Select
 
 - **Board menu → Workflow rules** sets separate destinations for checking the last checklist item and marking a card complete. You can also set start dates on arrival and name the AI assignee.
 - **Board menu → Bulk move**, **Timeline**, and **List celebrations** handle groups of cards, date ranges, and effects when cards enter a list. **Edit Tags** lets you use swatches or a custom color.
-- **Today & search** opens from Home or the board menu. It includes Quick Capture, due dates across boards, saved searches, and assignee filters.
+- **Search cards** opens from Home or the board menu. Search across boards, filter by status, priority, or assignee, and save searches you reuse.
 - On a card, use **Description** for rich text, pasted images, and local attachments. Add named checklists or use **To card** to promote an item. Expand **Assignees** directly below **Places on map** to manage who is assigned. Use **Move card** to change the card’s location.
 - Use **Bell → Rules** for the board default deadline reminder and desktop alerts. Override the deadline reminder in **Reminders and repeat** on the card. Deadline reminders are checked while the board is open.
 
@@ -147,7 +147,7 @@ On smaller windows, scroll inside the menu. Use the arrow keys to navigate, Ente
 
 ## Find anything, undo, and recover a board
 
-- Open Find anything with Ctrl+K (or Command+K) or the sidebar magnifier. Search cards, boards, and saved searches. Open Quick Capture or switch the current board to Calendar, Table, Map, or Ready to work.
+- Open Find anything with Ctrl+K (or Command+K) or the sidebar magnifier. Search cards, boards, and saved searches. Switch the current board to Calendar, Table, Map, or Ready to work.
 - Use Ctrl+Z and Ctrl+Shift+Z (or the Undo and Redo items in the board menu) for supported changes such as moving cards within a board, marking a card complete, archiving, changing time blocks, and local agent batches. Undo is session-scoped and can reset after an intervening edit or Trello sync.
-- Board recovery keeps local versions of changed boards at five-minute intervals, with checkpoints before imports that replace existing data, Trello changes, agent edits, and board deletion. History is capped at 30 days, 100 snapshots, and 20 MiB across the workspace. Snapshots refer to existing local files. Open Board recovery in a board menu, or find all snapshots in Today & search. Expand a snapshot to preview it and choose Restore as copy.
+- Board recovery keeps local versions of changed boards at five-minute intervals, with checkpoints before imports that replace existing data, Trello changes, agent edits, and board deletion. Unchanged versions are skipped. History is capped at 30 days, 100 snapshots, and 20 MiB across the workspace. Snapshots refer to existing local files. Open **Board recovery** in a board menu or find versions of all boards in **Settings → Board recovery**. Choose a version, expand a list to inspect its cards, then choose **Restore as copy**.
 - In the card editor, expand Calendar time block to set a start and end date and time. Calendar shows the block and its time range alongside due dates. The board’s iCal export includes the scheduled start and end.

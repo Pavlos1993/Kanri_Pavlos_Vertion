@@ -48,7 +48,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @closeModal="changelogModalVisible = false"
     />
 
-    <NuxtLink to="/workspace" class="bg-elevation-2 bg-elevation-3-hover float-right inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhCalendarCheck class="size-4" aria-hidden="true" /> Today &amp; search</NuxtLink>
+    <NuxtLink to="/workspace" class="bg-elevation-2 bg-elevation-3-hover float-right inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhMagnifyingGlass class="size-4" aria-hidden="true" /> Search cards</NuxtLink>
     <NuxtLink to="/plan" class="bg-elevation-2 bg-elevation-3-hover float-right mr-2 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhSparkle class="size-4" aria-hidden="true" /> Plan with AI</NuxtLink>
     <TrelloAccount />
     <section id="welcome-text">
@@ -252,7 +252,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
-import { PhCalendarCheck, PhSparkle } from "@phosphor-icons/vue";
+import { PhMagnifyingGlass, PhSparkle } from "@phosphor-icons/vue";
 import type { Board, Column, GitHistorySettings } from "@/types/kanban-types";
 import type { Ref } from "vue";
 

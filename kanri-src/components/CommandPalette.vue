@@ -24,11 +24,11 @@
 </template>
 
 <script setup lang="ts">
-import { PhBookmarkSimple, PhCalendarCheck, PhClockCounterClockwise, PhKanban, PhMagnifyingGlass, PhNoteBlank, PhPlus } from "@phosphor-icons/vue";
+import { PhBookmarkSimple, PhCalendarCheck, PhClockCounterClockwise, PhKanban, PhMagnifyingGlass, PhNoteBlank } from "@phosphor-icons/vue";
 import type { RouteLocationRaw } from "vue-router";
 import type { Board } from "@/types/kanban-types";
 
-const icons = { Board: PhKanban, Card: PhNoteBlank, "Saved search": PhBookmarkSimple, Capture: PhPlus, View: PhCalendarCheck, Recovery: PhClockCounterClockwise };
+const icons = { Board: PhKanban, Card: PhNoteBlank, "Saved search": PhBookmarkSimple, View: PhCalendarCheck, Recovery: PhClockCounterClockwise };
 interface Command { id: string; kind: keyof typeof icons; title: string; detail?: string; to: RouteLocationRaw }
 const dialog = ref<HTMLDialogElement>();
 const input = ref<HTMLInputElement>();
@@ -77,9 +77,8 @@ async function open() {
     if (version !== loaded) return;
     recent.value = recentIds ?? [];
     const items: Command[] = [
-      { id: "capture", kind: "Capture", title: "Quick Capture", to: { path: "/workspace", query: { capture: "1" } } },
-      { id: "today", kind: "View", title: "Today & search", to: "/workspace" },
-      { id: "recovery", kind: "Recovery", title: "Board recovery", to: { path: "/workspace", query: { recovery: "1" } } },
+      { id: "today", kind: "View", title: "Search cards", to: "/workspace" },
+      { id: "recovery", kind: "Recovery", title: "Board recovery", to: "/recovery" },
     ];
     const current = boards?.find((board) => board.id === route.params.id);
     if (current) {

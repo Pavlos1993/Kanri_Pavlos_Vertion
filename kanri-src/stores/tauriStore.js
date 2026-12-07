@@ -23,14 +23,17 @@ import { defineStore } from "pinia";
 import { markRaw } from "vue";
 import { LazyStore } from "@tauri-apps/plugin-store";
 
-import { collectSnapshots, snapshotKey } from "@/utils/boardRecovery";
+import { activeSnapshots, collectSnapshots, snapshotKey } from "@/utils/boardRecovery";
 
 class KanriStore extends LazyStore {
   #boardWrites = Promise.resolve();
+  #savedBoards;
+  #history;
 
   get(key) {
-    if (key === "boards" || key === snapshotKey) {
-      return this.#boardWrites.then(() => super.get(key));
+    if (key === "boards") return this.#boardWrites.then(() => super.get(key));
+    if (key === snapshotKey) {
+      return this.#boardWrites.then(async () => activeSnapshots(await this.#readHistory()));
     }
     return super.get(key);
   }
@@ -48,21 +51,49 @@ class KanriStore extends LazyStore {
 
   appendBoard(board) {
     return this.#queueBoardWrite(async () => {
-      const current = await super.get("boards") ?? [];
-      await this.#commitBoards([...current, board], false, current);
+      const current = await this.#readBoards();
+      const copy = JSON.parse(JSON.stringify(board));
+      await this.#commitBoards([...current, copy], false);
     });
   }
 
-  async #commitBoards(next, checkpoint, previous) {
-    previous ??= await super.get("boards") ?? [];
-    const history = await super.get(snapshotKey) ?? [];
-    const snapshots = collectSnapshots(history, previous, next, checkpoint);
-    if (snapshots !== history) {
-      await super.set(snapshotKey, snapshots);
+  reset() {
+    return this.#queueBoardWrite(async () => {
+      this.#savedBoards = undefined;
+      this.#history = undefined;
+      await super.reset();
       await super.save();
+    });
+  }
+
+  async #readBoards() {
+    return this.#savedBoards ??= await super.get("boards") ?? [];
+  }
+
+  async #readHistory() {
+    return this.#history ??= await super.get(snapshotKey) ?? [];
+  }
+
+  async #commitBoards(next, checkpoint) {
+    const previous = await this.#readBoards();
+    const history = await this.#readHistory();
+    const snapshots = collectSnapshots(history, previous, next, checkpoint);
+    try {
+      if (snapshots !== history) {
+        await super.set(snapshotKey, snapshots);
+        if (checkpoint || snapshots.some((entry) => entry.reason === "deleted" && !history.includes(entry))) {
+          await super.save();
+        }
+      }
+      await super.set("boards", next);
+      await super.save();
+      this.#savedBoards = next;
+      this.#history = snapshots;
+    } catch (error) {
+      this.#savedBoards = undefined;
+      this.#history = undefined;
+      throw error;
     }
-    await super.set("boards", next);
-    await super.save();
   }
 
   #queueBoardWrite(work) {
