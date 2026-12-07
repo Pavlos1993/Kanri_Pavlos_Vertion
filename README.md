@@ -45,7 +45,7 @@ Screenshots show sample projects and a demonstration agent conversation.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
 - Board-wide agent chat with local voice dictation, card and list editing, map pins, Markdown replies, and notifications. Card mentions are also available.
 - Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
-- Optional maps with place search, saved multi-stop routes, downloadable areas, and satellite and Greece aerial styles.
+- Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles.
 - Read-only Google Calendar iCal feeds, board dates export, and a portrait checklist PDF from Table.
 
 ## Get started

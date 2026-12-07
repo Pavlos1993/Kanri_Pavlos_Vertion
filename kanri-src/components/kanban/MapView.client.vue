@@ -42,7 +42,7 @@
         </p>
       </div>
       <aside class="map-sidebar" :aria-label="planning ? 'Route planning' : browsingRoutes ? 'Saved routes' : 'Board places'">
-        <KanbanRoutePlanner v-if="plannerStarted" ref="routePlanner" v-show="planning" :places="places" :routes="routes" :columns="columns" :card-ids="cardIds" :offline="offlineMap"
+        <KanbanRoutePlanner v-if="plannerStarted" ref="routePlanner" v-show="planning" :active="planning" :places="places" :routes="routes" :columns="columns" :card-ids="cardIds" :offline="offlineMap"
           @preview="updateRouteDraft" @save="$emit('save-route', $event)" @create-cards="(routeId, columnId) => $emit('create-route-cards', routeId, columnId)" />
         <section v-if="browsingRoutes" class="map-form" aria-label="Saved itineraries">
           <h3 class="font-semibold">Saved routes</h3>
@@ -57,7 +57,10 @@
           <template v-if="savedRoute">
             <p v-if="savedRoute.estimate">{{ formatRouteDistance(savedRoute.estimate.distance) }} · about {{ formatRouteDuration(savedRoute.estimate.duration) }}</p>
             <ol class="map-route-stops" aria-label="Saved route stops">
-              <li v-for="stop in savedRoute.stops" :key="stop.id">{{ stop.name }}</li>
+              <li v-for="stop in savedRoute.stops" :key="stop.id">
+                <strong>{{ stop.name }}</strong>
+                <KanbanPlaceWeather :lat="stop.lat" :lng="stop.lng" :date="stop.visitDate ?? linkedVisitDate(stop)" />
+              </li>
             </ol>
             <button type="button" class="map-button justify-self-start" @click="editSavedRoute(savedRoute)">Edit route</button>
           </template>
@@ -93,19 +96,30 @@
           <p v-if="!visiblePlaces.length" class="text-dim-1">
             {{ places.length ? "No places match this filter." : "Add a place to drop your first pin." }}
           </p>
-          <ul class="map-places">
-            <li v-for="(place, index) in visiblePlaces" :key="place.id">
-              <button type="button" class="map-place" :aria-pressed="selectedId === place.id" @click="selectPlace(place, true)">
-                <span class="map-pin-label">{{ index + 1 }}</span>
-                <span>{{ place.name }}<small v-if="place.cardId && cardIndex.has(place.cardId)">{{ cardIndex.get(place.cardId)?.card.name }}</small></span>
-              </button>
+          <ul class="map-places" :class="{ 'map-places-with-forecast': selectedId }">
+            <li v-for="(place, index) in visiblePlaces" :key="place.id" class="map-place-entry"
+              @keydown.esc="selectedId === place.id && closePlace($event)">
+              <div class="map-place-heading">
+                <button type="button" class="map-place" :aria-pressed="selectedId === place.id" @click="selectPlace(place, true)">
+                  <span class="map-pin-label">{{ index + 1 }}</span>
+                  <span>{{ place.name }}<small v-if="place.cardId && cardIndex.has(place.cardId)">{{ cardIndex.get(place.cardId)?.card.name }}</small></span>
+                </button>
+                <button v-if="selectedId === place.id" type="button" class="map-button map-close-place"
+                  :aria-label="`Close ${place.name} place card`" title="Close place card" @click="closePlace">
+                  <PhX aria-hidden="true" />
+                </button>
+              </div>
+              <div v-if="selectedId === place.id" class="map-place-detail">
+                <KanbanPlaceWeather :lat="place.lat" :lng="place.lng"
+                  :dates="placeVisitDates(place, routes)" :date="cardVisitDate(selectedCard?.card)" />
+                <div class="map-actions">
+                  <button v-if="selectedCard" type="button" class="map-button map-primary" @click="$emit('open-card', selectedCard.columnId, selectedCard.card)">Open card</button>
+                  <button type="button" class="map-button" @click="editPlace(place)">Edit place</button>
+                  <button type="button" class="map-button" @click="startDirections(place)">Directions</button>
+                </div>
+              </div>
             </li>
           </ul>
-          <div v-if="selectedPlace" class="map-actions">
-            <button v-if="selectedCard" type="button" class="map-button map-primary" @click="$emit('open-card', selectedCard.columnId, selectedCard.card)">Open card</button>
-            <button type="button" class="map-button" @click="editPlace(selectedPlace)">Edit place</button>
-            <button type="button" class="map-button" @click="startDirections(selectedPlace)">Directions</button>
-          </div>
         </div>
         <p v-if="linkError" role="alert">{{ linkError }}</p>
       </aside>
@@ -131,12 +145,14 @@ import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { defaults as defaultControls } from "ol/control/defaults";
 import { defaults as defaultInteractions } from "ol/interaction/defaults";
 import { apply } from "ol-mapbox-style";
+import { PhX } from "@phosphor-icons/vue";
 import { invoke } from "@tauri-apps/api/core";
 import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/utils/boardRoutes";
 import { downloadMapArea, mapStyleUrl, offlineMapResponse } from "@/utils/offlineMaps";
 import { generateUniqueID } from "@/utils/idGenerator";
 import type { PlaceMatch } from "@/utils/placeSearch";
-import type { BoardPlace, BoardRoute, Card, Column } from "@/types/kanban-types";
+import { cardVisitDate, placeVisitDates } from "@/utils/placeWeather";
+import type { BoardPlace, BoardRoute, BoardRouteStop, Card, Column } from "@/types/kanban-types";
 
 const props = defineProps<{ boardId: string; places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; focusPlace?: { id: string } }>();
 const emit = defineEmits<{
@@ -207,8 +223,15 @@ const visiblePlaces = computed(() => props.places.filter((place) => {
 }));
 const locationSelected = computed(() => typeof draft.lat === "number" && typeof draft.lng === "number" &&
   Number.isFinite(draft.lat) && Number.isFinite(draft.lng) && Math.abs(draft.lat) <= 85 && Math.abs(draft.lng) <= 180);
-const selectedPlace = computed(() => visiblePlaces.value.find((place) => place.id === selectedId.value));
-const selectedCard = computed(() => selectedPlace.value?.cardId ? cardIndex.value.get(selectedPlace.value.cardId) : undefined);
+const selectedCard = computed(() => {
+  const cardId = visiblePlaces.value.find((place) => place.id === selectedId.value)?.cardId;
+  return cardId ? cardIndex.value.get(cardId) : undefined;
+});
+
+function linkedVisitDate(stop: BoardRouteStop) {
+  const cardId = stop.cardId ?? props.places.find((place) => place.id === stop.placeId)?.cardId;
+  return cardId ? cardVisitDate(cardIndex.value.get(cardId)?.card) : undefined;
+}
 
 const basemap = new LayerGroup();
 const pins = new VectorSource<Feature<Point>>();
@@ -435,6 +458,14 @@ function selectPlace(place: BoardPlace, center = false) {
   if (center) map?.getView().setCenter(fromLonLat([place.lng, place.lat]));
 }
 
+function closePlace(event: Event) {
+  event.stopPropagation();
+  const entry = (event.currentTarget as HTMLElement).closest(".map-place-entry");
+  selectedId.value = "";
+  linkError.value = "";
+  entry?.querySelector<HTMLButtonElement>(".map-place")?.focus({ preventScroll: true });
+}
+
 function editPlace(place?: BoardPlace) {
   linkError.value = "";
   formError.value = "";
@@ -533,6 +564,7 @@ onBeforeUnmount(() => map?.dispose());
 .map-button:active, .map-place:active { filter: brightness(0.9); }
 .board-map :is(button, input, summary, .map-canvas):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .map-places { max-height: 15rem; overflow: auto; display: grid; gap: 0.35rem; padding: 0.2rem; }
+.map-places-with-forecast { max-height: min(34rem, 75vh); }
 .map-place { text-align: left; width: 100%; background: var(--elevation-2); border-radius: 0.45rem; padding: 0.4rem; display: flex; align-items: center; gap: 0.45rem; overflow-wrap: anywhere; }
 .map-place[aria-pressed="true"] { box-shadow: inset 2px 0 var(--accent); }
 .map-place small { display: block; color: var(--text-dim-1); }
@@ -543,4 +575,7 @@ onBeforeUnmount(() => map?.dispose());
 @media (max-width: 54rem) {
   .map-layout { grid-template-columns: minmax(0, 1fr); }
 }
+.map-place-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; align-items: start; }
+.map-close-place { display: grid; place-items: center; width: 2rem; padding: 0; }
+.map-place-detail { display: grid; gap: 0.5rem; padding: 0.45rem 0 0.65rem; }
 </style>

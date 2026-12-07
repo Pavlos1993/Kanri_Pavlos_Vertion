@@ -74,6 +74,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a route</summary>
             <p class="mt-2">Open Map → Plan route. Add saved pins or search for places, reorder the stops, then choose Walking or Driving and select Calculate route. See the route and estimated travel time on the map. Save the itinerary and reopen it in Map → Saved routes. Use Create cards to preview and add missing stop cards to a list. Route calculations send the stop coordinates to FOSSGIS and need internet access.</p>
+            <p class="mt-2">Set a visit date on each stop and save the itinerary. The forecast appears directly on the stop, on the selected map pin’s place card, and under Places on map in its linked card. To close the map place card, click × beside its name or press Esc while focused inside it. A linked card’s start date or due date is used if the stop has no visit date. Review and accept the MET Norway terms the first time you enable forecasts. Forecasts need internet access and are available up to nine days ahead.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Table checklist PDF</summary>

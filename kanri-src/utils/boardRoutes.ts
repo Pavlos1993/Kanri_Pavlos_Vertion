@@ -20,7 +20,7 @@ export const boardRouteSchema = z.object({
   stops: z.array(z.object({
     id: z.string().min(1), name: z.string().trim().min(1).max(120),
     lat: z.number().min(-85).max(85), lng: z.number().min(-180).max(180),
-    placeId: z.string().optional(), cardId: z.string().optional(),
+    placeId: z.string().optional(), cardId: z.string().optional(), visitDate: z.string().date().optional(),
   })).min(2).max(maxRouteStops),
   estimate: routeEstimateSchema.optional(),
 }).refine((route) => !route.estimate || route.estimate.legs.length === route.stops.length - 1);

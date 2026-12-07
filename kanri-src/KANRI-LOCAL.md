@@ -36,6 +36,10 @@ Open **Map → Plan route**, give the itinerary a name, and use **Add a stop** t
 
 Use **Save itinerary** to keep the route on the board, then reopen it from **Map → Saved routes**. Select **Directions** on a pin to start an in-app route with that pin as the destination. If you want tasks for the trip, expand **Create cards**, choose a destination list, and confirm the preview. Kanri adds one card per stop that does not already have a linked card. Saved itineraries and previously calculated estimates remain available offline.
 
+Set a **Visit date** on each stop and save the itinerary. Kanri shows the forecast directly on the stop, in the selected map pin’s place card, and under **Places on map** in the linked card. To close a place card on the map, select **×** beside its name or press **Esc** while focused inside it. If a stop has no visit date, Kanri uses the linked card’s start date, then its due date when available.
+
+The forecast shows expected midday conditions, temperatures, and wind speeds in your device’s time zone. Review and accept the MET Norway terms before enabling forecasts. Forecasts require internet access and cover up to nine days ahead.
+
 ## Export a checklist from Table
 
 Open **Table → Export checklist PDF** to save the cards currently shown, in their current order. The PDF includes the list, deadline, and priority when available. Completed cards start checked. Tick boxes in a PDF reader that supports forms, or print the checklist. Changes made in the PDF stay in that copy.

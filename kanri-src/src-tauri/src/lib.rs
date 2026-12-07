@@ -13,6 +13,7 @@ mod card_files;
 mod agent_requests;
 mod git_history;
 mod map_routes;
+mod map_weather;
 mod offline_maps;
 mod voice_input;
 mod google_calendar;
@@ -56,6 +57,7 @@ pub fn run() {
             git_history::read_git_history,
             git_history::read_git_commit,
             map_routes::calculate_map_route,
+            map_weather::map_weather,
             offline_maps::read_offline_map_resource,
             offline_maps::download_offline_map_resources,
             offline_maps::offline_greece_available,

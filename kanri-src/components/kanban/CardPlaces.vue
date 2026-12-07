@@ -1,15 +1,17 @@
 <template>
-  <details class="card-places" @toggle="expanded = ($event.target as HTMLDetailsElement).open">
-    <summary class="flex cursor-pointer items-center gap-2 font-semibold">
+  <section class="card-places" aria-label="Places on map">
+    <h2 class="flex items-center gap-2 font-semibold">
       <PhMapPin class="size-5" aria-hidden="true" />
       Places on map
       <span v-if="places.length" class="text-dim-1 text-sm">{{ places.length }}</span>
-    </summary>
-    <div v-if="expanded" class="mt-2 grid gap-2 text-sm">
-      <ul v-if="places.length" class="grid gap-1">
+    </h2>
+    <div class="mt-2 grid gap-2 text-sm">
+      <ul v-if="places.length" class="grid gap-3">
         <li v-for="place in places" :key="place.id" class="flex flex-wrap items-center justify-between gap-2">
-          <span>{{ place.name }}</span>
+          <strong>{{ place.name }}</strong>
           <button type="button" class="card-place-button" @click="$emit('show', place.id)">Show on map</button>
+          <KanbanPlaceWeather class="basis-full" :lat="place.lat" :lng="place.lng"
+            :date="date" :dates="placeVisitDates(place, routes)" />
         </li>
       </ul>
       <button v-if="!adding" type="button" class="card-place-button justify-self-start" @click="adding = true">Add a place</button>
@@ -23,17 +25,17 @@
         <p v-if="!mapEnabled" class="text-dim-1">Pinning a place also enables this board’s Map view.</p>
       </template>
     </div>
-  </details>
+  </section>
 </template>
 
 <script setup lang="ts">
 import { PhMapPin } from "@phosphor-icons/vue";
-import type { BoardPlace } from "@/types/kanban-types";
+import { placeVisitDates } from "@/utils/placeWeather";
+import type { BoardPlace, BoardRoute } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";
 
-defineProps<{ places: BoardPlace[]; mapEnabled: boolean }>();
+defineProps<{ places: BoardPlace[]; mapEnabled: boolean; routes: BoardRoute[]; date?: string }>();
 const emit = defineEmits<{ add: [place: PlaceMatch]; show: [placeId: string] }>();
-const expanded = ref(false);
 const adding = ref(false);
 const chosen = ref<PlaceMatch>();
 

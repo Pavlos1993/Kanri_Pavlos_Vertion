@@ -51,6 +51,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       :board-id="board.id"
       :map-enabled="Boolean(board.mapEnabled)"
       :places="currentCardPlaces"
+      :map-routes="board.mapRoutes ?? []"
       :trello-members="board.trelloMembers"
       :trello-viewer-id="board.trelloViewerId"
       :fields="(board.customFields || []).filter((field) => !field.hidden)"

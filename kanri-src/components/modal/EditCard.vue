@@ -374,6 +374,8 @@ limitations under the License.
             v-if="active && props.card?.id && props.card.name !== '---'"
             :key="`places-${props.card.id}`"
             :places="places"
+            :routes="mapRoutes"
+            :date="cardVisitDate({ startDate, dueDate: dueDate?.toISOString() })"
             :map-enabled="mapEnabled"
             class="mt-4"
             @add="emit('pinCardPlace', $event)"
@@ -683,7 +685,8 @@ import type {
 import type { Ref } from "vue";
 
 import emitter from "@/utils/emitter";
-import type { BoardPlace, TrelloMember } from "@/types/kanban-types";
+import { cardVisitDate } from "@/utils/placeWeather";
+import type { BoardPlace, BoardRoute, TrelloMember } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";
 import { tagStyle } from "@/utils/tagColors";
 import { PhListChecks, PhArrowSquareOut } from "@phosphor-icons/vue";
@@ -714,6 +717,7 @@ const props = defineProps<{
   active: boolean;
   mapEnabled: boolean;
   places: BoardPlace[];
+  mapRoutes: BoardRoute[];
   trelloMembers?: TrelloMember[];
   trelloViewerId?: string;
 }>();

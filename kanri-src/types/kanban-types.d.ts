@@ -41,6 +41,7 @@ export interface BoardRouteStop {
   lng: number;
   placeId?: string;
   cardId?: string;
+  visitDate?: string;
 }
 
 export interface RouteEstimate {

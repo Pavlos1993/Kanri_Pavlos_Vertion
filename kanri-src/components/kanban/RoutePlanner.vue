@@ -25,6 +25,13 @@
           <button type="button" class="route-button" :disabled="busy || index === draft.stops.length - 1" :aria-label="`Move stop ${index + 1} down`" @click="moveStop(index, 1)">↓</button>
           <button type="button" class="route-button" :disabled="busy" :aria-label="`Remove stop ${index + 1}`" @click="removeStop(index)">×</button>
         </div>
+        <div class="stop-weather">
+          <label class="route-field">Visit date for {{ stop.name }}
+            <input type="date" :value="stop.visitDate ?? linkedVisitDate(stop) ?? ''" :disabled="busy"
+              @change="stop.visitDate = ($event.target as HTMLInputElement).value || undefined" />
+          </label>
+          <KanbanPlaceWeather :active="active" :lat="stop.lat" :lng="stop.lng" :date="stop.visitDate ?? linkedVisitDate(stop)" />
+        </div>
       </li>
     </ol>
     <p v-else class="route-note">Add a starting point, then add stops in the order you want to visit them.</p>
@@ -77,12 +84,13 @@
 </template>
 
 <script setup lang="ts">
+import { cardVisitDate } from "@/utils/placeWeather";
 import { generateUniqueID } from "@/utils/idGenerator";
 import { calculateBoardRoute, formatRouteDistance, formatRouteDuration, maxRouteStops, routeModeLabel } from "@/utils/boardRoutes";
 import type { BoardPlace, BoardRoute, BoardRouteStop, Column } from "@/types/kanban-types";
 import type { PlaceMatch } from "@/utils/placeSearch";
 
-const props = defineProps<{ places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; offline?: boolean }>();
+const props = defineProps<{ places: BoardPlace[]; routes: BoardRoute[]; columns: Column[]; cardIds: string[]; active: boolean; offline?: boolean }>();
 const emit = defineEmits<{
   preview: [route: BoardRoute | null];
   save: [route: BoardRoute];
@@ -101,7 +109,7 @@ const adding = ref(false);
 const chosenPin = ref("none");
 const chosenSearch = ref<PlaceMatch>();
 const destination = ref("none");
-let active = true;
+let mounted = true;
 const modes = [{ value: "driving", label: routeModeLabel.driving }, { value: "walking", label: routeModeLabel.walking }];
 const routeOptions = computed(() => [
   { value: "new", label: "New itinerary" },
@@ -122,9 +130,21 @@ const hasChanges = computed(() => {
   return !saved || saved.name !== draft.value.name || saved.mode !== draft.value.mode ||
     saved.estimate !== draft.value.estimate ||
     saved.stops.length !== draft.value.stops.length ||
-    saved.stops.some((stop, index) => stop.id !== draft.value.stops[index]?.id);
+    saved.stops.some((stop, index) => {
+      const current = draft.value.stops[index];
+      return stop.id !== current?.id || stop.visitDate !== current?.visitDate;
+    });
 });
 const canSave = computed(() => draft.value.name.trim() && draft.value.stops.length >= 2 && hasChanges.value);
+const cardsById = computed(() => new Map(props.columns.flatMap((column) =>
+  column.cards.filter((card) => card.id).map((card) => [card.id!, card] as const)
+)));
+
+function linkedVisitDate(stop: BoardRouteStop) {
+  const cardId = stop.cardId ?? props.places.find((place) => place.id === stop.placeId)?.cardId;
+  return cardId ? cardVisitDate(cardsById.value.get(cardId)) : undefined;
+}
+
 const existingCardIds = computed(() => new Set(props.cardIds));
 const cardPreview = computed(() => (savedRoute.value?.stops ?? []).filter((stop) => {
   const linkedId = props.places.find((place) => place.id === stop.placeId)?.cardId;
@@ -205,12 +225,12 @@ async function calculate() {
   busy.value = true;
   try {
     const estimate = await calculateBoardRoute(draft.value.mode, draft.value.stops);
-    if (active) draft.value.estimate = estimate;
+    if (mounted) draft.value.estimate = estimate;
   } catch (reason) {
-    if (active) routeError.value = reason instanceof Error ? reason.message :
+    if (mounted) routeError.value = reason instanceof Error ? reason.message :
       typeof reason === "string" ? reason : "Could not calculate the route.";
   } finally {
-    if (active) busy.value = false;
+    if (mounted) busy.value = false;
   }
 }
 
@@ -232,7 +252,7 @@ watch([() => draft.value.stops, () => draft.value.estimate], () => {
   emit("preview", draft.value.stops.length ? draft.value : null);
 }, { immediate: true });
 
-onBeforeUnmount(() => { active = false; });
+onBeforeUnmount(() => { mounted = false; });
 </script>
 
 <style scoped>
@@ -253,6 +273,7 @@ onBeforeUnmount(() => { active = false; });
 .route-stops li { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem; border-bottom: 1px solid var(--desktop-edge); padding: 0.35rem 0; overflow-wrap: anywhere; }
 .stop-number { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border: 1px solid var(--accent); border-radius: 50%; }
 .route-stops small { display: block; color: var(--text-dim-1); }
+.stop-weather { grid-column: 2 / -1; display: grid; gap: 0.35rem; padding-bottom: 0.25rem; }
 .stop-actions { flex-wrap: nowrap; gap: 0.2rem; }
 .stop-actions .route-button { min-width: 1.75rem; }
 .route-add { border: 1px solid var(--desktop-edge); border-radius: 0.45rem; padding: 0.4rem 0.6rem; }

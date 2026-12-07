@@ -10,7 +10,7 @@ const schema = z.object({
   places: z.array(z.object({ id, name, ...point, cardId: id.optional() })).max(150),
   routes: z.array(z.object({
     id, name, mode: z.enum(["driving", "walking"]),
-    stops: z.array(z.object({ id, name, ...point, placeId: id.optional(), cardId: id.optional() })).max(50),
+    stops: z.array(z.object({ id, name, ...point, placeId: id.optional(), cardId: id.optional(), visitDate: z.string().date().optional() })).max(50),
   })).max(30),
   workflow: z.object({ completeChecklist: z.boolean().optional(), checklistDestination: id.optional(),
     completionDestination: id.optional() }).nullable(),
