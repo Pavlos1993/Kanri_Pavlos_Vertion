@@ -1,9 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <template>
-  <div class="space-y-4 pb-4 pr-6">
-    <details class="feature-section">
-      <summary>Card actions</summary>
-      <div class="mt-2 flex flex-wrap gap-2">
+  <div class="grid gap-3">
+    <KanbanCardEditorPanel title="Card actions" :icon="PhDotsThreeOutline">
+      <div class="flex flex-wrap gap-2">
         <button
           type="button"
           class="feature-button"
@@ -18,14 +17,10 @@
           {{ card.trelloDelete ? "Deletion queued" : "Delete card in both apps" }}
         </button>
       </div>
-    </details>
+    </KanbanCardEditorPanel>
 
-    <details class="feature-section">
-      <summary>
-        Attachments
-        {{ card.attachments?.length ? `(${card.attachments.length})` : "" }}
-      </summary>
-      <ul class="mt-2 space-y-1">
+    <KanbanCardEditorPanel title="Attachments" :icon="PhPaperclip" :count="card.attachments?.length ?? 0">
+      <ul class="space-y-1">
         <li
           v-for="attachment in card.attachments || []"
           :key="attachment.id"
@@ -84,11 +79,10 @@
       <p v-if="attachmentError" role="alert" class="mt-2 text-sm">
         {{ attachmentError }}
       </p>
-    </details>
+    </KanbanCardEditorPanel>
 
-    <details v-if="fields.length" class="feature-section">
-      <summary>Custom fields</summary>
-      <div class="mt-2 grid gap-2">
+    <KanbanCardEditorPanel v-if="fields.length" title="Custom fields" :icon="PhListBullets">
+      <div class="grid gap-2">
         <label
           v-for="field in fields"
           :key="field.id"
@@ -117,11 +111,10 @@
           />
         </label>
       </div>
-    </details>
+    </KanbanCardEditorPanel>
 
-    <details class="feature-section">
-      <summary>Reminders and repeat</summary>
-      <div class="mt-2 flex flex-col gap-2">
+    <KanbanCardEditorPanel title="Reminders and repeat" :icon="PhBell">
+      <div class="flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span>Deadline reminder</span>
           <ThemedPicker
@@ -161,12 +154,13 @@
           Reminders and repeats run while this board is open.
         </p>
       </div>
-    </details>
+    </KanbanCardEditorPanel>
 
   </div>
 </template>
 
 <script setup lang="ts">
+import { PhBell, PhDotsThreeOutline, PhListBullets, PhPaperclip } from "@phosphor-icons/vue";
 import { openCardAttachment, pickCardFile } from "@/utils/cardAttachments";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAttachment, CustomField } from "@/types/kanban-types";
@@ -360,14 +354,6 @@ function updateRepeatDate(event: Event) {
 </script>
 
 <style scoped>
-.feature-section {
-  background: var(--elevation-1);
-  border-color: var(--elevation-3);
-  @apply rounded-md border p-2;
-}
-summary {
-  @apply cursor-pointer font-semibold;
-}
 .feature-button {
   background: var(--elevation-3);
   color: var(--text);

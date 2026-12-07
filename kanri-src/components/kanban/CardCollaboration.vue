@@ -1,16 +1,11 @@
 <template>
-  <div class="space-y-3">
-  <details class="card-assignees">
-    <summary class="card-assignees-heading flex items-center gap-2 font-semibold">
-      <PhUsers class="size-5 shrink-0" aria-hidden="true" />
-      <span class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span>Assignees</span>
-        <KanbanAssigneeAvatars :assignees="assignees" :agent-name="agentName" />
-        <span v-if="assignedTeamNames.length" class="text-dim-1 break-words text-sm font-normal">{{ assignedTeamNames.join(", ") }}</span>
-      </span>
-      <PhCaretRight class="card-assignees-caret ml-auto size-4 shrink-0" aria-hidden="true" />
-    </summary>
-    <div class="mt-2 flex flex-wrap gap-3 text-sm">
+  <div class="grid gap-3">
+  <KanbanCardEditorPanel title="Assignees" :icon="PhUsers" :count="assignees.length + assignedTeam.length">
+    <div v-if="assignees.length || assignedTeam.length" class="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      <KanbanAssigneeAvatars :assignees="assignees" :agent-name="agentName" :team="assignedTeam" />
+      <span v-if="assignedTeam.length" class="text-dim-1 break-words">{{ assignedTeam.map((member) => member.fullName || member.username).join(", ") }}</span>
+    </div>
+    <div class="flex flex-wrap gap-3 text-sm">
       <label v-for="person in people" :key="person.id" class="flex items-center gap-2">
         <input type="checkbox" :checked="assignees.includes(person.id)" @change="toggle(person.id, ($event.target as HTMLInputElement).checked)" />
         {{ person.label }}
@@ -29,9 +24,8 @@
       </div>
       <p v-if="!visibleTeamMembers.length" class="text-dim-1 text-sm">No matching members.</p>
     </div>
-  </details>
-  <details class="rounded-md border border-elevation-3 p-2">
-    <summary class="cursor-pointer font-semibold"><PhChatCircle class="mr-1 inline size-4" aria-hidden="true" /> Comments ({{ comments.length }})</summary>
+  </KanbanCardEditorPanel>
+  <KanbanCardEditorPanel title="Comments" :icon="PhChatCircle" :count="comments.length">
     <ol v-if="comments.length" class="space-y-2 py-2">
       <li v-for="comment in comments" :key="comment.id" class="border-t border-elevation-3 pt-2 text-sm">
         <div class="flex flex-wrap items-baseline gap-2">
@@ -93,12 +87,12 @@
         </button>
       </div>
     </form>
-  </details>
+  </KanbanCardEditorPanel>
   </div>
 </template>
 
 <script setup lang="ts">
-import { PhCaretRight, PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
+import { PhChatCircle, PhRobot, PhUsers } from "@phosphor-icons/vue";
 import { useId } from "vue";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { Card, CardAssignee, CardComment, TrelloMember } from "@/types/kanban-types";
@@ -126,8 +120,7 @@ async function deleteComment(id: string) {
   if (await ask("Permanently delete this comment in Kanri and Trello?", { title: "Delete comment" })) emit("editComment", id);
 }
 const memberQuery = ref("");
-const assignedTeamNames = computed(() => props.teamMembers.filter((member) => props.card.trelloMemberIds?.includes(member.id))
-  .map((member) => member.fullName || member.username));
+const assignedTeam = computed(() => props.teamMembers.filter((member) => props.card.trelloMemberIds?.includes(member.id)));
 const visibleTeamMembers = computed(() => {
   const query = memberQuery.value.trim().toLocaleLowerCase();
   return props.teamMembers.filter((member) => `${member.fullName} ${member.username ?? ""}`.toLocaleLowerCase().includes(query));
@@ -233,12 +226,3 @@ function post() {
   draft.value = "";
 }
 </script>
-
-
-<style scoped>
-.card-assignees { border: 1px solid var(--desktop-edge); border-radius: 0.5rem; padding: 0.55rem 0.65rem; }
-.card-assignees-heading { cursor: pointer; list-style: none; }
-.card-assignees-heading::-webkit-details-marker { display: none; }
-.card-assignees[open] .card-assignees-caret { transform: rotate(90deg); }
-.card-assignees-heading:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-</style>

@@ -591,61 +591,59 @@ limitations under the License.
               </button>
             </div>
           </div>
-          <KanbanCardPlaces
-            v-if="active && props.card?.id && props.card.name !== '---'"
-            :key="`places-${props.card.id}`"
-            :places="places"
-            :routes="mapRoutes"
-            :date="cardVisitDate({ startDate, dueDate: dueDate?.toISOString() })"
-            :map-enabled="mapEnabled"
-            class="mt-4"
-            @add="emit('pinCardPlace', $event)"
-            @show="showPlaceOnMap"
-          />
-          <KanbanCardCollaboration
-            v-if="props.card && props.card.name !== '---'"
-            :key="`collaboration-${props.card.id}`"
-            :card="props.card"
-            :agent-name="props.agentName"
-            :team-members="props.trelloMembers"
-            :trello-viewer-id="props.trelloViewerId"
-            :active="active"
-            class="mt-3"
-            @assign="emit('assignCard', columnID, props.card?.id, $event)"
-            @assign-team="emit('assignTeam', columnID, props.card?.id, $event)"
-            @edit-comment="(id, text) => emit('editSyncedComment', columnID, props.card?.id, id, text)"
-            @comment="(text, instruction) => emit('commentCard', columnID, props.card?.id, text, instruction)"
-          />
-          <KanbanCardMove
-            v-if="props.card && props.card.name !== '---'"
-            :key="`move-${props.card.id}-${columnID}`"
-            :boards="props.boards"
-            :board-id="props.boardId"
-            :column-id="columnID"
-            class="mt-4"
-            @move="(boardId, listId) => emit('moveCard', boardId, listId)"
-          />
-          <KanbanCardExtras
-            :trello-linked="Boolean(props.trelloMembers?.length)"
-            v-if="props.card && props.card.name !== '---'"
-            :key="props.card.id"
-            class="mt-4"
-            :card="props.card"
-            :fields="fields"
-            @change="
-              (patch, action, detail) =>
-                emit(
-                  'setCardDetails',
-                  columnID,
-                  props.card?.id,
-                  patch,
-                  action,
-                  detail
-                )
-            "
-            @archive="emit('archiveCard', columnID, props.card?.id)"
-            @saveTemplate="emit('saveTemplate', props.card)"
-          />
+          <div class="mt-4 grid gap-3 pr-6">
+            <KanbanCardPlaces
+              v-if="active && props.card?.id && props.card.name !== '---'"
+              :key="`places-${props.card.id}`"
+              :places="places"
+              :routes="mapRoutes"
+              :date="cardVisitDate({ startDate, dueDate: dueDate?.toISOString() })"
+              :map-enabled="mapEnabled"
+              @add="emit('pinCardPlace', $event)"
+              @show="showPlaceOnMap"
+            />
+            <KanbanCardCollaboration
+              v-if="props.card && props.card.name !== '---'"
+              :key="`collaboration-${props.card.id}`"
+              :card="props.card"
+              :agent-name="props.agentName"
+              :team-members="props.trelloMembers"
+              :trello-viewer-id="props.trelloViewerId"
+              :active="active"
+              @assign="emit('assignCard', columnID, props.card?.id, $event)"
+              @assign-team="emit('assignTeam', columnID, props.card?.id, $event)"
+              @edit-comment="(id, text) => emit('editSyncedComment', columnID, props.card?.id, id, text)"
+              @comment="(text, instruction) => emit('commentCard', columnID, props.card?.id, text, instruction)"
+            />
+            <KanbanCardMove
+              v-if="props.card && props.card.name !== '---'"
+              :key="`move-${props.card.id}-${columnID}`"
+              :boards="props.boards"
+              :board-id="props.boardId"
+              :column-id="columnID"
+              @move="(boardId, listId) => emit('moveCard', boardId, listId)"
+            />
+            <KanbanCardExtras
+              :trello-linked="Boolean(props.trelloMembers?.length)"
+              v-if="props.card && props.card.name !== '---'"
+              :key="props.card.id"
+              :card="props.card"
+              :fields="fields"
+              @change="
+                (patch, action, detail) =>
+                  emit(
+                    'setCardDetails',
+                    columnID,
+                    props.card?.id,
+                    patch,
+                    action,
+                    detail
+                  )
+              "
+              @archive="emit('archiveCard', columnID, props.card?.id)"
+              @saveTemplate="emit('saveTemplate', props.card)"
+            />
+          </div>
           <div class="mt-4 flex flex-col pr-6">
             <h2 class="min-w-0 break-words text-lg font-semibold">
               {{ $t("modals.editCard.tagsTitle") }}
