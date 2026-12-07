@@ -36,6 +36,23 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </h2>
         <section class="mb-5 space-y-2" aria-label="Local Kanri features">
           <h3 class="text-xl font-bold">Using Kanri</h3>
+          <details open class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Connect and sync Trello</summary>
+            <p class="mt-2">Open <strong>Home → Trello</strong> to connect your account and choose an existing Trello board. Kanri creates a separate local project or opens its existing link. From inside a Kanri project, use <strong>Trello</strong> to create a new private Trello board or manage the current link.</p>
+            <p class="mt-2">Generate an API key in your Trello app’s <strong>Trello Auth</strong> settings. For browser approval, add <code>http://127.0.0.1:8765</code> to <strong>Allowed Origins</strong>. If Trello rejects the callback, use <strong>Use an existing API token</strong> and enter your read/write token.</p>
+            <p class="mt-2">Keep the linked project open and online. Kanri starts syncing shortly after you edit a card and checks Trello every 30 seconds. Use <strong>Sync now</strong> for an immediate check. If a field conflicts, open <strong>Needs attention</strong>, choose the value to keep, and select <strong>Apply choices</strong>.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Trello teammates, images, and card details</summary>
+            <p class="mt-2">Open a card and choose <strong>Assignees → Trello team</strong>. Assigned teammates’ photos appear on board cards. Hover over a photo to see the name. The checklist rows also let you assign a teammate and set a due date.</p>
+            <p class="mt-2"><strong>Attachments</strong> shows image thumbnails alongside filenames. Click a thumbnail to open the full image. Use <strong>Set cover</strong> next to an image to choose the cover in Trello. Private inline images can appear as separate attachments.</p>
+            <p class="mt-2">Sync covers board and list names, card moves and order, tags, priorities, dates, checklists, custom fields, attachments, and regular comments. You can edit your own synced comments. Agent conversations stay local. Priority appears as a separate Trello label, for example <code>Kanri priority: high</code>.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Trello settings and deletions</summary>
+            <p class="mt-2">Open <strong>Trello → Board settings</strong> to choose a background color. Enable sharing there to store map pins, routes, and Kanri workflow settings in the Trello board description for other Kanri clients. Anyone with access to that board can read the stored data. Manage native Trello automation rules in Trello.</p>
+            <p class="mt-2">Archive lists. To permanently delete a card, attachment, or your own comment in both apps, choose its delete-in-both-apps action and confirm. Items listed under <strong>Missing from Trello</strong> keep their local copy until you confirm removal.</p>
+          </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Plan a board with AI</summary>
             <p class="mt-2">From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Reply to any follow-up questions in the fixed composer. Scroll older messages or use Jump to latest. Expand Board options to link a repository or choose a local image.</p>
@@ -73,6 +90,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <summary class="cursor-pointer font-semibold">Ask the agent</summary>
             <p class="mt-2">Open a card → Comments. Type <kbd>@</kbd> or click <strong>@ Mention</strong>, choose the agent, write your request, then click <strong>Send</strong>. For example, “Create a card titled Review notes in To do” or “Move this card to Done”.</p>
             <p class="mt-2">Replies appear as Markdown on the card. The board bell shows a new reply, and the optional desktop alert uses the same notification settings as deadline reminders. Keep the board open for Kanri to receive replies as they arrive. Automatic mentions use your selected agent provider.</p>
+            <p class="mt-2">In board chat, you can also ask to rename the board or create, rename, archive, or restore a list. The agent can edit card dates, priority, tags, Kanri assignees, checklist items, and card map pins. For example, “Add Drepano Beach, Igoumenitsa, to Places on map on the Dec 13 card.” Give a town or coordinates if a place name is ambiguous.</p>
             <p class="mt-2">A connected MCP agent can read its inbox, reply, and queue create or move jobs. Open the source board for moves or the destination board for new cards, then check the job result. The agent can move cards assigned to it through MCP. A card mention can also request bulk completion and moves on the current board.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
@@ -85,7 +103,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Inside a card</summary>
-            <p class="mt-2">Use the description toolbar for formatting, images, and inline files. Create named checklists and use To card to convert an item. Expand Assignees, Move card, or Reminders and repeat to configure the card.</p>
+            <p class="mt-2">Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Expand Assignees, Move card, or Reminders and repeat to configure the card.</p>
           </details>
         </section>
         <h3 class="mb-2 text-xl font-bold">

@@ -1,8 +1,10 @@
-# Build and install on Ubuntu
+# Build and install Kanri
+
+## Ubuntu
 
 Run these commands from a clone of this repository. The active customization was developed on Linux. Other platforms need their equivalent Tauri prerequisites and may lack Linux-specific integrations.
 
-## Prerequisites
+### Prerequisites
 
 Install Node.js 22 LTS, Yarn Classic 1.x, and a current stable Rust toolchain with Cargo. Install the Linux build libraries and Git:
 
@@ -14,7 +16,7 @@ sudo apt install build-essential pkg-config curl git libssl-dev libgtk-3-dev \
 
 See the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for distribution-specific package names.
 
-## Development and packaging
+### Development and packaging
 
 ```bash
 cd kanri-src
@@ -32,6 +34,19 @@ yarn tauri build
 On Linux, look under `kanri-src/src-tauri/target/release/bundle/` relative to the repository root. To install a generated Debian package, run `sudo apt install /absolute/path/to/generated-package.deb`. The app uses the upstream Kanri identifier, so export your boards from an existing Kanri installation before replacing it.
 
 For a native build without packaging, run `yarn generate` from `kanri-src` and `cargo build --locked --manifest-path src-tauri/Cargo.toml --bin kanri`. The root `kanri-build-local.sh` records the original machine’s staged build and depends on directories outside this checkout.
+
+## Apple silicon macOS
+
+Install Xcode or its command line tools, Node.js 22, Yarn Classic 1.22, and a stable Rust toolchain. From the repository root, build a native application bundle.
+
+```bash
+cd kanri-src
+yarn install --frozen-lockfile
+yarn generate
+./node_modules/.bin/tauri build --bundles app --ci -- --locked
+```
+
+Open `kanri-src/src-tauri/target/release/bundle/macos/kanri.app` from the repository root. You can copy it to Applications. If the locally built bundle needs an ad hoc signature, run `codesign --force --sign -` followed by the path to the bundle before opening it. Back up boards before replacing an existing Kanri installation. The direct API provider keyring and local dictation setup described below are Linux-specific.
 
 ## Optional local dictation on Linux
 

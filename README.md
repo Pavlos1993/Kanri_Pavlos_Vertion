@@ -38,17 +38,23 @@ Screenshots show sample projects and a demonstration agent conversation.
 
 - Kanban, table, calendar, and timeline views, with search, saved searches, quick capture, and bulk moves.
 - Rich card descriptions, attachments, colored tags, checklists, due dates, priorities, and assignees.
+- Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Kanri projects.
+- Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.
 - Workflow rules, a board activity log, deadline and agent-reply notifications, and optional list celebrations.
 - An AI Board Designer with editable lists and cards, plus local background images.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
-- Board-wide agent chat with local voice dictation, card actions, Markdown replies, and notifications. Card mentions are also available.
+- Board-wide agent chat with local voice dictation, card and list editing, map pins, Markdown replies, and notifications. Card mentions are also available.
 - Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
 - Optional maps with place search, saved multi-stop routes, downloadable areas, and satellite and Greece aerial styles.
 - Read-only Google Calendar iCal feeds, board dates export, and a portrait checklist PDF from Table.
 
 ## Get started
 
-This repository contains source code. Start with the [Ubuntu build and installation guide](docs/BUILD.md), then open the app and create or import a board. See [the user guide](kanri-src/KANRI-LOCAL.md) for board tools and AI workflows, and [the connection guide](docs/CONNECTIONS.md) for provider and MCP setup.
+This repository contains source code. Build and install Kanri using the [Ubuntu or Apple silicon macOS instructions](docs/BUILD.md). Open the app and create or import a board.
+
+- [Kanri user guide](kanri-src/KANRI-LOCAL.md) covers board tools, maps, and AI workflows.
+- [Trello sync guide](docs/TRELLO.md) covers account setup, linked projects, supported fields, and conflict resolution.
+- [Agent and MCP connection guide](docs/CONNECTIONS.md) covers provider setup and local tools.
 
 ## Repository layout
 

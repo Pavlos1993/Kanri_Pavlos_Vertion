@@ -12,7 +12,7 @@ On Linux the direct API providers require Python 3, PyGObject, the Secret Servic
 
 ## Board microphone
 
-Open a board and choose the microphone beside the notification bell. Dictate for up to two minutes, then review and send the transcript. You can also type. Ask the agent to create, move, complete, rename, or update a card’s description or due date. If an instruction could refer to multiple cards, give the list name in a follow-up. Replies remain in the board conversation, and the bell links back to it. Keep the board open for Kanri to apply actions, or reopen it when the request finishes.
+Open a board and choose the microphone beside the notification bell. Dictate for up to two minutes, then review and send the transcript. You can also type. Ask the agent to create, move, complete, or edit cards, update checklist items and card map pins, or create, rename, archive, and restore lists. If an instruction could refer to multiple cards, give the list name in a follow-up. Replies remain in the board conversation, and the bell links back to it. Keep the board open for Kanri to apply actions, or reopen it when the request finishes.
 
 **Settings → Connections → Local dictation** checks the recorder and model files without recording. For a new Linux installation, follow the [dictation setup](BUILD.md#optional-local-dictation-on-linux).
 

@@ -6,6 +6,12 @@ Open **Home → Plan with AI**. Describe the project, revise the draft in chat o
 
 **Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key to the Linux keyring.
 
+## Sync a Trello board
+
+Open **Home → Trello** to connect your account and select an existing board. Kanri creates a separate local project or opens its existing link. From a Kanri project, open **Trello** to create a new private Trello board or manage the current link.
+
+Keep the linked project open and online. Select **Trello → Sync now** to check immediately. Card images appear on the board and under **Attachments**. Assign teammates under **Assignees → Trello team**. See the [Trello sync guide](../docs/TRELLO.md) for setup, field coverage, and conflict and deletion controls.
+
 ## View Git history
 
 In **Plan with AI**, expand **Board options**, then use **Git repository** and select **Add a Git history view**. You can set this up before sending your first message. The same option is available in **New board**. Choose the top-level folder of a local repository, or link it later from **Board menu → Git history**. **Open in Git history** makes this the first view when you open that board. You can change these options under **Repository settings** in Git history.
@@ -38,13 +44,14 @@ Select **Export board dates (.ics)** to save your board deadlines, start dates, 
 
 ## Dictate to the agent
 
-Use the microphone beside board notifications to dictate a board-wide agent request. The agent can create, move, complete, rename, and edit card descriptions and due dates. Review and send the transcript from the board. Follow-up questions and replies are saved in the board conversation, and Notifications opens the conversation. You can also use **Dictate** in Plan with AI or card comments. Speak for up to two minutes, then select **Stop recording** if you finish early. Kanri uses the installed local Whisper model to fill the message. Review the text and send it when ready. Card dictation adds the agent mention. On Linux, this uses PipeWire and the local Whisper setup under `~/.local/share/kanri-install/voice`.
+Use the microphone beside board notifications to dictate a board-wide agent request. The agent can create, move, complete, and edit cards, update checklist items and card map pins, rename the board, and create, rename, archive, or restore lists. Review and send the transcript from the board. Follow-up questions and replies are saved in the board conversation, and Notifications opens the conversation. You can also use **Dictate** in Plan with AI or card comments. Speak for up to two minutes, then select **Stop recording** if you finish early. Kanri uses the installed local Whisper model to fill the message. Review the text and send it when ready. Card dictation adds the agent mention. On Linux, this uses PipeWire and the local Whisper setup under `~/.local/share/kanri-install/voice`.
 
 ### Try a board request
 
 - “Create a card called Book the ferry in To do.”
 - “Rename Book the ferry to Confirm ferry tickets and set its due date to Friday.”
 - “Mark Confirm ferry tickets complete and move it to Done.”
+- “Add Drepano Beach, Igoumenitsa, to Places on map on the Dec 13 card.”
 
 For a board request, the provider receives the message, recent conversation, and active card and list metadata. If more than one card fits, name the list in your follow-up. Check **Settings → Connections → Local dictation** for the local recorder and model status. The setup check leaves the microphone off.
 
@@ -62,7 +69,7 @@ Try one of these requests:
 
 You can ask the agent to create a set of cards from a plan. If you skip the destination, it uses an available To do, Todo, or Inbox list.
 
-Bulk requests include titles and list locations for up to 100 active cards on the current board.
+Bulk requests can include up to 100 cards on the current board. The agent can update card titles, descriptions, dates, priorities, labels, Kanri assignees, checklist items, and card map pins. Give the town or region when adding a pin by name, or provide coordinates for an exact spot.
 
 Replies can contain headings, lists, tables, links, and code. Kanri shows the new reply under the board bell. **Bell → Rules → Show desktop alerts** also enables Ubuntu alerts for replies. Kanri imports replies and runs queued card actions while the relevant board is open. If you leave the board, open it again to collect a pending reply or job.
 
