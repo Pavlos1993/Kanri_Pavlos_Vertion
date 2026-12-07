@@ -49,7 +49,7 @@ Screenshots show sample projects and a demonstration agent conversation.
 - Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles. The route planner supports trip timing and GPX import and export.
 - Calendar time blocks with start and end pickers, read-only Google Calendar iCal feeds, iCal export, and a portrait checklist PDF from Table.
 - Linked subcards and dependencies, with progress badges, Ready to work and Blocked filters, and configurable workflow buttons.
-- A project overview, local Markdown notes, and an agent work queue for assigning and reviewing work.
+- A project overview, a local notebook with multiple searchable Markdown notes, and an agent work queue for assigning and reviewing work.
 
 ## Get started
 

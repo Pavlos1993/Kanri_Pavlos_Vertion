@@ -21,6 +21,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { z } from "zod";
 import { milestoneSchema, projectKindSchema, projectPageSchema, routineSchema } from "@/utils/projectWorkspace";
+import { projectNoteSchema } from "@/utils/projectNotes";
 import { boardRouteSchema } from "@/utils/boardRoutes";
 
 export const kanriThemeSchema = z.object({
@@ -190,6 +191,7 @@ export const kanriBoardSchema = z.object({
   routine: routineSchema.optional(),
   projectGoal: z.string().max(240).optional(),
   projectNotes: z.string().max(16000).optional(),
+  projectNotebook: z.array(projectNoteSchema).optional(),
   cardWorkflowButtons: z.array(z.object({
     id: z.string(), name: z.string().trim().min(1).max(60), listId: z.string().optional(),
     assignee: z.enum(["me", "agent", "both", "none"]).optional(),

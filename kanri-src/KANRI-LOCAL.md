@@ -135,7 +135,7 @@ Open **Board menu → Project overview** to see deadlines, blockers, and ready c
 
 **Board menu → Agent work queue** shows unfinished cards assigned to the agent. **Start** opens an editable brief and **Send instruction** sends it to your selected provider. Blocked cards stay in the queue until their blockers are complete. **Waiting for you** means there is a reply to review. Use **Follow up** to send another instruction. Replies remain in card comments.
 
-Use **Board menu → Project notes** for a local project brief, decisions, and reference links. Select **Add notes** or **Edit notes**, then **Save notes**. Markdown supports headings, lists, and web links. The notes are included in Kanri board exports.
+Open **Board menu → Project notes** for the board’s notebook. Select **New note** for a separate meeting note, decision, or set of links. Use **Search notes** to find notes by title or content. **Write** has Markdown formatting controls and **Preview** shows the result. Changes save automatically. Existing single-note boards open with their old text as the first note. Notebook pages stay local and are included in Kanri board exports and recovery snapshots.
 
 The **Linked cards** shortcut at the top of a card opens its relationship section. A parent card also shows its subcard progress on the board. Select that progress badge to open its links.
 

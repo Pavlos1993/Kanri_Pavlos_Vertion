@@ -118,7 +118,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Project overview, agent queue, and notes</summary>
-            <p class="mt-2">Open Project overview from the board menu to see deadlines, blockers, and ready cards. Agent work queue shows unfinished cards assigned to the agent. Select Start to review and send a brief. Select a card title to open its replies. Project notes stores a board brief and links locally.</p>
+            <p class="mt-2">Open Project overview from the board menu to see deadlines, blockers, and ready cards. Agent work queue shows unfinished cards assigned to the agent. Select Start to review and send a brief. Select a card title to open its replies.</p>
+          </details>
+          <details class="rounded-md border border-elevation-3 p-2 text-sm">
+            <summary class="cursor-pointer font-semibold">Project notes</summary>
+            <p class="mt-2">Open <strong>Board menu → Project notes</strong>. Create separate notes for the project brief, decisions, and reference links. Search the notebook by title or content. Use the formatting toolbar in <strong>Write</strong> and check the result in <strong>Preview</strong>. Notes save automatically and are included with board exports and recovery snapshots.</p>
           </details>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Search across boards</summary>

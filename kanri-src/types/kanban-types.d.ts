@@ -1,3 +1,4 @@
+import type { ProjectNote } from "@/utils/projectNotes";
 import type { CardTimeBlock } from "@/utils/cardTimeBlock";
 import type { Milestone, ProjectKind, ProjectPage, Routine } from "@/utils/projectWorkspace";
 /* SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>
@@ -101,6 +102,7 @@ export declare interface Board {
   cardTemplates?: Card[];
   cardWorkflowButtons?: CardWorkflowButton[];
   projectNotes?: string;
+  projectNotebook?: ProjectNote[];
   projectGoal?: string;
   projectKind?: ProjectKind;
   projectPages?: ProjectPage[];

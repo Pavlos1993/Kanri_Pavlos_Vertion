@@ -125,9 +125,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       <span role="status">{{ undoStatus }}</span>
       <button v-if="undoLabel && undoStatus === undoLabel" type="button" class="rounded-md bg-elevation-2 px-2 py-1 font-semibold" @click="applyBoardUndo()">Undo</button>
     </div>
-    <div :inert="editCardModalVisible" :class="{ 'kanri-map-workspace': boardView === 'map' }">
+    <div :inert="editCardModalVisible" :class="{ 'kanri-structured-workspace': boardView === 'map' || boardView === 'notes' }">
       <div class="kanri-board-toolbar z-50 rounded-xl p-2.5"
-        :class="boardView === 'map' ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
+        :class="boardView === 'map' || boardView === 'notes' ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
         <h1
           v-if="!boardTitleEditing"
           class="mb-1 w-full truncate rounded-md bg-transparent px-1 text-xl font-semibold tracking-tight"
@@ -299,9 +299,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <KanbanAgentQueue :items="agentQueue" :agent-name="board.agentName || 'ChatGPT'"
           @open-card="openRelatedCard" @start="startQueuedCard" />
       </div>
-      <div v-else-if="boardView === 'notes'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanProjectNotes :key="board.id" :notes="board.projectNotes" @save="saveProjectNotes" />
-      </div>
+      <KanbanProjectNotes v-else-if="boardView === 'notes'" :key="board.id"
+        :notes="notebook" :save-note="saveProjectNote" :delete-note="deleteProjectNote" />
       <div v-else-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
         <KanbanGitHistory :settings="board.gitHistory" @update:settings="setGitHistory" />
       </div>
@@ -530,6 +529,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import KanbanProjectNotes from "@/components/kanban/ProjectNotes.vue";
+import { projectNotebook, type ProjectNote } from "@/utils/projectNotes";
 import KanbanBoardMenu, { type BoardMenuGroup } from "@/components/kanban/BoardMenu.vue";
 import KanbanBoardRecovery from "@/components/kanban/BoardRecovery.vue";
 import { BoardUndo, boardState } from "@/utils/boardUndo";
@@ -759,9 +760,23 @@ function openCardLinks(columnId: string, card: Card) {
   showCardLinks.value = true;
 }
 
-function saveProjectNotes(text: string) {
-  board.value.projectNotes = text.trim().slice(0, 16000) || undefined;
-  void updateStorage();
+const notebook = computed(() => projectNotebook(board.value));
+
+function writeNotebook(notes: ProjectNote[], checkpoint = false) {
+  board.value.projectNotebook = notes;
+  delete board.value.projectNotes;
+  return updateStorage(undefined, undefined, checkpoint) ?? Promise.resolve(false);
+}
+
+function saveProjectNote(note: ProjectNote) {
+  const exists = notebook.value.some((entry) => entry.id === note.id);
+  return writeNotebook(exists
+    ? notebook.value.map((entry) => entry.id === note.id ? note : entry)
+    : [note, ...notebook.value]);
+}
+
+function deleteProjectNote(id: string) {
+  return writeNotebook(notebook.value.filter((note) => note.id !== id), true);
 }
 const blockedIds = computed(() => blockedCards(cardIndex.value));
 const blockerLabels = computed(() => new Map<string, string[]>([...blockedIds.value].map((id) => {
@@ -2715,11 +2730,12 @@ const updateStorage = (label?: string, group?: string, checkpoint = label === "A
   lastBoardState = next;
   board.value.lastEdited = new Date();
   boards.value[index] = board.value;
-  return store.writeBoards(boards.value, { checkpoint }).catch((error: unknown) => {
+  return store.writeBoards(boards.value, { checkpoint }).then(() => true).catch((error: unknown) => {
     undoHistory.clear();
     refreshUndoLabels();
     announceUndo("Could not save board changes");
     console.warn(error);
+    return false;
   });
 };
 
@@ -2883,7 +2899,7 @@ const getGhostParent = () => {
 </script>
 
 <style scoped>
-.kanri-map-workspace {
+.kanri-structured-workspace {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
