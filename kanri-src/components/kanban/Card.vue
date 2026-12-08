@@ -19,7 +19,6 @@ limitations under the License.
   <ContextMenuRoot>
     <ContextMenuTrigger as-child>
       <div
-        ref="cardRef"
         :class="[
           name === '---' ? 'separator-card' : zoomClass,
           cardBackgroundColor.startsWith('#') ? '' : cardBackgroundColor,
@@ -65,23 +64,20 @@ limitations under the License.
             />
           </div>
 
-          <ClickCounter
+          <button
             v-if="name !== '---'"
-            class="cursor-pointer"
-            @double-click="deleteCardWithAnimation(card.id)"
-            @single-click="deleteCardWithConfirmation(card.id)"
+            type="button"
+            class="rounded-sm"
+            :aria-label="$t('components.kanban.card.archiveCardAction')"
+            :title="$t('components.kanban.card.archiveCardAction')"
+            @click.stop="requestArchive"
           >
-            <button
-              type="button"
-              class="rounded-sm"
-              :aria-label="$t('components.kanban.card.deleteCardAction')"
-            >
-              <XMarkIcon
-                class="text-accent-hover mt-[4px] size-4"
-                :class="[cardTextColor, iconSizeClass]"
-              />
-            </button>
-          </ClickCounter>
+            <ArchiveBoxIcon
+              class="text-accent-hover mt-[4px] size-4"
+              :class="[cardTextColor, iconSizeClass]"
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <span v-if="blocked" class="mb-1 self-start rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-950">Blocked</span>
@@ -180,11 +176,11 @@ limitations under the License.
           {{ $t("general.duplicateAction") }}
         </ContextMenuItem>
         <ContextMenuItem
-          value="Delete"
+          value="Archive"
           class="bg-elevation-2-hover flex w-full cursor-pointer flex-row items-center rounded-md px-4 py-1.5 pl-[25px]"
-          @click="deleteCardWithConfirmation(card.id)"
+          @select="requestArchive"
         >
-          {{ $t("general.deleteAction") }}
+          {{ $t("components.kanban.card.archiveCardAction") }}
         </ContextMenuItem>
       </ContextMenuContent>
     </ContextMenuPortal>
@@ -197,7 +193,7 @@ import type { Card, TrelloMember } from "@/types/kanban-types";
 
 import { useTauriStore } from "@/stores/tauriStore";
 import { getContrast } from "~/utils/colorUtils";
-import { XMarkIcon } from "@heroicons/vue/24/solid";
+import { ArchiveBoxIcon } from "@heroicons/vue/24/solid";
 import {
   PhCheckCircle,
   PhChecks,
@@ -234,12 +230,7 @@ const emit = defineEmits<{
   (e: "enableDragging"): void;
   (e: "openEditCardModal", card: Card): void;
   (e: "openLinks"): void;
-  (e: "removeCard", id: string | undefined): void;
-  (
-    e: "removeCardWithConfirmation",
-    cardId: string | undefined,
-    cardRef: Ref<HTMLDivElement | null>
-  ): void;
+  (e: "requestArchive", cardId: string): void;
   (e: "setCardTitle", cardId: string | undefined, name: string): void;
   (e: "duplicateCard", cardId: string | undefined): void;
 }>();
@@ -249,7 +240,6 @@ const globalSettingsStore = useSettingsStore();
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const savedColors: Ref<any> = ref(null); // TODO: add types for saved theme in board
-const cardRef: Ref<HTMLDivElement | null> = ref(null);
 
 const name = ref(props.card.name);
 const description = ref(props.card.description);
@@ -498,31 +488,8 @@ const dueDateOverdue = computed(() => {
   return false;
 });
 
-const deleteCardWithConfirmation = (id: string | undefined) => {
-  /*
-    TODO: rewrite this, we are passing a ref through an emit which works for this usecase of DOM manipulation but might break reactivity
-    need to figure out a better way to handle this, especially because we go back and forth between the card component and the parent
-    (how this works at the moment: click x -> emit removeCardWithConfirmation -> parent component opens confirmation modal and checks if we actually want the deletion -> if yes, manipulate the DOM of the card component and then delete the card)
-  */
-
-  if (id) {
-    // eslint-disable-next-line vue/no-ref-as-operand
-    emit("removeCardWithConfirmation", id, cardRef);
-  }
-};
-
-const deleteCardWithAnimation = (id: string | undefined) => {
-  if (!cardRef.value) return;
-
-  const oldClasses = cardRef.value.classList.value;
-  cardRef.value.classList.value = oldClasses + " card-hidden";
-
-  setTimeout(() => {
-    emit("removeCard", id);
-
-    if (!cardRef.value) return;
-    cardRef.value.classList.value = oldClasses;
-  }, 250);
+const requestArchive = () => {
+  if (props.card.id && name.value !== "---") emit("requestArchive", props.card.id);
 };
 
 const enableCardEditMode = () => {
@@ -554,18 +521,6 @@ const updateCardName = () => {
 </script>
 
 <style scoped>
-.kanban-card {
-  transition-duration: 550ms;
-  transition-timing-function: ease-out;
-  transition-property: opacity, text-decoration;
-  opacity: 100%;
-}
-
-.kanban-card.card-hidden {
-  opacity: 0%;
-  text-decoration: line-through;
-}
-
 .separator-card {
   margin-bottom: 0 !important;
   gap: 0.25rem !important;

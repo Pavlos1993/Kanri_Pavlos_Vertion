@@ -145,7 +145,7 @@ watch([() => props.settings?.repository, selected], async ([repository, commit],
 <style scoped>
 /* Hallmark v2.0.0 | shape: app screen | theme: Kanri | signature: commit graph */
 /* Critique: Keep branch continuity aligned with row height and keep details beside history. */
-.git-history { max-width: 90rem; margin-inline: auto; border: 1px solid var(--desktop-edge); border-radius: 0.75rem; padding: 1rem; }
+.git-history { border: 1px solid var(--desktop-edge); border-radius: 0.75rem; padding: 1rem; }
 .git-header, .git-actions { display: flex; flex-wrap: wrap; align-items: start; gap: 0.5rem; }
 .git-header { justify-content: space-between; }
 .git-path, .git-detail { overflow-wrap: anywhere; min-width: 0; }

@@ -1,5 +1,5 @@
 <template>
-  <main class="workspace-search mx-auto max-w-4xl space-y-4 px-3 py-5 sm:px-6">
+  <main class="kanri-page kanri-page-readable workspace-search space-y-4">
     <h1 class="text-2xl font-semibold">Search cards</h1>
 
     <section class="space-y-3 rounded-xl border border-elevation-3 bg-elevation-1 p-3 sm:p-4" aria-label="Search and filters">

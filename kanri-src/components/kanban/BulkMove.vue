@@ -1,5 +1,5 @@
 <template>
-  <section class="kanri-desktop-panel bg-elevation-1 max-w-3xl space-y-3 p-4">
+  <section class="kanri-desktop-panel bg-elevation-1 space-y-3 p-4">
     <h2 class="flex items-center gap-2 text-xl font-semibold"><PhArrowsLeftRight class="size-5" aria-hidden="true" /> Bulk move</h2>
     <div class="flex flex-wrap items-center gap-2">
       <ThemedPicker :options="options" v-model="target" label="Move selected cards to" placeholder="Choose destination list" />

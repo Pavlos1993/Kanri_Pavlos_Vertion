@@ -1,5 +1,5 @@
 <template>
-  <section class="recovery mx-auto max-w-4xl rounded-xl border border-elevation-3 bg-elevation-1 p-4 text-normal sm:p-5" aria-labelledby="recovery-heading">
+  <section class="recovery rounded-xl border border-elevation-3 bg-elevation-1 p-4 text-normal sm:p-5" aria-labelledby="recovery-heading">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 id="recovery-heading" class="flex items-center gap-2 text-xl font-semibold">

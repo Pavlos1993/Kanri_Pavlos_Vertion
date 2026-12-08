@@ -292,3 +292,15 @@
     outline-color: Highlight;
   }
 }
+
+
+.kanri-page {
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kanri-page-readable {
+  max-width: 76rem;
+  margin-inline: auto;
+}

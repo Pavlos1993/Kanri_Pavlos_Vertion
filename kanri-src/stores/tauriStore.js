@@ -23,6 +23,7 @@ import { defineStore } from "pinia";
 import { markRaw } from "vue";
 import { LazyStore } from "@tauri-apps/plugin-store";
 
+import { pruneBoardArchive, removeFromBoardArchive } from "@/utils/boardArchive";
 import { activeSnapshots, collectSnapshots, snapshotKey } from "@/utils/boardRecovery";
 
 class KanriStore extends LazyStore {
@@ -31,7 +32,18 @@ class KanriStore extends LazyStore {
   #history;
 
   get(key) {
-    if (key === "boards") return this.#boardWrites.then(() => super.get(key));
+    if (key === "boards") {
+      return this.#queueBoardWrite(async () => {
+        const boards = await super.get(key);
+        if (!boards) return boards;
+        const now = Date.now();
+        const retained = boards.map((board) => pruneBoardArchive(board, now));
+        if (retained.some((board, index) => board !== boards[index])) {
+          await this.#commitBoards(retained, false);
+        }
+        return retained;
+      });
+    }
     if (key === snapshotKey) {
       return this.#boardWrites.then(async () => activeSnapshots(await this.#readHistory()));
     }
@@ -43,10 +55,10 @@ class KanriStore extends LazyStore {
     return this.writeBoards(value);
   }
 
-  writeBoards(boards, { checkpoint = false } = {}) {
+  writeBoards(boards, { checkpoint = false, archiveDeletion } = {}) {
     // Capture before the caller can mutate its reactive boards again.
     const next = JSON.parse(JSON.stringify(boards));
-    return this.#queueBoardWrite(() => this.#commitBoards(next, checkpoint));
+    return this.#queueBoardWrite(() => this.#commitBoards(next, checkpoint, archiveDeletion));
   }
 
   appendBoard(board) {
@@ -74,10 +86,15 @@ class KanriStore extends LazyStore {
     return this.#history ??= await super.get(snapshotKey) ?? [];
   }
 
-  async #commitBoards(next, checkpoint) {
-    const previous = await this.#readBoards();
+  async #commitBoards(next, checkpoint, archiveDeletion) {
+    const now = Date.now();
+    next = next.map((board) => pruneBoardArchive(board, now));
+    const previous = (await this.#readBoards()).map((board) => {
+      const retained = pruneBoardArchive(board, now);
+      return archiveDeletion ? removeFromBoardArchive(retained, archiveDeletion) : retained;
+    });
     const history = await this.#readHistory();
-    const snapshots = collectSnapshots(history, previous, next, checkpoint);
+    const snapshots = collectSnapshots(history, previous, next, checkpoint, now);
     try {
       if (snapshots !== history) {
         await super.set(snapshotKey, snapshots);

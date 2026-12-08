@@ -28,7 +28,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     "
   >
     <template #content>
-      <main class="min-w-[28rem] max-w-[30rem]">
+      <main class="w-[min(30rem,calc(100dvw-4.5rem))] break-words">
         <div class="flex flex-row items-start justify-between">
           <h1 class="pointer-events-auto pr-5 text-2xl font-bold">
             {{ title || $t("modal.confirmation.sure") }}
@@ -43,7 +43,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </p>
         <section
           id="buttons"
-          class="mt-8 flex w-full flex-row items-center justify-end gap-8"
+          class="mt-8 flex w-full flex-wrap items-center justify-end gap-3"
         >
           <button
             class="text-accent-hover transition-button"

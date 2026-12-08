@@ -19,8 +19,8 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
 <template>
-  <div class="flex w-[48rem] flex-col gap-4">
-    <div id="color-row" class="flex flex-row items-center justify-between">
+  <div class="flex w-full max-w-[48rem] flex-col gap-4">
+    <div id="color-row" class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.optionAccentColor")
       }}</label>
@@ -30,7 +30,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.optionPrimaryTextColor")
       }}</label>
@@ -40,7 +40,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.optionButtonTextColor")
       }}</label>
@@ -54,7 +54,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.optionPrimaryBackgroundColor")
       }}</label>
@@ -64,7 +64,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.option1stElevationColor")
       }}</label>
@@ -74,7 +74,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.option2ndElevationColor")
       }}</label>
@@ -84,7 +84,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
     </div>
 
-    <div class="flex flex-row items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.option3rdElevationColor")
       }}</label>

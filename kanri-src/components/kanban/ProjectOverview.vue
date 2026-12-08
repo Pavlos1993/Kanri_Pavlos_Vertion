@@ -2,7 +2,7 @@
   <section class="kanri-desktop-panel bg-elevation-1 space-y-4 p-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-xl font-semibold">Project overview</h2>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button type="button" class="bg-elevation-2 rounded-md px-3 py-1 text-sm" @click="emit('navigate', 'agentQueue')">Agent work queue</button>
         <button type="button" class="bg-elevation-2 rounded-md px-3 py-1 text-sm" @click="emit('navigate', 'notes')">Project notes</button>
       </div>

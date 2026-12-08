@@ -6,6 +6,8 @@ Open **Help** from the app sidebar for guides to boards, Trello sync, maps, AI, 
 
 In **Settings → Theme**, browse board previews for Harbor Glass, Amber Dusk, Moss & Stone, and Rose Paper. The chosen theme applies across Brewlane.
 
+Archived cards and lists can be restored for 30 days under **Board menu → Archive**. **Delete permanently** removes the local copy before then. Trello retains its own copy, and earlier board snapshots follow the separate recovery retention policy.
+
 ## Screenshots
 
 Screenshots show sample projects and a demonstration agent conversation.

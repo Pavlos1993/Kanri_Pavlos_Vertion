@@ -1,5 +1,5 @@
 <template>
-  <main class="px-3 py-5 sm:px-6">
+  <main class="kanri-page kanri-page-readable">
     <KanbanBoardRecovery />
   </main>
 </template>

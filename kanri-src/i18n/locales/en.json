@@ -170,6 +170,8 @@
       },
       "card": {
         "deleteCardAction": "Delete card",
+        "archiveCardAction": "Archive card",
+        "archiveCardConfirmation": "Move ‘{cardName}’ to the board archive? You can restore it from the board menu.",
         "deleteCardConfirmation": "Are you sure you want to delete the card '{cardName}'? This action is irreversible."
       },
       "searchBar": {

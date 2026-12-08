@@ -19,7 +19,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
 <template>
-  <main id="settings" class="overflow-auto pl-8 pt-6">
+  <main id="settings" class="kanri-page overflow-auto">
     <ModalConfirmation
       v-show="deleteBoardModalVisible"
       :close-button-text="$t('general.cancelAction')"
@@ -132,7 +132,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         $t("pages.settings.preferencesSubtext")
       }}</span>
 
-      <div class="mt-4 flex w-[48rem] flex-row items-start justify-between">
+      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesZoomHeading") }}
@@ -144,7 +144,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <KanbanZoomAdjustment v-model="columnZoomLevel" />
       </div>
 
-      <div class="mt-4 flex w-[48rem] flex-row items-start justify-between">
+      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesAddToTopButtonHeading") }}
@@ -155,7 +155,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
         <SwitchRoot
           v-model:checked="addToTopCheckbox"
-          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
           @update:checked="toggleAddToTopButton"
         >
           <SwitchThumb
@@ -164,7 +164,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </SwitchRoot>
       </div>
 
-      <div class="mt-4 flex w-[48rem] flex-row items-start justify-between">
+      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesDisplayNumberOfCardsHeading") }}
@@ -175,7 +175,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
         <SwitchRoot
           v-model:checked="displayCardCountCheckbox"
-          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
           @update:checked="toggleDisplayCardCount"
         >
           <SwitchThumb
@@ -184,7 +184,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </SwitchRoot>
       </div>
 
-      <div class="mt-4 flex w-[48rem] flex-row items-start justify-between">
+      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesDefaultRelativeDueDatesHeading") }}
@@ -195,7 +195,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
         <SwitchRoot
           v-model:checked="globalSettingsStore.defaultRelativeDueDatesEnabled"
-          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+          class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
           @update:checked="toggleDefaultRelativeDueDates"
         >
           <SwitchThumb
@@ -213,7 +213,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </h2>
 
       <div class="flex flex-col gap-4">
-        <div class="flex w-[48rem] flex-row items-start justify-between">
+        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.languageSelectorHeading") }}
@@ -228,7 +228,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <LanguageSelector />
         </div>
 
-        <div class="flex w-[48rem] flex-row items-start justify-between">
+        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.miscellaneousAnimationsHeading") }}
@@ -239,7 +239,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </div>
           <SwitchRoot
             v-model:checked="globalSettingsStore.animationsEnabled"
-            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
             @update:checked="toggleAnimations"
           >
             <SwitchThumb
@@ -248,7 +248,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </SwitchRoot>
         </div>
 
-        <div class="flex w-[48rem] flex-row items-start justify-between">
+        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.miscellaneousAutostartHeading") }}
@@ -259,7 +259,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </div>
           <SwitchRoot
             v-model:checked="autostartCheckbox"
-            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
             @update:checked="toggleAutostart"
           >
             <SwitchThumb
@@ -278,8 +278,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </NuxtLink>
         </div>
 
-        <div class="flex w-[48rem] flex-row items-start justify-between">
-          <div class="mb-8 flex w-[48rem] flex-row items-start justify-between">
+        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
+          <div class="mb-8 flex w-full max-w-[48rem] items-start justify-between gap-3">
             <div>
               <h3 class="text-lg">
                 {{ $t("pages.settings.miscellaneousDeleteAllDataHeading") }}

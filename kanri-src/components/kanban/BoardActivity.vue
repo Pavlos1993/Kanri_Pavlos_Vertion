@@ -1,5 +1,5 @@
 <template>
-  <section class="kanri-desktop-panel bg-elevation-1 max-w-3xl p-4">
+  <section class="kanri-desktop-panel bg-elevation-1 p-4">
     <h2 class="flex items-center gap-2 text-xl font-semibold">
       <PhClockCounterClockwise class="size-5" aria-hidden="true" /> Activity log
     </h2>

@@ -176,8 +176,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           @disable-dragging="disableDragging"
           @enable-dragging="enableDragging"
           @open-edit-card-modal="openEditCardModal"
-          @remove-card="removeCard"
-          @remove-card-with-confirmation="removeCardWithConfirmation"
+          @request-archive="emit('requestCardArchive', props.id, $event)"
           @set-card-title="setCardTitle"
           @duplicate-card="duplicateCard"
         />
@@ -294,12 +293,7 @@ const emit = defineEmits<{
   (e: "enableDragging"): void;
   (e: "openEditCardModal", columnId: string, el: Card): void;
   (e: "openCardLinks", columnId: string, card: Card): void;
-  (
-    e: "removeCardWithConfirmation",
-    columnId: string,
-    cardId: string | undefined,
-    cardRef: Ref<HTMLDivElement | null>
-  ): void;
+  (e: "requestCardArchive", columnId: string, cardId: string): void;
   (e: "removeColumn", columnId: string): void;
   (e: "archiveColumn", columnId: string): void;
   (e: "removeColumnNoConfirmation", columnId: string): void;
@@ -828,22 +822,6 @@ const scrollCardIntoView = () => {
   if (!cards || cards.length === 0) return;
 
   cards[cards.length - 1].scrollIntoView({ behavior: "smooth" });
-};
-
-const removeCardWithConfirmation = (
-  cardId: string | undefined,
-  cardRef: Ref<HTMLDivElement | null>
-) => {
-  emit("removeCardWithConfirmation", props.id, cardId, cardRef);
-};
-
-const removeCard = (id: string | undefined) => {
-  const index = cards.value.findIndex((card) => card.id === id);
-
-  if (index !== -1) {
-    cards.value.splice(index, 1);
-    updateStorage();
-  }
 };
 
 const setCardTitle = (cardId: string | undefined, name: string) => {

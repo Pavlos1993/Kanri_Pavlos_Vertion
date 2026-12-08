@@ -112,13 +112,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @confirmAction="columnRemoveDialog.confirm(true)"
     />
     <ModalConfirmation
-      v-show="removeCardModalVisible"
-      close-button-text="Cancel"
-      confirm-button-text="Delete"
-      description="Are you sure you want to delete this card? This action is irreverisble."
-      :title="$t('components.kanban.card.deleteCardAction') + '?'"
-      @closeModal="cardRemoveDialog.cancel()"
-      @confirmAction="cardRemoveDialog.confirm(true)"
+      v-show="archiveCardModalVisible"
+      :close-button-text="$t('general.cancelAction')"
+      :confirm-button-text="$t('components.kanban.card.archiveCardAction')"
+      :title="$t('components.kanban.card.archiveCardAction')"
+      @closeModal="cardArchiveDialog.cancel()"
+      @confirmAction="cardArchiveDialog.confirm(true)"
     />
 
     <div v-if="undoStatus" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-xl border border-elevation-3 bg-elevation-1 px-4 py-2 text-sm text-normal shadow-lg">
@@ -313,7 +312,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           :card-ids="routeCardIds" :focus-place="mapFocusPlace" @update:places="saveBoardPlaces"
           @open-card="openEditCardModal" @import-gpx="saveGpxImport" @save-route="saveBoardRoute" @create-route-cards="createRouteCards" />
       </div>
-      <div v-else-if="boardView === 'overview'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'overview'" class="kanri-project-pane">
         <KanbanProjectOverview :entries="cardEntries" :blocked="blockedIds" :now="boardTime"
           :routes="board.mapEnabled ? board.mapRoutes ?? [] : []" :repository="board.gitHistory?.repository"
           @open-card="openRelatedCard" @navigate="boardView = $event" />
@@ -323,37 +322,38 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         @open-card="openRelatedCard" @start="startQueuedCard" />
       <KanbanProjectNotes v-else-if="boardView === 'notes'" :key="board.id"
         :notes="notebook" :save-note="saveProjectNote" :delete-note="deleteProjectNote" />
-      <div v-else-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'git'" class="kanri-project-pane">
         <KanbanGitHistory :settings="board.gitHistory" @update:settings="setGitHistory" />
       </div>
-      <div v-else-if="boardView === 'celebrations'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'celebrations'" class="kanri-project-pane">
         <KanbanCelebrationSettings
           :columns="activeColumns"
           @change="setListCelebration"
           @preview="listCelebration?.play($event)"
         />
       </div>
-      <div v-else-if="boardView === 'workflow'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'workflow'" class="kanri-project-pane">
         <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" />
       </div>
-      <div v-else-if="boardView === 'bulk'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'bulk'" class="kanri-project-pane">
         <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
       </div>
-      <div v-else-if="boardView === 'timeline'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'timeline'" class="kanri-project-pane">
         <KanbanBoardTimeline :rows="matchingRows" :blockers="blockerLabels" @open-card="openEditCardModal" />
       </div>
-      <div v-else-if="boardView === 'activity'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'activity'" class="kanri-project-pane">
         <KanbanBoardActivity :columns="board.columns" @open-card="openEditCardModal" />
       </div>
-      <div v-else-if="boardView === 'recovery'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="boardView === 'recovery'" class="kanri-project-pane">
         <KanbanBoardRecovery :board-id="board.id" @restored="boards.push($event)" />
       </div>
-      <div v-else-if="managementMode" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
+      <div v-else-if="managementMode" class="kanri-project-pane">
         <KanbanBoardManage
           :board="board"
           :mode="managementMode"
           @restoreList="restoreList"
           @restoreCard="restoreCard"
+          @deleteArchived="deleteArchivedItem"
           @useTemplate="useTemplate"
           @removeTemplate="removeTemplate"
           @addField="addField"
@@ -363,7 +363,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
       <div
         v-else-if="boardView === 'calendar'"
-        class="kanri-board-content h-screen overflow-auto px-4 pb-8"
+        class="kanri-project-pane"
       >
         <KanbanBoardCalendar
           :key="board.id"
@@ -377,7 +377,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
       <div
         v-else-if="boardView === 'table'"
-        class="kanri-board-content h-screen overflow-auto px-4 pb-8"
+        class="kanri-project-pane"
       >
         <div class="mb-2 flex flex-wrap items-center justify-end gap-2">
           <p v-if="checklistPdfStatus" role="status" class="text-sm">{{ checklistPdfStatus }}</p>
@@ -522,7 +522,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                     @disableDragging="draggingEnabled = false"
                     @enableDragging="draggingEnabled = true"
                     @openEditCardModal="openEditCardModal"
-                    @removeCardWithConfirmation="removeCardWithConfirmation"
+                    @request-card-archive="confirmCardArchive"
                     @removeColumn="openColumnRemoveDialog(column.id)"
                     @archiveColumn="archiveList"
                     @removeColumnNoConfirmation="removeColumn"
@@ -553,6 +553,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import { pruneBoardArchive, removeFromBoardArchive, type ArchiveDeletion } from "@/utils/boardArchive";
 import KanbanProjectNotes from "@/components/kanban/ProjectNotes.vue";
 import { projectNotebook, type ProjectNote } from "@/utils/projectNotes";
 import KanbanBoardMenu, { type BoardMenuGroup } from "@/components/kanban/BoardMenu.vue";
@@ -717,7 +718,7 @@ const boardHeaderStyle = computed(() => boardToolbarHeight.value
   ? { "--kanri-board-toolbar-height": `${boardToolbarHeight.value}px` }
   : undefined);
 const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "recovery" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
-const usesStructuredWorkspace = computed(() => ["map", "notes", "agentQueue"].includes(boardView.value));
+const usesStructuredWorkspace = computed(() => boardView.value !== "board");
 const managementMode = computed(() => {
   const view = boardView.value;
   return view === "archive" || view === "templates" || view === "fields" ? view : undefined;
@@ -1735,14 +1736,14 @@ const currentlyActiveCardInfo: {
 } = reactive({ card: null, columnId: "" });
 
 const removeColumnModalVisible = ref(false);
-const removeCardModalVisible = ref(false);
+const archiveCardModalVisible = ref(false);
 const deleteBoardModalVisible = ref(false);
 const renameBoardModalVisible = ref(false);
 
 const editTagModalVisible = ref(false);
 
 const columnRemoveDialog = useConfirmDialog(removeColumnModalVisible);
-const cardRemoveDialog = useConfirmDialog(removeCardModalVisible);
+const cardArchiveDialog = useConfirmDialog(archiveCardModalVisible);
 
 const wallpaperImage = computed(() => {
   const trelloImage = board.value.trelloBackground?.image;
@@ -2289,7 +2290,7 @@ function archiveCard(columnId: string, cardId?: string) {
     columnId,
     cardId,
     (card) => {
-      card.archivedAt = new Date().toISOString();
+      card.archivedAt ??= new Date().toISOString();
     },
     "archived"
   );
@@ -2309,6 +2310,21 @@ function restoreCard(columnId: string, cardId?: string) {
     "restored"
   );
 }
+
+function deleteArchivedItem(columnId: string, cardId?: string) {
+  const target = { boardId: board.value.id, columnId, cardId };
+  const retained = removeFromBoardArchive(board.value, target);
+  if (retained === board.value) return;
+  board.value.columns = retained.columns;
+  void updateStorage(undefined, undefined, false, target);
+}
+
+watch(boardTime, (now) => {
+  const retained = pruneBoardArchive(board.value, now.getTime());
+  if (retained === board.value) return;
+  board.value.columns = retained.columns;
+  void updateStorage();
+});
 
 function archiveList(columnId: string) {
   const column = activeColumns.value.find((entry) => entry.id === columnId);
@@ -2493,44 +2509,19 @@ const closeEditCardModal = () => {
   emitter.emit("columnDraggingOn");
 };
 
-const removeCardWithConfirmation = async (
-  columnId: string,
-  cardId: string | undefined,
-  cardRef: Ref<HTMLElement | null>
-) => {
-  const cards = board.value.columns.filter((obj: Column) => {
-    return obj.id === columnId;
-  })[0].cards;
-
-  const cardIndex = cards.findIndex((c) => c.id === cardId);
-  if (cardIndex === -1) {
-    return;
-  }
-
-  const card = cards[cardIndex];
+const confirmCardArchive = async (columnId: string, cardId: string) => {
+  const card = board.value.columns.find((column) => column.id === columnId)
+    ?.cards.find((entry) => entry.id === cardId);
+  if (!card || card.archivedAt) return;
 
   emitter.emit("openModalWithCustomDescription", {
-    description: t("components.kanban.card.deleteCardConfirmation", {
+    description: t("components.kanban.card.archiveCardConfirmation", {
       cardName: card.name,
     }),
   });
 
-  const { isCanceled } = await cardRemoveDialog.reveal();
-  if (!isCanceled) {
-    if (!cardRef.value) return;
-
-    const oldClasses = cardRef.value.classList.value;
-    cardRef.value.classList.value = oldClasses + " card-hidden";
-
-    setTimeout(() => {
-      const column = findObjectById<Column>(board.value.columns, columnId);
-      column.cards.splice(cardIndex, 1);
-      updateColumnProperties(column);
-
-      if (!cardRef.value) return;
-      cardRef.value.classList.value = oldClasses;
-    }, 250);
-  }
+  const { isCanceled } = await cardArchiveDialog.reveal();
+  if (!isCanceled) archiveCard(columnId, cardId);
 
   draggingEnabled.value = true;
   emitter.emit("columnDraggingOn");
@@ -2708,6 +2699,7 @@ async function commitTrelloBoard(next: Board) {
       JSON.stringify(saved[index]) !== JSON.stringify(board.value)) {
     throw new Error("Kanri changed while syncing. Wait for the next check.");
   }
+  next = pruneBoardArchive(next);
   next.lastEdited = new Date().toISOString();
   saved[index] = next;
   await store.writeBoards(saved, { checkpoint: true });
@@ -2718,7 +2710,9 @@ async function commitTrelloBoard(next: Board) {
   board.value = next;
 }
 
-const updateStorage = (label?: string, group?: string, checkpoint = label === "Agent changes") => {
+const updateStorage = (
+  label?: string, group?: string, checkpoint = label === "Agent changes", archiveDeletion?: ArchiveDeletion,
+) => {
   const index = boards.value.findIndex((entry) => entry.id === board.value.id);
   if (index < 0) return;
   const next = boardState(board.value);
@@ -2735,7 +2729,7 @@ const updateStorage = (label?: string, group?: string, checkpoint = label === "A
   lastBoardState = next;
   board.value.lastEdited = new Date();
   boards.value[index] = board.value;
-  return store.writeBoards(boards.value, { checkpoint }).then(() => true).catch((error: unknown) => {
+  return store.writeBoards(boards.value, { checkpoint, archiveDeletion }).then(() => true).catch((error: unknown) => {
     undoHistory.clear();
     refreshUndoLabels();
     announceUndo("Could not save board changes");
@@ -2911,6 +2905,15 @@ const getGhostParent = () => {
   min-width: 0;
   overflow: auto;
   padding: 0.75rem 1rem 1rem;
+}
+
+.kanri-project-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-bottom: 0.25rem;
 }
 
 .kanri-map-content {

@@ -53,6 +53,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                 <p>On a short window, scroll inside the menu to see the rest. Use the arrow keys to move, Enter to select, and Escape to close.</p>
 
                 <p>To pin a project view, hover its menu row or focus it with the keyboard. Select the pin to add or remove that shortcut from the board header.</p>
+                <p>Archived cards and lists can be restored from <strong>Board menu → Archive</strong> for 30 days. Choose <strong>Delete permanently</strong> to remove the local copy sooner. If the board is linked, this archive action leaves the Trello copy available in Trello.</p>
               </div>
             </details>
             <details class="help-article">

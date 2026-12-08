@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <template>
-  <div class="text-normal max-w-3xl space-y-4">
+  <div class="text-normal w-full min-w-0 space-y-4">
     <section v-if="mode === 'archive'" class="manage-panel">
       <h2>Archive</h2>
+      <p class="text-dim-1 text-sm">Cards and lists are removed {{ archiveRetentionDays }} days after they were archived. Deleting here removes the Brewlane copy.</p>
       <p
         v-if="!archivedLists.length && !archivedCards.length"
         class="text-dim-1"
@@ -11,33 +12,40 @@
       </p>
       <ul class="space-y-2">
         <li v-for="column in archivedLists" :key="column.id" class="manage-row">
-          <span>List · {{ column.title }}</span>
-          <button
-            type="button"
-            class="manage-button"
-            @click="emit('restoreList', column.id)"
-          >
-            Restore list
-          </button>
+          <div class="manage-item">
+            <span>{{ column.title }}</span>
+            <small class="text-dim-1">Archived list</small>
+          </div>
+          <div class="manage-actions">
+            <button type="button" class="manage-button" @click="emit('restoreList', column.id)">Restore list</button>
+            <button type="button" class="manage-button manage-delete" @click="pendingDelete = { columnId: column.id, name: column.title }">Delete permanently</button>
+          </div>
         </li>
-        <li
-          v-for="{ card, column } in archivedCards"
-          :key="`${column.id}:${card.id}`"
-          class="manage-row"
-        >
-          <span
-            >{{ card.name }}
-            <small class="text-dim-1">· {{ column.title }}</small></span
-          >
-          <button
-            type="button"
-            class="manage-button"
-            @click="emit('restoreCard', column.id, card.id)"
-          >
-            Restore card
-          </button>
+        <li v-for="{ card, column } in archivedCards" :key="`${column.id}:${card.id}`" class="manage-row">
+          <div class="manage-item">
+            <span>{{ card.name }}</span>
+            <small class="text-dim-1">{{ column.title }}</small>
+          </div>
+          <div class="manage-actions">
+            <button type="button" class="manage-button" @click="emit('restoreCard', column.id, card.id)">Restore card</button>
+            <button v-if="card.id" type="button" class="manage-button manage-delete" @click="pendingDelete = { columnId: column.id, cardId: card.id, name: card.name }">Delete permanently</button>
+          </div>
         </li>
       </ul>
+      <Teleport to=".default-layout">
+        <Modal v-show="pendingDelete" :active="Boolean(pendingDelete)" manage-focus labelled-by="archive-delete-title" @closeModal="pendingDelete = null">
+          <template #content>
+            <div class="manage-confirm">
+              <h2 id="archive-delete-title" class="text-xl font-semibold">Delete permanently?</h2>
+              <p>Remove “{{ pendingDelete?.name }}”{{ pendingDelete?.cardId ? "" : " and all its cards" }} from this board? This cannot be undone. Older versions may be available in Board recovery.</p>
+              <div class="manage-actions justify-end">
+                <button type="button" class="manage-button" @click="pendingDelete = null">Cancel</button>
+                <button type="button" class="manage-button manage-delete" @click="confirmDelete">Delete permanently</button>
+              </div>
+            </div>
+          </template>
+        </Modal>
+      </Teleport>
     </section>
     <section v-else-if="mode === 'templates'" class="manage-panel">
       <h2>Card templates</h2>
@@ -135,6 +143,7 @@
 </template>
 <script setup lang="ts">
 import type { Board, Card, CustomField } from "@/types/kanban-types";
+import { archiveRetentionDays } from "@/utils/boardArchive";
 
 const props = defineProps<{
   board: Board;
@@ -143,12 +152,21 @@ const props = defineProps<{
 const emit = defineEmits<{
   restoreList: [id: string];
   restoreCard: [columnId: string, cardId?: string];
+  deleteArchived: [columnId: string, cardId?: string];
   useTemplate: [template: Card, columnId: string];
   removeTemplate: [cardId?: string];
   addField: [name: string, kind: CustomField["kind"]];
   renameField: [id: string, name: string];
   removeField: [id: string];
 }>();
+
+const pendingDelete = ref<{ columnId: string; cardId?: string; name: string } | null>(null);
+function confirmDelete() {
+  const target = pendingDelete.value;
+  if (!target) return;
+  pendingDelete.value = null;
+  emit("deleteArchived", target.columnId, target.cardId);
+}
 
 const activeLists = computed(() =>
   props.board.columns.filter((column) => !column.archivedAt)
@@ -213,12 +231,38 @@ function renameField(field: CustomField, event: Event) {
 }
 .manage-button {
   background: var(--elevation-3);
-  @apply rounded px-2 py-1 text-sm disabled:opacity-50;
+  @apply min-h-8 rounded px-2 py-1 text-sm disabled:opacity-50;
 }
 .manage-button:hover {
   background: var(--elevation-2);
 }
+.manage-item {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.manage-delete {
+  border: 1px solid var(--desktop-edge);
+  font-weight: 600;
+}
+.manage-confirm {
+  display: grid;
+  gap: 0.75rem;
+  width: min(27rem, calc(100dvw - 4.5rem));
+  overflow-wrap: anywhere;
+}
+.manage-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .manage-input {
+  max-width: 100%;
   background: var(--elevation-3);
   color: var(--text);
   @apply rounded px-2 py-1;

@@ -1,5 +1,5 @@
 <template>
-  <section class="kanri-desktop-panel bg-elevation-1 max-w-2xl space-y-5 p-4">
+  <section class="kanri-desktop-panel bg-elevation-1 space-y-5 p-4">
     <h2 class="flex items-center gap-2 text-xl font-semibold"><PhFlowArrow class="size-5" aria-hidden="true" /> Workflow rules</h2>
     <label class="flex flex-wrap items-center gap-2 text-sm">
       AI assignee name

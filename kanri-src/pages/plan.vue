@@ -1,5 +1,5 @@
 <template>
-  <main class="planner">
+  <main class="kanri-page kanri-page-readable planner">
     <header class="planner-heading">
       <div>
         <NuxtLink to="/" class="planner-back">Home</NuxtLink>
@@ -383,7 +383,6 @@ async function createBoard() {
 <style scoped>
 /* Hallmark · genre: modern-minimal · scope: app · theme: existing Kanri tokens · signature: chat beside editable draft */
 /* Critique: the preview gets wider than the chat so the board stays the working surface. */
-.planner { max-width: 76rem; margin-inline: auto; padding: 1.5rem; }
 .planner-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 1.25rem; }
 .planner h1 { font-size: 1.8rem; font-weight: 650; min-width: 0; overflow-wrap: break-word; text-wrap: balance; }
 .planner h2 { font-size: 1.1rem; font-weight: 650; margin-bottom: 0.65rem; }
@@ -448,7 +447,6 @@ async function createBoard() {
 .planner-message { margin-block: 0.5rem; }
 @media (max-width: 55rem) {
   .planner-layout { grid-template-columns: minmax(0, 1fr); }
-  .planner { padding: 1rem; }
   .planner-board-preview { max-height: none; overflow: visible; }
 }
 </style>

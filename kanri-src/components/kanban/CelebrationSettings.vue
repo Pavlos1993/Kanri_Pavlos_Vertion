@@ -1,5 +1,5 @@
 <template>
-  <section class="kanri-desktop-panel bg-elevation-1 max-w-2xl p-4">
+  <section class="kanri-desktop-panel bg-elevation-1 p-4">
     <h2 class="text-xl font-semibold">List celebrations</h2>
     <p class="text-dim-1 mt-1 text-sm">Choose what plays when a card is moved into each list.</p>
     <p v-if="!columns.length" class="text-dim-1 mt-4 text-sm">Add a list to set up a celebration.</p>
