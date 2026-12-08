@@ -2,6 +2,8 @@
 
 Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community. Brewlane builds on Kanri 0.8.2 as an offline-first Kanban desktop app. Boards live on your computer. AI features, the optional MCP connector, and your local Git history can be used independently.
 
+Open **Help** from the app sidebar for guides to boards, Trello sync, maps, AI, and keyboard shortcuts. The **Support and credits** section links to the original Kanri project resources and Brewlane’s issue tracker.
+
 ## Screenshots
 
 Screenshots show sample projects and a demonstration agent conversation.

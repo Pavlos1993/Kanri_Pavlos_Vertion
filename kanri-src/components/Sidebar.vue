@@ -30,6 +30,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     <Teleport to=".default-layout">
       <ModalHelp
         v-show="helpModalVisible"
+        :active="helpModalVisible"
         @closeModal="helpModalVisible = false"
       />
     </Teleport>
@@ -111,6 +112,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <button
             class="bg-elevation-2-hover transition-button rounded-md p-2"
             @click="helpModalVisible = true"
+            :aria-label="$t('components.sidebar.help')"
           >
             <PhQuestion class="size-7" />
           </button>
