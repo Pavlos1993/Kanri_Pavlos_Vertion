@@ -278,6 +278,15 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             >
               <PhNotePencil class="size-5" aria-hidden="true" />
             </button>
+            <div v-if="pinnedToolbarItems.length" class="flex max-w-[min(40vw,18rem)] items-center gap-2 overflow-x-auto p-1"
+              role="group" aria-label="Pinned project views">
+              <button v-for="item in pinnedToolbarItems" :key="item.id" type="button"
+                class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                :class="item.current ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
+                :aria-pressed="item.current" :aria-label="item.label" :title="item.label" @click="item.select">
+                <component :is="item.icon" class="size-5" aria-hidden="true" />
+              </button>
+            </div>
             <KanbanNotificationBell
               :state="notificationState"
               @default-reminder="setDefaultReminder"
@@ -290,7 +299,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               v-model="columnZoomLevel"
             />
 
-            <KanbanBoardMenu :groups="boardMenuGroups" />
+            <KanbanBoardMenu :groups="boardMenuGroups" :pinned-ids="pinnedToolbarIds"
+              @toggle-shortcut="toggleToolbarShortcut" />
           </div>
         </div>
       </div>
@@ -621,7 +631,7 @@ import {
   type DeadlineNotification,
 } from "@/utils/boardNotifications";
 import { normalize } from "@tauri-apps/api/path";
-import { useConfirmDialog, useNow } from "@vueuse/core";
+import { useConfirmDialog, useLocalStorage, useNow } from "@vueuse/core";
 //@ts-expect-error this library doesn't have types
 import { Container, Draggable } from "vue3-smooth-dnd";
 import { useI18n } from "vue-i18n";
@@ -708,7 +718,7 @@ const managementMode = computed(() => {
 
 const boardMenuGroups = computed<BoardMenuGroup[]>(() => {
   function view(id: typeof boardView.value, label: string, icon: BoardMenuGroup["items"][number]["icon"]) {
-    return { id, label, icon, current: boardView.value === id, select: () => { boardView.value = id; } };
+    return { id, label, icon, current: boardView.value === id, pinnable: id !== "notes", select: () => { boardView.value = id; } };
   }
   return [
     { label: "Views and planning", items: [
@@ -748,6 +758,23 @@ const boardMenuGroups = computed<BoardMenuGroup[]>(() => {
     ] },
   ];
 });
+const toolbarShortcuts = useLocalStorage<Record<string, string[]>>("kanri-project-toolbar-shortcuts", {});
+const toolbarShortcutItems = computed(() => boardMenuGroups.value.flatMap((group) => group.items.filter((item) => item.pinnable)));
+const pinnedToolbarIds = computed(() => toolbarShortcuts.value[board.value.id] ?? []);
+const pinnedToolbarItems = computed(() => pinnedToolbarIds.value.flatMap((id) =>
+  toolbarShortcutItems.value.filter((item) => item.id === id)
+));
+
+function toggleToolbarShortcut(id: string) {
+  const boardId = board.value.id;
+  if (!boardId || !toolbarShortcutItems.value.some((item) => item.id === id)) return;
+  const ids = pinnedToolbarIds.value;
+  toolbarShortcuts.value = {
+    ...toolbarShortcuts.value,
+    [boardId]: ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id],
+  };
+}
+
 const activeColumns = computed(() =>
   board.value.columns.filter((column) => !column.archivedAt)
 );

@@ -10,14 +10,24 @@
         align="end" :side-offset="6" :collision-padding="8">
         <DropdownMenuGroup v-for="group in groups" :key="group.label" class="board-menu-group" :aria-label="group.label || undefined">
           <DropdownMenuLabel v-if="group.label" class="board-menu-label">{{ group.label }}</DropdownMenuLabel>
-          <DropdownMenuItem v-for="item in group.items" :key="item.id" class="board-menu-item"
-            :disabled="item.disabled" :aria-current="item.current ? 'true' : undefined"
-            :data-danger="item.danger || undefined" @select="item.select">
-            <component :is="item.icon" aria-hidden="true" class="board-menu-icon" />
-            <span class="board-menu-text">{{ item.label }}</span>
-            <kbd v-if="item.shortcut" class="board-menu-shortcut">{{ item.shortcut }}</kbd>
-            <PhCheck v-if="item.current" class="size-4 shrink-0" aria-hidden="true" />
-          </DropdownMenuItem>
+          <div v-for="item in group.items" :key="item.id" class="board-menu-row" role="presentation">
+            <DropdownMenuItem class="board-menu-item"
+              :disabled="item.disabled" :aria-current="item.current ? 'true' : undefined"
+              :aria-keyshortcuts="item.pinnable && !item.disabled ? 'ArrowRight' : undefined"
+              :data-danger="item.danger || undefined" @select="item.select" @keydown.right="focusPin">
+              <component :is="item.icon" aria-hidden="true" class="board-menu-icon" />
+              <span class="board-menu-text">{{ item.label }}</span>
+              <kbd v-if="item.shortcut" class="board-menu-shortcut">{{ item.shortcut }}</kbd>
+              <PhCheck v-if="item.current" class="size-4 shrink-0" aria-hidden="true" />
+            </DropdownMenuItem>
+            <button v-if="item.pinnable" type="button" class="board-menu-pin"
+              :disabled="item.disabled" :aria-pressed="pinnedIds.includes(item.id)"
+              :aria-label="`Pin ${item.label} to toolbar`"
+              :title="pinnedIds.includes(item.id) ? 'Unpin from toolbar' : 'Pin to toolbar'"
+              @click.stop="emit('toggle-shortcut', item.id)" @keydown.left.stop.prevent="focusItem">
+              <PhPushPin class="size-4" :weight="pinnedIds.includes(item.id) ? 'fill' : 'regular'" aria-hidden="true" />
+            </button>
+          </div>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenuPortal>
@@ -38,15 +48,36 @@ export interface BoardMenuGroup {
     current?: boolean;
     danger?: boolean;
     shortcut?: string;
+    pinnable?: boolean;
   }>;
 }
 </script>
 
 <script setup lang="ts">
-import { PhCheck, PhDotsThree } from "@phosphor-icons/vue";
-import { DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "radix-vue";
+import { PhCheck, PhDotsThree, PhPushPin } from "@phosphor-icons/vue";
+import {
+  DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger,
+} from "radix-vue";
 
-defineProps<{ groups: BoardMenuGroup[] }>();
+withDefaults(defineProps<{
+  groups: BoardMenuGroup[];
+  pinnedIds?: string[];
+}>(), { pinnedIds: () => [] });
+const emit = defineEmits<{ "toggle-shortcut": [id: string] }>();
+function focusPin(event: KeyboardEvent) {
+  const item = event.currentTarget as HTMLElement;
+  const pin = item.nextElementSibling;
+  if (pin instanceof HTMLButtonElement && !pin.disabled) {
+    event.preventDefault();
+    pin.focus();
+  }
+}
+
+function focusItem(event: KeyboardEvent) {
+  const pin = event.currentTarget as HTMLButtonElement;
+  (pin.previousElementSibling as HTMLElement | null)?.focus();
+}
 </script>
 
 <style>
@@ -90,6 +121,24 @@ defineProps<{ groups: BoardMenuGroup[] }>();
   border-radius: .4rem;
   font-size: .875rem;
   cursor: pointer;
+}
+.board-menu-row { display: flex; align-items: stretch; gap: .125rem; }
+.board-menu-row > .board-menu-item { flex: 1; min-width: 0; }
+.board-menu-pin {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.125rem;
+  border-radius: .4rem;
+  color: var(--text-dim-1);
+  cursor: pointer;
+}
+.board-menu-pin[aria-pressed="true"] { color: var(--accent); }
+.board-menu-pin:hover:not(:disabled) { background: var(--elevation-3); color: var(--accent); }
+.board-menu-pin:active:not(:disabled) { background: var(--elevation-2); }
+.board-menu-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.board-menu-pin:disabled { background: var(--elevation-1); color: var(--text-dim-2); cursor: not-allowed; }
+@media (hover: hover) {
+  .board-menu-row:not(:hover, :focus-within) .board-menu-pin[aria-pressed="false"] { opacity: 0; }
 }
 .board-menu-icon { width: 1.125rem; height: 1.125rem; flex: none; color: var(--text-dim-1); }
 .board-menu-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
