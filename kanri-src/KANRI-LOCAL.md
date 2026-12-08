@@ -2,6 +2,16 @@
 
 Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community.
 
+## Browse boards and themes
+
+Home groups **Search cards**, **Trello projects**, and **Plan with AI** above the board grid. On an open project, the header groups shortcuts above the view tabs and filters. To pin or unpin a project view, hover its row in the board menu and use the pin. With a keyboard, focus the row and press Right Arrow to reach the pin.
+
+Open **Settings → Theme** to choose Harbor Glass, Amber Dusk, Moss & Stone, or Rose Paper. The preview shows the palette before you select it. Themes apply across the app, and the system preference switch follows your device’s light or dark mode. Choose **Custom** to edit or import a palette.
+
+## Archive and restore cards or lists
+
+Use **Archive card** on a board card or in its right-click menu. The card editor also offers this action under **Card actions**. Open **Board menu → Archive** to restore a card or list or remove it sooner with **Delete permanently**. Items leave the archive 30 days after they were archived. The Archive removes local copies. Linked Trello copies and older Board Recovery snapshots follow their own retention rules.
+
 ## Plan a board and choose a background
 
 Open **Home → Plan with AI**. Describe the project, revise the draft in chat or directly in the preview, and select **Create board** when ready. The agent may ask follow-up questions before drafting. Scroll the conversation independently, or select **Jump to latest** to return to the newest reply. Expand **Board options** to link Git or choose a local image.
@@ -10,11 +20,11 @@ Use **Attach files** to include PDF, Excel, OpenDocument spreadsheets, CSV, TSV,
 
 Paste a long brief without the old character cap. The composer shows the shared 800 KB budget for text, extracted file contents, history, and the draft. Images have a separate 5 MB combined budget. You can attach up to 12 files and remove them before sending. The selected model may have a lower limit or require image support.
 
-**Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key to the Linux keyring.
+**Settings → Connections** shows the local MCP configuration and lets you choose Local Codex, OpenAI API, or Claude API. For a direct provider, enter a supported model ID and save the API key in the system credential store.
 
 ## Sync a Trello board
 
-Open **Home → Trello** to connect your account and select an existing board. Kanri creates a separate local project or opens its existing link. From a Kanri project, open **Trello** to create a new private Trello board or manage the current link.
+Open **Home → Trello projects** to connect your account and select an existing board. Kanri creates a separate local project or opens its existing link. From a Kanri project, open **Trello** to create a new private Trello board or manage the current link.
 
 Keep the linked project open and online. Select **Trello → Sync now** to check immediately. Card images appear on the board and under **Attachments**. Assign teammates under **Assignees → Trello team**. See the [Trello sync guide](../docs/TRELLO.md) for setup, field coverage, and conflict and deletion controls.
 
@@ -137,7 +147,7 @@ Open **Board menu → Project overview** to see deadlines, blockers, and ready c
 
 **Board menu → Agent work queue** shows unfinished cards assigned to the agent. **Start** opens an editable brief and **Send instruction** sends it to your selected provider. Blocked cards stay in the queue until their blockers are complete. **Waiting for you** means there is a reply to review. Use **Follow up** to send another instruction. Replies remain in card comments.
 
-Open **Board menu → Project notes** for the board’s notebook. Select **New note** for a separate meeting note, decision, or set of links. Use **Search notes** to find notes by title or content. **Write** has Markdown formatting controls and **Preview** shows the result. Changes save automatically. Existing single-note boards open with their old text as the first note. Notebook pages stay local and are included in Kanri board exports and recovery snapshots.
+Select the **Project notes** icon in the board header or open it from the board menu. Select **New note** for a separate meeting note, decision, or set of links. Use **Search notes** to find notes by title or content. **Write** has Markdown formatting controls and **Preview** shows the result. Changes save automatically. Existing single-note boards open with their old text as the first note. Notebook pages stay local and are included in Kanri board exports and recovery snapshots.
 
 The **Linked cards** shortcut at the top of a card opens its relationship section. A parent card also shows its subcard progress on the board. Select that progress badge to open its links.
 

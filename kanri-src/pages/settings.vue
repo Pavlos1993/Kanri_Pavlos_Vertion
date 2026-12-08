@@ -19,7 +19,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
 <template>
-  <main id="settings" class="kanri-page overflow-auto">
+  <main id="settings" class="kanri-page settings-page">
     <ModalConfirmation
       v-show="deleteBoardModalVisible"
       :close-button-text="$t('general.cancelAction')"
@@ -75,7 +75,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </button>
 
       <div class="mt-3">
-        <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-4">
+        <div class="settings-row mt-4">
           <span
             class="text-lg"
           >
@@ -132,7 +132,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         $t("pages.settings.preferencesSubtext")
       }}</span>
 
-      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
+      <div class="settings-row settings-row-wrap mt-4">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesZoomHeading") }}
@@ -144,7 +144,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <KanbanZoomAdjustment v-model="columnZoomLevel" />
       </div>
 
-      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
+      <div class="settings-row mt-4">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesAddToTopButtonHeading") }}
@@ -164,7 +164,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </SwitchRoot>
       </div>
 
-      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
+      <div class="settings-row mt-4">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesDisplayNumberOfCardsHeading") }}
@@ -184,7 +184,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </SwitchRoot>
       </div>
 
-      <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-3">
+      <div class="settings-row mt-4">
         <div>
           <h3 class="text-lg">
             {{ $t("pages.settings.preferencesDefaultRelativeDueDatesHeading") }}
@@ -213,7 +213,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </h2>
 
       <div class="flex flex-col gap-4">
-        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
+        <div class="settings-row settings-row-wrap">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.languageSelectorHeading") }}
@@ -228,7 +228,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           <LanguageSelector />
         </div>
 
-        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
+        <div class="settings-row">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.miscellaneousAnimationsHeading") }}
@@ -248,7 +248,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </SwitchRoot>
         </div>
 
-        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
+        <div class="settings-row">
           <div>
             <h3 class="text-lg">
               {{ $t("pages.settings.miscellaneousAutostartHeading") }}
@@ -268,7 +268,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </SwitchRoot>
         </div>
 
-        <div class="flex w-full max-w-3xl flex-wrap items-start justify-between gap-2 pr-4">
+        <div class="settings-row settings-row-wrap">
           <div>
             <h3 class="text-lg">Board recovery</h3>
             <p class="text-dim-2">Preview local board snapshots or restore a copy.</p>
@@ -278,8 +278,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </NuxtLink>
         </div>
 
-        <div class="flex w-full max-w-[48rem] items-start justify-between gap-3">
-          <div class="mb-8 flex w-full max-w-[48rem] items-start justify-between gap-3">
+        <div class="settings-row settings-row-wrap mb-8">
             <div>
               <h3 class="text-lg">
                 {{ $t("pages.settings.miscellaneousDeleteAllDataHeading") }}
@@ -299,7 +298,6 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             >
               Delete
             </button>
-          </div>
         </div>
       </div>
     </section>
@@ -572,12 +570,30 @@ const importThemeFromJson = async () => {
 /* Hallmark · app component: Brewlane theme library · v2.0.0 */
 /* Critique: Show the actual board palette and give each choice an identifiable icon. */
 /* waive 39b: Theme options include a board preview, which doubles as a generous click target. */
+.settings-page {
+  width: 100%;
+  max-width: 54rem;
+  margin-inline: auto;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+@media (max-width: 38rem) {
+  .settings-row-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
 .theme-library {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
   gap: 0.75rem;
-  max-width: 48rem;
-  margin-inline-end: 1rem;
 }
 
 .theme-option {

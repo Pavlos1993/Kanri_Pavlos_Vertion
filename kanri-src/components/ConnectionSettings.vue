@@ -1,5 +1,5 @@
 <template>
-  <section class="max-w-3xl space-y-4 pt-6" aria-labelledby="connections-title">
+  <section class="min-w-0 space-y-4 pt-6" aria-labelledby="connections-title">
     <h2 id="connections-title" class="text-2xl font-bold">Connections</h2>
     <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
       <h3 class="font-semibold">Kanri MCP connector</h3>
@@ -14,7 +14,7 @@
     </div>
     <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
       <h3 class="font-semibold">Agent provider</h3>
-      <p class="text-dim-1 text-sm">This provider handles board microphone requests, Plan with AI, and card mentions. API keys are stored in the Linux keyring. Direct requests can incur provider charges.</p>
+      <p class="text-dim-1 text-sm">This provider handles board microphone requests, Plan with AI, and card mentions. API keys are stored in your system credential store. Direct requests can incur provider charges.</p>
       <ThemedPicker :model-value="provider.kind" :options="providers" label="Agent provider" :disabled="busy" @update:model-value="selectProvider" />
       <template v-if="provider.kind !== 'codex'">
         <label class="block text-sm">Model ID

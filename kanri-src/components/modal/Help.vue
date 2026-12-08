@@ -52,7 +52,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                 <p>Open the three-dot menu in the board’s upper-right corner. Find Timeline under <strong>Views and planning</strong>, Bulk move and templates under <strong>Cards and workflows</strong>, and the activity log and undo under <strong>Activity and recovery</strong>. Background, Map, pinning, and export are under <strong>Board settings</strong>.</p>
                 <p>On a short window, scroll inside the menu to see the rest. Use the arrow keys to move, Enter to select, and Escape to close.</p>
 
-                <p>To pin a project view, hover its menu row or focus it with the keyboard. Select the pin to add or remove that shortcut from the board header.</p>
+                <p>To pin a project view, hover its menu row or use the Right Arrow key on the focused row. Select the pin to add or remove that shortcut from the board header.</p>
                 <p>Archived cards and lists can be restored from <strong>Board menu → Archive</strong> for 30 days. Choose <strong>Delete permanently</strong> to remove the local copy sooner. If the board is linked, this archive action leaves the Trello copy available in Trello.</p>
               </div>
             </details>
@@ -93,6 +93,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               <summary>Inside a card</summary>
               <div class="help-copy">
                 <p>Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Open Assignees directly below Places on map to manage who is assigned. Expand Move card or Reminders and repeat for those settings.</p>
+              </div>
+            </details>
+            <details class="help-article">
+              <summary>Choose a theme</summary>
+              <div class="help-copy">
+                <p>Open <strong>Settings → Theme</strong> to preview and select Harbor Glass, Amber Dusk, Moss &amp; Stone, or Rose Paper. The theme applies immediately to all boards. Use the system preference switch to follow your device’s light or dark mode, or choose <strong>Custom</strong> to edit or import your own palette.</p>
               </div>
             </details>
           </section>
@@ -163,7 +169,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               <summary>Plan a board with AI</summary>
               <div class="help-copy">
                 <p>From Home, open Plan with AI. Describe the project, revise the draft in chat or edit it directly, then click Create board. Reply to any follow-up questions in the fixed composer. Scroll older messages or use Jump to latest. Expand Board options to link a repository or choose a local image.</p>
-                <p>Paste a long brief or choose <strong>Attach files</strong> to add PDFs, images, Excel workbooks, CSV, TSV, or text. Brewlane sends images for visual analysis and reads visible workbook sheets using their saved cell values. Scanned PDFs need OCR first. The composer shows the shared 800 KB text budget and the separate 5 MB image budget. Your selected model may have a lower limit.</p>
+                <p>Paste a long brief or choose <strong>Attach files</strong> to add PDFs, images, Excel or OpenDocument spreadsheets, CSV, TSV, Markdown, or plain text. Brewlane sends images for visual analysis and reads visible workbook sheets using their saved cell values. Scanned PDFs need OCR first. The composer shows the shared 800 KB text budget and the separate 5 MB image budget. Your selected model may have a lower limit.</p>
               </div>
             </details>
             <details class="help-article">

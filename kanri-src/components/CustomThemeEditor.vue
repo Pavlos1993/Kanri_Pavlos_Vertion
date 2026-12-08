@@ -19,7 +19,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 
 <template>
-  <div class="flex w-full max-w-[48rem] flex-col gap-4">
+  <div class="flex w-full flex-col gap-4">
     <div id="color-row" class="flex flex-wrap items-center justify-between gap-2">
       <label for="color-picker">{{
         $t("components.customThemeEditor.optionAccentColor")

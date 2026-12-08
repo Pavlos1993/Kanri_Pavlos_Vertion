@@ -6,10 +6,10 @@ Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally cre
 
 1. Open [Trello App Admin](https://trello.com/apps/admin), select an app you control with **Trello Auth**, and generate its API key. [Atlassian’s API key guide](https://support.atlassian.com/trello/docs/getting-started-with-trello-rest-api/)
 2. For browser approval on macOS or Linux, add `http://127.0.0.1:8765` to **Allowed Origins** in Trello Auth.
-3. In Kanri, open **Home → Trello**, enter the API key, and select **Connect to Trello**. Sign in to Trello and approve read and write access. Kanri saves the connection locally.
+3. In Kanri, open **Home → Trello projects**, enter the API key, and select **Connect to Trello**. Sign in to Trello and approve read and write access. Kanri saves the connection locally.
 4. Choose a Trello board and select **Create linked Kanri project**. Kanri reads the board into a separate local project. If that board is already linked, select **Open linked project**.
 
-If browser approval reports an invalid return URL, check that the allowed origin is saved on the app that issued the key. You can also generate a read/write token in Trello and enter it under **Home → Trello → Use an existing API token**. This option also works on Windows. Keep tokens out of chats, screenshots, and commits. [Atlassian’s token guide](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/)
+If browser approval reports an invalid return URL, check that the allowed origin is saved on the app that issued the key. You can also generate a read/write token in Trello and enter it under **Home → Trello projects → Use an existing API token**. This option also works on Windows. Keep tokens out of chats, screenshots, and commits. [Atlassian’s token guide](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/)
 
 ## Publish a Brewlane project as a new board
 
@@ -36,3 +36,5 @@ When the same field changes in both apps, open **Trello → Needs attention**, c
 
 - Use **Delete in both apps** on a supported card, attachment, or your own comment and confirm. Use archive for lists. Items that disappear from the linked Trello board appear under **Missing from Trello** for review before you remove a local copy.
 - Under **Trello → Board settings**, enable **Share map pins, routes, and Kanri workflow settings through this Trello board** to exchange those settings with other Kanri clients. Anyone with access to the board can read the stored data. This setting stores Kanri data in the Trello board description. Native Trello automation rules are managed in Trello. [Atlassian’s automation API answer](https://community.atlassian.com/forums/discussion/3030736/how-do-i-get-or-set-automation-rules-using-the-api)
+
+The local **Board menu → Archive** removes archived local copies after 30 days or on confirmed permanent deletion. To permanently delete a synced card from both apps, use the separate Trello delete action in the card editor.

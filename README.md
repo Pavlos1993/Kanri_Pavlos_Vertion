@@ -10,54 +10,56 @@ Archived cards and lists can be restored for 30 days under **Board menu → Arch
 
 ## Screenshots
 
-Screenshots show sample projects and a demonstration agent conversation.
+Screenshots show the current Brewlane interface with demonstration boards, routes, Git history, and agent replies.
 
-The screenshots below show the fork before the Brewlane visual update.
+### Home and project board
 
-### Kanban board
+![Brewlane Home with an aligned board grid and shortcuts for Search cards, Trello projects, and Plan with AI](docs/screenshots/home.webp)
 
-![Kanri board with color-coded cards, priorities, and due dates](docs/screenshots/kanban-board.png)
+![Project board with view tabs, card priorities, teammate assignment, and project shortcuts](docs/screenshots/kanban-board.png)
 
-### AI Board Designer
+### AI Board Designer and board agent
 
-![Planner chat alongside an editable board draft](docs/screenshots/ai-board-designer.png)
+![Planner conversation alongside an editable board draft](docs/screenshots/ai-board-designer.png)
 
-### Git history
+![Board microphone panel with a demonstration card creation request](docs/screenshots/board-agent.webp)
+
+### Maps and Calendar
+
+![Saved coastal route with numbered stops and estimated distance and travel time](docs/screenshots/saved-map-route.webp)
+
+![Calendar with board deadlines and a sample Google Calendar event](docs/screenshots/calendar-ical.webp)
+
+### Git history and Archive
 
 ![Local Git commit graph with a merge selected and its changed files visible](docs/screenshots/git-history.png)
 
-### Board agent and local dictation
+![Board Archive with restore and permanent-delete controls](docs/screenshots/archive.webp)
 
-![Board microphone panel with a request to create a ferry card and the confirmed result](docs/screenshots/board-agent.webp)
+### Themes, connections, and Help
 
-### Saved map routes
+![Settings theme library with named palettes, icons, and miniature boards](docs/screenshots/theme-library.webp)
 
-![Corfu itinerary on the map with saved stops and estimated route distance](docs/screenshots/saved-map-route.webp)
+![Connection settings with the MCP connector, agent provider, and local dictation](docs/screenshots/agent-settings.webp)
 
-### Calendar and iCal
-
-![Board calendar with sample imported events and calendar connection controls](docs/screenshots/calendar-ical.webp)
-
-### Agent connections
-
-![Settings showing the agent provider, local dictation readiness, and offline map status](docs/screenshots/agent-settings.webp)
+![Help with topic navigation and visible credit to the Kanri project](docs/screenshots/help.webp)
 
 ## What’s included
 
 - Kanban, table, calendar, and timeline views, with a Ctrl+K command palette and a dedicated screen for searching and filtering cards across boards. Save frequently used searches and filters.
 - Undo and redo for supported board edits and agent batches, plus local snapshots you can preview and restore as separate boards. The board menu groups these tools and scrolls inside smaller windows.
 - Rich card descriptions, attachments, colored tags, checklists, due dates, priorities, and assignees.
-- Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Kanri projects.
+- Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Brewlane projects. Linked boards sync while open.
 - Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.
 - Workflow rules, a board activity log, deadline and agent-reply notifications, and optional list celebrations.
 - An AI Board Designer with editable drafts, long briefs, PDF and spreadsheet references, visual image input, and local board backgrounds.
 - A read-only Git graph for commits, branches, merges, and tags in a linked local repository.
 - Board-wide agent chat with local voice dictation, card and list editing, map pins, Markdown replies, and notifications. Card mentions are also available.
 - Local Codex, direct OpenAI or Claude API connections, and a separate local MCP server.
-- Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles. The route planner supports trip timing and GPX import and export.
+- Optional maps with place search, saved multi-stop routes, date-based weather forecasts on map pins and cards, downloadable areas, and satellite and Greece aerial styles. The route planner supports trip timing, GPX import and export, and a trip PDF with saved routes, distances, notes, links, and available forecasts.
 - Calendar time blocks with start and end pickers, read-only Google Calendar iCal feeds, iCal export, and a portrait checklist PDF from Table.
 - Linked subcards and dependencies, with progress badges, Ready to work and Blocked filters, and configurable workflow buttons.
-- A project overview, a local notebook with multiple searchable Markdown notes, and an agent work queue for assigning and reviewing work.
+- A project overview, a local notebook with multiple searchable Markdown notes, and an agent work queue for reviewing and starting assigned work. Use the Notes toolbar shortcut or pin other project views from the board menu.
 
 ## Get started
 
