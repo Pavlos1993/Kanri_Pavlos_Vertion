@@ -171,7 +171,7 @@ const getCustomBg = async () => {
   const selected = await open({
     filters: [
       {
-        extensions: ["png", "jpeg", "jpg"],
+        extensions: ["png", "jpeg", "jpg", "webp"],
         name: "Image",
       },
     ],

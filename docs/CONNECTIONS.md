@@ -1,4 +1,6 @@
-# Agent and MCP connections
+# Brewlane agent and MCP connections
+
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community.
 
 Open **Settings → Connections** to select the provider for AI Board Designer, board agent conversations, and card mentions. Regular board editing and Git history work offline without provider configuration.
 

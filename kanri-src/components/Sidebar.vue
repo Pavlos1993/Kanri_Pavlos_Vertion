@@ -35,12 +35,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     </Teleport>
 
     <section id="items-top" class="flex flex-col items-center gap-2">
-      <div id="logo" class="flex flex-row rounded-md">
-        <IconKanri
-          class="text-accent-logo-icon size-9 pl-1"
-          @click="$router.push('/')"
-        />
-      </div>
+      <NuxtLink id="logo" to="/" aria-label="Brewlane home"
+        class="rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <img src="/brewlane/brewlane-lime-icon.svg" alt="" width="36" height="36" />
+      </NuxtLink>
 
       <Tooltip>
         <template #trigger>

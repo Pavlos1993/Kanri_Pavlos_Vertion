@@ -473,7 +473,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       </div>
 
       <div v-else class="kanri-board-viewport relative isolate" :style="cssVars">
-        <div v-if="wallpaperImage" class="kanri-board-wallpaper" aria-hidden="true" />
+        <div v-if="wallpaperImage" class="kanri-board-wallpaper" aria-hidden="true">
+          <img :key="wallpaperImage" :src="wallpaperImage" alt="" draggable="false" @error="onWallpaperError" />
+        </div>
         <div
           id="kanban-cols-container"
           v-dragscroll:nochilddrag
@@ -576,7 +578,6 @@ import { formatRouteDistance, formatRouteDuration, routeModeLabel } from "@/util
 import type { PlaceMatch } from "@/utils/placeSearch";
 import { editAgentPlace, resolveAgentPlace, type AgentPlaceEdit } from "@/utils/agentPlaces";
 import { generateUniqueID } from "@/utils/idGenerator";
-import { getAverageColor } from "~/utils/colorUtils";
 import { tagColor, tagStyle } from "@/utils/tagColors";
 import {
   cardDueAt,
@@ -616,7 +617,7 @@ import {
 } from "@phosphor-icons/vue";
 
 import { save } from "@tauri-apps/plugin-dialog";
-import { writeFile, writeTextFile, exists } from "@tauri-apps/plugin-fs";
+import { writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   instantiateCard,
@@ -630,7 +631,6 @@ import {
   type BoardNotifications,
   type DeadlineNotification,
 } from "@/utils/boardNotifications";
-import { normalize } from "@tauri-apps/api/path";
 import { useConfirmDialog, useLocalStorage, useNow } from "@vueuse/core";
 //@ts-expect-error this library doesn't have types
 import { Container, Draggable } from "vue3-smooth-dnd";
@@ -1710,8 +1710,11 @@ const columnZoomLevel = ref(0);
 const columnAddToTopButtonEnabled = ref(false);
 const columnCardCountEnabled = ref(false);
 
-const bgCustom = ref("");
-const bgCustomNoResolution = ref("");
+const bgCustom = computed(() => {
+  const path = board.value.background?.src;
+  return path ? convertFileSrc(path) : "";
+});
+const failedWallpaper = ref("");
 const showCustomBgModal = ref(false);
 const bgImageLoaded = ref(false);
 const bgBlur = ref("8px");
@@ -1736,14 +1739,18 @@ const cardRemoveDialog = useConfirmDialog(removeCardModalVisible);
 
 const wallpaperImage = computed(() => {
   const trelloImage = board.value.trelloBackground?.image;
-  return bgCustom.value || (trelloImage && /^https:\/\/trello-backgrounds\.s3\.amazonaws\.com\/[a-z0-9_/%.-]+$/i.test(trelloImage)
+  return (bgCustom.value !== failedWallpaper.value && bgCustom.value) || (trelloImage && /^https:\/\/trello-backgrounds\.s3\.amazonaws\.com\/[a-z0-9_/%.-]+$/i.test(trelloImage)
     ? trelloImage : undefined);
 });
+function onWallpaperError(event: Event) {
+  const source = (event.currentTarget as HTMLImageElement).getAttribute("src");
+  if (source && source === bgCustom.value) failedWallpaper.value = source;
+}
+
 const cssVars = computed(() => {
   return {
     "--bg-brightness": bgBrightness.value,
-    "--bg-custom-image": wallpaperImage.value ? `url("${wallpaperImage.value}")` : "none",
-    backgroundColor: bgCustom.value ? undefined : board.value.trelloBackground?.color,
+    backgroundColor: board.value.trelloBackground?.color,
     "--blur-intensity": bgBlur.value,
   };
 });
@@ -1782,43 +1789,11 @@ onMounted(async () => {
   isPinned.value = !!findObjectById(pinned, board.value.id);
 
   if (board.value.background) {
-    bgCustomNoResolution.value = board.value.background.src;
-
-    const pathTauriObject = await normalize(board.value.background.src);
-    let bgImageExists = false;
-    try {
-      bgImageExists = await exists(pathTauriObject);
-    } catch (e) {
-      console.warn(
-        "Background image might not exist, might be from an imported board from another device"
-      );
-      console.info(e);
-      bgImageExists = false;
-    }
-
-    if (!bgImageExists) {
-      console.warn(
-        "Background image does not exist, removing background image from board"
-      );
-      board.value.background = null; // completely remove leftover traces of the background image
-      updateStorage();
-
-      return; // don't set any more values regarding background
-    }
-
-    try {
-      bgCustom.value = convertFileSrc(board.value.background.src);
-    } catch (e) {
-      console.error("Error converting file src: ", e);
-      bgCustom.value = "";
-    }
-
     bgBlur.value = board.value.background.blur;
     bgBrightness.value = board.value.background.brightness;
   }
   nextTick(() => (bgImageLoaded.value = true));
 
-  await getBoardTitleTextColor();
 
   document.addEventListener("keydown", keyDownListener);
 
@@ -2037,21 +2012,6 @@ const onDrop = (dropResult: object) => {
     ...board.value.columns.filter((column) => column.archivedAt),
   ];
   updateStorage("Moved list");
-};
-
-/**
- * Get the text color with the correct contrast if a background image is set
- */
-const getBoardTitleTextColor = async () => {
-  if (bgCustom.value == null || !/\S/.test(bgCustom.value)) return;
-
-  const averageColorFromBackground = await getAverageColor(bgCustom.value);
-  const hexColor = rgbToHex(
-    averageColorFromBackground[0],
-    averageColorFromBackground[1],
-    averageColorFromBackground[2]
-  );
-
 };
 
 /**
@@ -2887,20 +2847,18 @@ function openBackgroundCredit() {
   if (url) invoke("open_card_link", { url }).catch(console.warn);
 }
 
-const setBackgroundImage = async (img: string) => {
-  bgCustomNoResolution.value = img;
-  bgCustom.value = convertFileSrc(img);
+const setBackgroundImage = (img: string) => {
+  failedWallpaper.value = "";
   board.value.background = {
     blur: bgBlur.value,
     brightness: bgBrightness.value,
-    src: bgCustomNoResolution.value,
+    src: img,
   };
   updateStorage();
-  await getBoardTitleTextColor();
 };
 
 const resetBackground = () => {
-  bgCustom.value = "";
+  failedWallpaper.value = "";
   bgBlur.value = "8px";
   bgBrightness.value = "100%";
 
@@ -2911,22 +2869,22 @@ const resetBackground = () => {
 
 const setBlur = (blurAmount: string) => {
   bgBlur.value = blurAmount;
+  if (!board.value.background?.src) return;
   board.value.background = {
     ...board.value.background,
     blur: bgBlur.value,
     brightness: bgBrightness.value,
-    src: bgCustomNoResolution.value,
   };
   updateStorage();
 };
 
 const setBrightness = (brightnessAmount: string) => {
   bgBrightness.value = brightnessAmount;
+  if (!board.value.background?.src) return;
   board.value.background = {
     ...board.value.background,
     blur: bgBlur.value,
     brightness: bgBrightness.value,
-    src: bgCustomNoResolution.value,
   };
   updateStorage();
 };
@@ -2975,8 +2933,14 @@ const getGhostParent = () => {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: var(--bg-custom-image) center / cover no-repeat;
+  overflow: clip;
+}
+
+.kanri-board-wallpaper img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   filter: blur(var(--blur-intensity)) brightness(var(--bg-brightness));
-  clip-path: inset(0);
 }
 </style>

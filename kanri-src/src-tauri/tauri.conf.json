@@ -12,11 +12,11 @@
     "targets": "all",
     "externalBin": [],
     "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
+      "brewlane-icons/32x32.png",
+      "brewlane-icons/128x128.png",
+      "brewlane-icons/128x128@2x.png",
+      "brewlane-icons/icon.icns",
+      "brewlane-icons/icon.ico"
     ],
     "windows": {
       "certificateThumbprint": null,
@@ -39,7 +39,7 @@
       }
     }
   },
-  "productName": "kanri",
+  "productName": "Brewlane",
   "mainBinaryName": "kanri",
   "version": "0.8.2",
   "identifier": "tech.trobonox.kanri",
@@ -50,7 +50,7 @@
         "fullscreen": false,
         "height": 800,
         "resizable": true,
-        "title": "Kanri",
+        "title": "Brewlane",
         "width": 1400,
         "center": true,
         "visible": false

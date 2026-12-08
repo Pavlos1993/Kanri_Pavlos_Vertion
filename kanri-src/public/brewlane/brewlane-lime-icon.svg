@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">Brewlane app icon</title>
+  <rect width="120" height="120" rx="28" fill="#F0FFAD"/>
+  <g transform="rotate(12 60 60)">
+    <path d="M37 45h46L77 88a6 6 0 0 1-6 5H49a6 6 0 0 1-6-5Z" fill="#29321E"/>
+    <path d="m39 60 42-9-3 19-36 8Z" fill="#F0FFAD"/>
+    <path d="m42 36 4-8a4 4 0 0 1 4-2h20a4 4 0 0 1 4 2l4 8h5a4 4 0 0 1 0 8H37a4 4 0 0 1 0-8Z" fill="#222019"/>
+  </g>
+</svg>

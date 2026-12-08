@@ -1,4 +1,6 @@
-# Build and install Kanri
+# Build and install Brewlane
+
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community.
 
 ## Ubuntu
 
@@ -46,7 +48,7 @@ yarn generate
 ./node_modules/.bin/tauri build --bundles app --ci -- --locked
 ```
 
-Open `kanri-src/src-tauri/target/release/bundle/macos/kanri.app` from the repository root. You can copy it to Applications. If the locally built bundle needs an ad hoc signature, run `codesign --force --sign -` followed by the path to the bundle before opening it. Back up boards before replacing an existing Kanri installation. The direct API provider keyring and local dictation setup described below are Linux-specific.
+Open `kanri-src/src-tauri/target/release/bundle/macos/Brewlane.app` from the repository root. You can copy it to Applications. If the locally built bundle needs an ad hoc signature, run `codesign --force --sign -` followed by the path to the bundle before opening it. Back up boards before replacing an existing Kanri installation. The direct API provider keyring and local dictation setup described below are Linux-specific.
 
 ## Optional local dictation on Linux
 
@@ -70,8 +72,8 @@ Open **Settings → Connections → Local dictation**, check the setup, and try 
 
 ## Verification
 
-After building, open Kanri and create a board, move a card, reopen the board, and verify that the move was saved. For Git history, link a test repository, select a merge commit, and check its changed files. For a direct API provider, use **Test connection** in Settings → Connections. Then use a sample board to verify a board microphone request, its reply, and the notification link.
+After building, open Brewlane and create a board, move a card, reopen the board, and verify that the move was saved. For Git history, link a test repository, select a merge commit, and check its changed files. For a direct API provider, use **Test connection** in Settings → Connections. Then use a sample board to verify a board microphone request, its reply, and the notification link.
 
 ## Data and backups
 
-Kanri saves boards locally. Use its Import/Export controls to back up boards or move them between installations. Local attachment, background, and Git repository paths refer to files on the original machine. Back up those files separately or relink them after moving the boards. Before copying the Linux data directory, close Kanri so pending writes finish. On a standard Linux installation the directory is under `${XDG_DATA_HOME:-$HOME/.local/share}/tech.trobonox.kanri`.
+Brewlane saves boards locally. Use its Import/Export controls to back up boards or move them between installations. Local attachment, background, and Git repository paths refer to files on the original machine. Back up those files separately or relink them after moving the boards. Before copying the Linux data directory, close Brewlane so pending writes finish. On a standard Linux installation the directory is under `${XDG_DATA_HOME:-$HOME/.local/share}/tech.trobonox.kanri`.

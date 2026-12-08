@@ -7,7 +7,13 @@ import license from "rollup-plugin-license";
 
 // https://v3.nuxtjs.org/api/configuration/nuxt.config
 export default defineNuxtConfig({
-  app: { pageTransition: { mode: "out-in", name: "page" } },
+  app: {
+    head: {
+      title: "Brewlane",
+      link: [{ rel: "icon", type: "image/svg+xml", href: "/brewlane/brewlane-lime-icon.svg" }],
+    },
+    pageTransition: { mode: "out-in", name: "page" },
+  },
   css: ["@/assets/css/scrollbars.css", "@/assets/css/global.css", "@/assets/css/desktop.css"],
   devtools: {
     enabled: false,

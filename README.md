@@ -1,10 +1,12 @@
-# Kanri Pavlos Version
+# Brewlane
 
-A customized, offline-first Kanban desktop app based on Kanri 0.8.2. Boards live on your computer. AI features, the optional MCP connector, and your local Git history can be used independently.
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community. Brewlane builds on Kanri 0.8.2 as an offline-first Kanban desktop app. Boards live on your computer. AI features, the optional MCP connector, and your local Git history can be used independently.
 
 ## Screenshots
 
 Screenshots show sample projects and a demonstration agent conversation.
+
+The screenshots below show the fork before the Brewlane visual update.
 
 ### Kanban board
 
@@ -53,9 +55,9 @@ Screenshots show sample projects and a demonstration agent conversation.
 
 ## Get started
 
-This repository contains source code. Build and install Kanri using the [Ubuntu or Apple silicon macOS instructions](docs/BUILD.md). Open the app and create or import a board.
+This repository contains source code. Build and install Brewlane using the [Ubuntu or Apple silicon macOS instructions](docs/BUILD.md). Open the app and create or import a board.
 
-- [Kanri user guide](kanri-src/KANRI-LOCAL.md) covers board tools, maps, and AI workflows.
+- [Brewlane user guide](kanri-src/KANRI-LOCAL.md) covers board tools, maps, and AI workflows.
 - [Trello sync guide](docs/TRELLO.md) covers account setup, linked projects, supported fields, and conflict resolution.
 - [Agent and MCP connection guide](docs/CONNECTIONS.md) covers provider setup and local tools.
 
@@ -69,4 +71,4 @@ This repository contains source code. Build and install Kanri using the [Ubuntu 
 
 ## Credits and license
 
-Based on [Kanri by Trobonox and contributors](https://github.com/trobonox/kanri). The app source retains the upstream [GPL-3.0 license](kanri-src/LICENSE), notices, and third-party license information in the application.
+Thanks to Trobonox and the Kanri contributors for creating and maintaining the original app. Brewlane retains Kanri’s [GPL-3.0 license](kanri-src/LICENSE), upstream copyright notices, and third-party license information. Brewlane releases and documentation should identify it as a fork and credit Trobonox and the Kanri contributors.

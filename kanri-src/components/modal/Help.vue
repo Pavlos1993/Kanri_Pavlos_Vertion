@@ -34,8 +34,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <h2 class="text-md text-dim-3 mb-4">
           {{ $t("modals.help.resources") }}
         </h2>
-        <section class="mb-5 space-y-2" aria-label="Local Kanri features">
-          <h3 class="text-xl font-bold">Using Kanri</h3>
+        <section class="mb-5 space-y-2" aria-label="Local Brewlane features">
+          <h3 class="text-xl font-bold">Using Brewlane</h3>
+          <p class="text-dim-1 text-sm">Brewlane is a fork of <a class="underline" href="https://github.com/trobonox/kanri" target="_blank" rel="noopener noreferrer">Kanri</a>, originally created by Trobonox with contributions from the Kanri community.</p>
           <details class="rounded-md border border-elevation-3 p-2 text-sm">
             <summary class="cursor-pointer font-semibold">Use the board menu</summary>
             <p class="mt-2">Open the three-dot menu in the board’s upper-right corner. Find Timeline under <strong>Views and planning</strong>, Bulk move and templates under <strong>Cards and workflows</strong>, and the activity log and undo under <strong>Activity and recovery</strong>. Background, Map, pinning, and export are under <strong>Board settings</strong>.</p>
@@ -434,7 +435,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
         <p class="mb-2 pt-2">
           {{ $t("modals.help.copyrights", { email: "hello@trobo.dev" }) }}<br />
-          <span class="text-lg font-bold">Kanri </span>
+          <img class="mb-2 mt-3 block" src="/brewlane/brewlane-lime-badge.svg" alt="Brewlane" width="150" height="47" />
           <span class="text-accent-lighter">
             {{
               $t("modals.help.version", {

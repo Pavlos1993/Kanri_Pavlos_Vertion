@@ -52,8 +52,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     <NuxtLink to="/plan" class="bg-elevation-2 bg-elevation-3-hover float-right mr-2 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhSparkle class="size-4" aria-hidden="true" /> Plan with AI</NuxtLink>
     <TrelloAccount />
     <section id="welcome-text">
-      <h1 class="text-4xl font-bold">
-        {{ $t("pages.index.welcome") }}
+      <h1 class="brewlane-home-heading">
+        <img class="brewlane-wordmark-light" src="/brewlane/brewlane-lime-light.svg" alt="Brewlane" width="180" height="48" />
+        <img class="brewlane-wordmark-dark" src="/brewlane/brewlane-lime-dark.svg" alt="Brewlane" width="180" height="48" />
       </h1>
       <h2 v-if="boards.length !== 0" class="text-dim-3 ml-1">
         {{ $t("pages.index.welcomeSubtext") }}
@@ -535,6 +536,11 @@ const sortBoardsByEditDate = () => {
 <style scoped>
 /* Hallmark · component: board tile grid · theme: Kanri · v2.0.0 */
 /* Critique: Keep preview width and title height independent of board contents. */
+.brewlane-home-heading { min-width: 0; overflow-wrap: break-word; }
+.brewlane-home-heading img { max-width: 100%; height: auto; }
+.brewlane-wordmark-dark,
+:global([data-brewlane-surface="dark"] .brewlane-wordmark-light) { display: none; }
+:global([data-brewlane-surface="dark"] .brewlane-wordmark-dark) { display: block; }
 .board-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));

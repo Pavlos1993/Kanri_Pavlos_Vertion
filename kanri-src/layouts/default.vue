@@ -22,6 +22,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
   <div class="overflow-auto">
     <div
       :style="cssVars"
+      :data-brewlane-surface="brandSurface"
       :class="[
         globalSettingsStore.animationsEnabled ? '' : 'disable-animations',
       ]"
@@ -41,13 +42,13 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 <script setup>
 import CommandPalette from "@/components/CommandPalette.vue";
 import { useTauriStore } from "@/stores/tauriStore";
-import { hslToHex, rgbToHsl } from "@/utils/colorUtils";
+import { getContrast, hslToHex, rgbToHsl } from "@/utils/colorUtils";
 import emitter from "@/utils/emitter";
-import { dark } from "@/utils/themes";
+import themes, { dark } from "@/utils/themes";
 import versionInfo from "@/version_info.json";
 
 const store = useTauriStore().store;
-const savedColors = ref({});
+const savedColors = ref(null);
 const mounted = ref(false);
 const palette = ref(null);
 
@@ -95,8 +96,16 @@ onMounted(async () => {
     globalSettingsStore.defaultRelativeDueDatesEnabled = false;
   }
 
-  savedColors.value = await store.get("colors");
-  autoThemeEnabled.value = (await store.get("activeTheme")) === "auto" || false;
+  const storedTheme = await store.get("activeTheme");
+  const storedColors = await store.get("colors");
+  autoThemeEnabled.value = storedTheme === "auto";
+  const themeName = autoThemeEnabled.value ? (systemTheme.value ? "dark" : "light") : storedTheme || "dark";
+  const builtIn = Object.hasOwn(themes, themeName) ? themes[themeName] : undefined;
+  savedColors.value = builtIn ?? storedColors ?? dark;
+  if (!storedTheme) await store.set("activeTheme", themeName);
+  if (builtIn && Object.keys(builtIn).some((key) => storedColors?.[key] !== builtIn[key])) {
+    await store.set("colors", builtIn);
+  }
 
   mounted.value = true;
 
@@ -151,43 +160,25 @@ const increaseSaturation = (hex) => {
   return hslToHex(...hslColor);
 };
 
+const activeColors = computed(() => savedColors.value ?? dark);
+const brandSurface = computed(() => getContrast(activeColors.value.bgPrimary) === "text-gray-50" ? "dark" : "light");
 const cssVars = computed(() => {
-  if (!savedColors.value) {
-    store.set("activeTheme", "dark");
-    store.set("colors", dark);
-
-    return {
-      "--accent": dark.accent,
-      "--accent-darker": dark.accentDarker,
-      "--bg-primary": dark.bgPrimary,
-      "--elevation-1": dark.elevation1,
-      "--elevation-2": dark.elevation2,
-      "--elevation-3": dark.elevation3,
-      "--logo-accent": increaseSaturation(dark.accent),
-      "--text": dark.text,
-      "--text-buttons": dark.textButtons,
-      "--text-dim-1": dark.textD1,
-      "--text-dim-2": dark.textD2,
-      "--text-dim-3": dark.textD3,
-      "--text-dim-4": dark.textD4,
-    };
-  } else {
-    return {
-      "--accent": savedColors.value.accent,
-      "--accent-darker": savedColors.value.accentDarker,
-      "--bg-primary": savedColors.value.bgPrimary,
-      "--elevation-1": savedColors.value.elevation1,
-      "--elevation-2": savedColors.value.elevation2,
-      "--elevation-3": savedColors.value.elevation3,
-      "--logo-accent": increaseSaturation(savedColors.value.accent),
-      "--text": savedColors.value.text,
-      "--text-buttons": savedColors.value.textButtons,
-      "--text-dim-1": savedColors.value.textD1,
-      "--text-dim-2": savedColors.value.textD2,
-      "--text-dim-3": savedColors.value.textD3,
-      "--text-dim-4": savedColors.value.textD4,
-    };
-  }
+  const colors = activeColors.value;
+  return {
+    "--accent": colors.accent,
+    "--accent-darker": colors.accentDarker,
+    "--bg-primary": colors.bgPrimary,
+    "--elevation-1": colors.elevation1,
+    "--elevation-2": colors.elevation2,
+    "--elevation-3": colors.elevation3,
+    "--logo-accent": increaseSaturation(colors.accent),
+    "--text": colors.text,
+    "--text-buttons": colors.textButtons,
+    "--text-dim-1": colors.textD1,
+    "--text-dim-2": colors.textD2,
+    "--text-dim-3": colors.textD3,
+    "--text-dim-4": colors.textD4,
+  };
 });
 </script>
 

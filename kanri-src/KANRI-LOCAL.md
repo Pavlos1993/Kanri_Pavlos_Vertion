@@ -1,4 +1,6 @@
-# Kanri local user guide
+# Brewlane user guide
+
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community.
 
 ## Plan a board and choose a background
 

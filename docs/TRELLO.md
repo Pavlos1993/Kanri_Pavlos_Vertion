@@ -1,4 +1,6 @@
-# Link Kanri and Trello
+# Link Brewlane and Trello
+
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community.
 
 ## Connect your account
 
@@ -9,7 +11,7 @@
 
 If browser approval reports an invalid return URL, check that the allowed origin is saved on the app that issued the key. You can also generate a read/write token in Trello and enter it under **Home → Trello → Use an existing API token**. This option also works on Windows. Keep tokens out of chats, screenshots, and commits. [Atlassian’s token guide](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/)
 
-## Publish a Kanri project as a new board
+## Publish a Brewlane project as a new board
 
 Inside an unlinked Kanri project, open **Trello**, enter a board name, choose a workspace, and select **Create and sync new Trello board**. Kanri creates a private board for the project. To bring in an existing Trello board, use the board picker on Home.
 

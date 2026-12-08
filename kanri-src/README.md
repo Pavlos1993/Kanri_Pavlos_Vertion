@@ -4,6 +4,8 @@ SPDX-FileCopyrightText: Copyright (c) 2022-2025 trobonox <hello@trobo.dev>
 SPDX-License-Identifier: Apache-2.0
 -->
 
+Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally created by Trobonox with contributions from the Kanri community. For current setup and usage, see the [Brewlane README](../README.md) and [build guide](../docs/BUILD.md). The original Kanri README follows for attribution and upstream reference.
+
 <p align="center">
     <img src="https://github.com/user-attachments/assets/14750ad4-a273-4779-972c-71868c2bbaa3" alt="Kanri banner" width="100%" /> <br>
     <b> Kanban boards done right. Made with simplicity and user experience in mind, Kanri helps you create Kanban boards easily, right from your desktop. No internet connection or account needed! </b>

@@ -21,34 +21,39 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Theme } from "@/types/kanban-types";
 
+const brewLime = "#F0FFAD";
+const espresso = "#222019";
+const oat = "#F7F5ED";
+const deepOlive = "#29321E";
+
 export const light: Theme = {
-  accent: "#1d4ed8",
-  accentDarker: "#1e40af",
-  bgPrimary: "#ffffff",
-  elevation1: "#ededed",
-  elevation2: "#dadbdc",
-  elevation3: "#c7c7c7",
-  text: "#1e293b",
-  textButtons: "#f1f5f9",
-  textD1: "#334155",
-  textD2: "#475569",
-  textD3: "#64748b",
-  textD4: "#94a3b8",
+  accent: deepOlive,
+  accentDarker: espresso,
+  bgPrimary: oat,
+  elevation1: "#EEEBDF",
+  elevation2: "#E4E0D3",
+  elevation3: "#D6D1C2",
+  text: espresso,
+  textButtons: brewLime,
+  textD1: "#3F3C31",
+  textD2: "#494436",
+  textD3: "#534B3A",
+  textD4: "#5D5542",
 } as const;
 
 export const dark: Theme = {
-  accent: "#2150c0",
-  accentDarker: "#17367d",
-  bgPrimary: "#111112",
-  elevation1: "#1b1b1d",
-  elevation2: "#27272a",
-  elevation3: "#333338",
-  text: "#f4f4f5",
-  textButtons: "#f1f5f9",
-  textD1: "#e4e4e7",
-  textD2: "#d4d4d8",
-  textD3: "#a1a1aa",
-  textD4: "#71717a",
+  accent: brewLime,
+  accentDarker: "#DCEB96",
+  bgPrimary: espresso,
+  elevation1: "#2B2920",
+  elevation2: "#343227",
+  elevation3: "#403E31",
+  text: oat,
+  textButtons: espresso,
+  textD1: "#E7E3D4",
+  textD2: "#D4CEBC",
+  textD3: "#C1B9A5",
+  textD4: "#B4AA95",
 } as const;
 
 export const catppuccin: Theme = {
