@@ -1,6 +1,6 @@
 <template>
-  <button type="button" class="bg-elevation-2 bg-elevation-3-hover float-right mr-2 rounded-md px-3 py-2 text-sm"
-    aria-haspopup="dialog" @click="open">Trello</button>
+  <button type="button" class="kanri-home-action"
+    aria-haspopup="dialog" @click="open">Trello projects</button>
   <dialog ref="panel" class="trello-account bg-elevation-1 text-normal text-sm shadow-lg"
     aria-labelledby="trello-account-title" @keydown.stop>
     <div class="flex flex-col gap-3">

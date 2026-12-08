@@ -125,40 +125,145 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       <span role="status">{{ undoStatus }}</span>
       <button v-if="undoLabel && undoStatus === undoLabel" type="button" class="rounded-md bg-elevation-2 px-2 py-1 font-semibold" @click="applyBoardUndo()">Undo</button>
     </div>
-    <div :inert="editCardModalVisible" :class="{ 'kanri-structured-workspace': usesStructuredWorkspace }">
-      <div class="kanri-board-toolbar z-50 rounded-xl p-2.5"
+    <div :inert="editCardModalVisible" :style="boardHeaderStyle" :class="{ 'kanri-structured-workspace': usesStructuredWorkspace }">
+      <header ref="boardToolbar" class="kanri-board-toolbar z-50 rounded-xl"
         :class="usesStructuredWorkspace ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
-        <h1
-          v-if="!boardTitleEditing"
-          class="mb-1 w-full truncate rounded-md bg-transparent px-1 text-xl font-semibold tracking-tight"
-          data-board-focus-return
-          tabindex="-1"
-          @click="enableBoardTitleEditing()"
-        >
-          {{ board.title }}
-        </h1>
-        <input
-          v-if="boardTitleEditing"
-          ref="boardTitleInput"
-          v-model="board.title"
-          v-focus
-          class="bg-elevation-2 border-accent text-no-overflow mb-1 h-7 w-full rounded-md border px-1 text-xl outline-none"
-          maxlength="500"
-          type="text"
-          @blur="
-            boardTitleEditing = false;
-            emitter.emit('updateBoardPin', board);
-            updateStorage();
-          "
-          @keypress.enter="
-            boardTitleEditing = false;
-            emitter.emit('updateBoardPin', board);
-            updateStorage();
-          "
-        />
+        <div class="kanri-board-heading">
+          <h1
+            v-if="!boardTitleEditing"
+            class="kanri-board-title truncate rounded-md bg-transparent text-xl font-semibold tracking-tight"
+            :title="board.title"
+            data-board-focus-return
+            tabindex="-1"
+            @click="enableBoardTitleEditing()"
+          >
+            {{ board.title }}
+          </h1>
+          <input
+            v-if="boardTitleEditing"
+            ref="boardTitleInput"
+            v-model="board.title"
+            v-focus
+            class="kanri-board-title bg-elevation-2 border-accent text-no-overflow rounded-md border text-xl font-semibold tracking-tight outline-none"
+            maxlength="500"
+            type="text"
+            @blur="
+              boardTitleEditing = false;
+              emitter.emit('updateBoardPin', board);
+              updateStorage();
+            "
+            @keypress.enter="
+              boardTitleEditing = false;
+              emitter.emit('updateBoardPin', board);
+              updateStorage();
+            "
+          />
+          <div class="kanri-board-utilities">
+            <KanbanBoardDictation
+              :key="board.id"
+              :agent-name="board.agentName || 'ChatGPT'"
+              v-model:open="boardAgentOpen"
+              :messages="board.agentConversation ?? []"
+              :pending="boardAgentPending"
+              @send="sendBoardDictation"
+            />
+            <button
+              type="button"
+              class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              :class="boardView === 'notes' ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
+              :aria-pressed="boardView === 'notes'"
+              aria-label="Project notes"
+              title="Project notes"
+              @click="boardView = 'notes'"
+            >
+              <PhNotePencil class="size-5" aria-hidden="true" />
+            </button>
+            <div v-if="pinnedToolbarItems.length" class="flex max-w-[min(40vw,18rem)] items-center gap-1 overflow-x-auto p-1"
+              role="group" aria-label="Pinned project views">
+              <button v-for="item in pinnedToolbarItems" :key="item.id" type="button"
+                class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                :class="item.current ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
+                :aria-pressed="item.current" :aria-label="item.label" :title="item.label" @click="item.select">
+                <component :is="item.icon" class="size-5" aria-hidden="true" />
+              </button>
+            </div>
+            <KanbanNotificationBell
+              :state="notificationState"
+              @default-reminder="setDefaultReminder"
+              @desktop="setDesktopAlerts"
+              @read-all="markNotificationsRead"
+              @open-entry="openNotification"
+            />
+            <KanbanZoomAdjustment
+              class="kanri-board-zoom"
+              v-if="boardView === 'board'"
+              v-model="columnZoomLevel"
+            />
 
-        <div class="kanri-board-tools flex w-full flex-wrap items-center justify-between gap-2">
-          <div class="kanri-board-tools-main flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <KanbanBoardMenu :groups="boardMenuGroups" :pinned-ids="pinnedToolbarIds"
+              @toggle-shortcut="toggleToolbarShortcut" />
+          </div>
+        </div>
+        <div class="kanri-board-tools">
+          <div
+            class="kanri-view-switch text-normal flex max-w-full flex-wrap items-center rounded-lg p-0.5" role="group" :aria-label="$t('pages.kanban.boardTools.board')"
+          >
+            <button
+              type="button"
+              class="rounded px-2 py-1 text-sm"
+              :class="{
+                'bg-elevation-3 font-semibold': boardView === 'board',
+              }"
+              :aria-pressed="boardView === 'board'"
+              @click="boardView = 'board'"
+            >
+              {{ $t("pages.kanban.boardTools.board") }}
+            </button>
+            <button
+              type="button"
+              class="rounded px-2 py-1 text-sm"
+              :class="{
+                'bg-elevation-3 font-semibold': boardView === 'table',
+              }"
+              :aria-pressed="boardView === 'table'"
+              @click="boardView = 'table'"
+            >
+              {{ $t("pages.kanban.boardTools.table") }}
+            </button>
+            <button
+              type="button"
+              class="rounded px-2 py-1 text-sm"
+              :class="{
+                'bg-elevation-3 font-semibold': boardView === 'calendar',
+              }"
+              :aria-pressed="boardView === 'calendar'"
+              @click="boardView = 'calendar'"
+            >
+              Calendar
+            </button>
+            <button
+              v-if="board.gitHistory"
+              type="button"
+              class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              :class="{ 'bg-elevation-3 font-semibold': boardView === 'git' }"
+              :aria-pressed="boardView === 'git'"
+              @click="boardView = 'git'"
+            >
+              <PhGitBranch class="size-4" aria-hidden="true" />
+              Git history
+            </button>
+            <button
+              v-if="board.mapEnabled"
+              type="button"
+              class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm"
+              :aria-pressed="boardView === 'map'"
+              @click="boardView = 'map'"
+            >
+              <PhMapTrifold class="size-4" aria-hidden="true" />
+              Map
+            </button>
+          </div>
+          <div class="kanri-board-filters">
             <KanbanTrelloSync
               v-if="board.id === route.params.id && board.title"
               :key="board.id"
@@ -170,7 +275,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <Dropdown v-if="!['git', 'map', 'overview', 'agentQueue', 'notes'].includes(boardView)" align="start">
               <template #trigger>
                 <span
-                  class="bg-elevation-1 bg-elevation-2-hover text-normal inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm"
+                  class="bg-elevation-1 bg-elevation-2-hover text-normal inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-sm"
                 >
                   <PhFunnelSimple class="size-4" />
                   {{ $t(`pages.kanban.boardTools.filters.${boardFilter}`) }}
@@ -198,112 +303,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                 </DropdownMenuRadioGroup>
               </template>
             </Dropdown>
-            <div
-              class="kanri-view-switch text-normal flex max-w-full flex-wrap items-center rounded-lg p-0.5" role="group" :aria-label="$t('pages.kanban.boardTools.board')"
-            >
-              <button
-                type="button"
-                class="rounded px-2 py-1 text-sm"
-                :class="{
-                  'bg-elevation-3 font-semibold': boardView === 'board',
-                }"
-                :aria-pressed="boardView === 'board'"
-                @click="boardView = 'board'"
-              >
-                {{ $t("pages.kanban.boardTools.board") }}
-              </button>
-              <button
-                type="button"
-                class="rounded px-2 py-1 text-sm"
-                :class="{
-                  'bg-elevation-3 font-semibold': boardView === 'table',
-                }"
-                :aria-pressed="boardView === 'table'"
-                @click="boardView = 'table'"
-              >
-                {{ $t("pages.kanban.boardTools.table") }}
-              </button>
-              <button
-                type="button"
-                class="rounded px-2 py-1 text-sm"
-                :class="{
-                  'bg-elevation-3 font-semibold': boardView === 'calendar',
-                }"
-                :aria-pressed="boardView === 'calendar'"
-                @click="boardView = 'calendar'"
-              >
-                Calendar
-              </button>
-              <button
-                v-if="board.gitHistory"
-                type="button"
-                class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                :class="{ 'bg-elevation-3 font-semibold': boardView === 'git' }"
-                :aria-pressed="boardView === 'git'"
-                @click="boardView = 'git'"
-              >
-                <PhGitBranch class="size-4" aria-hidden="true" />
-                Git history
-              </button>
-              <button
-                v-if="board.mapEnabled"
-                type="button"
-                class="flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-sm"
-                :aria-pressed="boardView === 'map'"
-                @click="boardView = 'map'"
-              >
-                <PhMapTrifold class="size-4" aria-hidden="true" />
-                Map
-              </button>
-            </div>
-          </div>
-
-          <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-            <KanbanBoardDictation
-              :key="board.id"
-              :agent-name="board.agentName || 'ChatGPT'"
-              v-model:open="boardAgentOpen"
-              :messages="board.agentConversation ?? []"
-              :pending="boardAgentPending"
-              @send="sendBoardDictation"
-            />
-            <button
-              type="button"
-              class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              :class="boardView === 'notes' ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
-              :aria-pressed="boardView === 'notes'"
-              aria-label="Project notes"
-              title="Project notes"
-              @click="boardView = 'notes'"
-            >
-              <PhNotePencil class="size-5" aria-hidden="true" />
-            </button>
-            <div v-if="pinnedToolbarItems.length" class="flex max-w-[min(40vw,18rem)] items-center gap-2 overflow-x-auto p-1"
-              role="group" aria-label="Pinned project views">
-              <button v-for="item in pinnedToolbarItems" :key="item.id" type="button"
-                class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                :class="item.current ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
-                :aria-pressed="item.current" :aria-label="item.label" :title="item.label" @click="item.select">
-                <component :is="item.icon" class="size-5" aria-hidden="true" />
-              </button>
-            </div>
-            <KanbanNotificationBell
-              :state="notificationState"
-              @default-reminder="setDefaultReminder"
-              @desktop="setDesktopAlerts"
-              @read-all="markNotificationsRead"
-              @open-entry="openNotification"
-            />
-            <KanbanZoomAdjustment
-              v-if="boardView === 'board'"
-              v-model="columnZoomLevel"
-            />
-
-            <KanbanBoardMenu :groups="boardMenuGroups" :pinned-ids="pinnedToolbarIds"
-              @toggle-shortcut="toggleToolbarShortcut" />
           </div>
         </div>
-      </div>
+      </header>
 
       <KanbanListCelebration ref="listCelebration" />
       <div v-if="boardView === 'map'" class="kanri-map-content">
@@ -631,7 +633,7 @@ import {
   type BoardNotifications,
   type DeadlineNotification,
 } from "@/utils/boardNotifications";
-import { useConfirmDialog, useLocalStorage, useNow } from "@vueuse/core";
+import { useConfirmDialog, useElementSize, useLocalStorage, useNow } from "@vueuse/core";
 //@ts-expect-error this library doesn't have types
 import { Container, Draggable } from "vue3-smooth-dnd";
 import { useI18n } from "vue-i18n";
@@ -709,6 +711,11 @@ const boardFilters: BoardFilter[] = [
 ];
 const boardTime = useNow({ interval: 60_000 });
 type ManagementView = "archive" | "templates" | "fields";
+const boardToolbar = ref<HTMLElement | null>(null);
+const { height: boardToolbarHeight } = useElementSize(boardToolbar, undefined, { box: "border-box" });
+const boardHeaderStyle = computed(() => boardToolbarHeight.value
+  ? { "--kanri-board-toolbar-height": `${boardToolbarHeight.value}px` }
+  : undefined);
 const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "recovery" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
 const usesStructuredWorkspace = computed(() => ["map", "notes", "agentQueue"].includes(boardView.value));
 const managementMode = computed(() => {

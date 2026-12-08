@@ -22,7 +22,6 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
   <div class="overflow-auto">
     <div
       :style="cssVars"
-      :data-brewlane-surface="brandSurface"
       :class="[
         globalSettingsStore.animationsEnabled ? '' : 'disable-animations',
       ]"
@@ -42,7 +41,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 <script setup>
 import CommandPalette from "@/components/CommandPalette.vue";
 import { useTauriStore } from "@/stores/tauriStore";
-import { getContrast, hslToHex, rgbToHsl } from "@/utils/colorUtils";
+import { hslToHex, rgbToHsl } from "@/utils/colorUtils";
 import emitter from "@/utils/emitter";
 import themes, { dark } from "@/utils/themes";
 import versionInfo from "@/version_info.json";
@@ -161,7 +160,6 @@ const increaseSaturation = (hex) => {
 };
 
 const activeColors = computed(() => savedColors.value ?? dark);
-const brandSurface = computed(() => getContrast(activeColors.value.bgPrimary) === "text-gray-50" ? "dark" : "light");
 const cssVars = computed(() => {
   const colors = activeColors.value;
   return {

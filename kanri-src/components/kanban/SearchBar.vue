@@ -27,6 +27,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     <input
       v-model="displayModel"
       :placeholder="$t('components.kanban.searchBar.placeholder')"
+      :aria-label="$t('components.kanban.searchBar.placeholder')"
+      :class="{ 'pr-6': displayModel || searchFilter }"
       class="w-full min-w-0 bg-transparent flex-1 py-1 focus:outline-none"
       type="text"
       @focus="showSuggestions = true"
@@ -41,7 +43,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
     >
       <XMarkIcon class="size-4 shrink-0 grow-0" />
     </button>
-    <PhMagnifyingGlass v-else class="size-4" />
+    <PhMagnifyingGlass v-else class="size-4 shrink-0" aria-hidden="true" />
     <div
       v-if="showSuggestions"
       class="bg-elevation-1 border-elevation-2 absolute left-0 top-10 z-10 -mr-2 w-full rounded-md border p-2"

@@ -48,34 +48,36 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @closeModal="changelogModalVisible = false"
     />
 
-    <NuxtLink to="/workspace" class="bg-elevation-2 bg-elevation-3-hover float-right inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhMagnifyingGlass class="size-4" aria-hidden="true" /> Search cards</NuxtLink>
-    <NuxtLink to="/plan" class="bg-elevation-2 bg-elevation-3-hover float-right mr-2 inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm"><PhSparkle class="size-4" aria-hidden="true" /> Plan with AI</NuxtLink>
-    <TrelloAccount />
-    <section id="welcome-text">
-      <h1 class="brewlane-home-heading">
-        <img class="brewlane-wordmark-light" src="/brewlane/brewlane-lime-light.svg" alt="Brewlane" width="180" height="48" />
-        <img class="brewlane-wordmark-dark" src="/brewlane/brewlane-lime-dark.svg" alt="Brewlane" width="180" height="48" />
-      </h1>
-      <h2 v-if="boards.length !== 0" class="text-dim-3 ml-1">
-        {{ $t("pages.index.welcomeSubtext") }}
-      </h2>
-      <p v-if="editSortWarning" class="mt-1 text-red-500">
-        {{ $t("pages.index.editSortWarning") }}
-      </p>
-    </section>
+    <header class="kanri-home-header">
+      <h1 class="text-3xl font-semibold tracking-tight">{{ $t("pages.index.boardsHeading") }}</h1>
+      <div class="kanri-home-actions">
+        <NuxtLink to="/workspace" class="kanri-home-action">
+          <PhMagnifyingGlass class="size-4" aria-hidden="true" />
+          Search cards
+        </NuxtLink>
+        <TrelloAccount />
+        <NuxtLink to="/plan" class="kanri-home-action kanri-home-action-primary">
+          <PhSparkle class="size-4" aria-hidden="true" />
+          Plan with AI
+        </NuxtLink>
+      </div>
+    </header>
+    <p v-if="editSortWarning" class="mt-3 text-red-500">
+      {{ $t("pages.index.editSortWarning") }}
+    </p>
 
     <section
       v-if="!(boards.length === 0 && loading === false)"
       id="filters"
-      class="mt-2"
+      class="mt-4"
     >
       <div
         class="bg-elevation-1 bg-elevation-2-hover transition-button hide-popper-arrow w-fit rounded-md hover:cursor-pointer"
       >
         <Dropdown>
           <template #trigger>
-            <button class="flex flex-row items-center gap-2 px-4 py-2">
-              <PhFunnel class="size-6" />
+            <button class="flex min-h-9 items-center gap-2 px-3 text-sm">
+              <PhFunnel class="size-4" aria-hidden="true" />
               <p>{{ sortingOptionText }}</p>
               <ChevronDownIcon class="size-4" />
             </button>
@@ -170,7 +172,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
       </div>
 
-      <div v-else class="mb-8 mt-6">
+      <div v-else class="mb-8 mt-4">
         <TransitionGroup
           v-if="!loading"
           class="board-preview-grid"
@@ -536,11 +538,6 @@ const sortBoardsByEditDate = () => {
 <style scoped>
 /* Hallmark · component: board tile grid · theme: Kanri · v2.0.0 */
 /* Critique: Keep preview width and title height independent of board contents. */
-.brewlane-home-heading { min-width: 0; overflow-wrap: break-word; }
-.brewlane-home-heading img { max-width: 100%; height: auto; }
-.brewlane-wordmark-dark,
-:global([data-brewlane-surface="dark"] .brewlane-wordmark-light) { display: none; }
-:global([data-brewlane-surface="dark"] .brewlane-wordmark-dark) { display: block; }
 .board-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));

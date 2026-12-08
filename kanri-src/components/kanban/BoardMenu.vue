@@ -2,7 +2,7 @@
   <DropdownMenuRoot>
     <DropdownMenuTrigger as-child>
       <button type="button" class="board-menu-trigger" aria-label="Board menu">
-        <PhDotsThree class="size-6" weight="bold" aria-hidden="true" />
+        <PhDotsThree class="size-5" weight="bold" aria-hidden="true" />
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuPortal to=".default-layout">
@@ -86,8 +86,8 @@ function focusItem(event: KeyboardEvent) {
 .board-menu-trigger {
   display: grid;
   place-items: center;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2rem;
+  min-height: 2rem;
   border-radius: .5rem;
   background: var(--elevation-1);
   color: var(--text);

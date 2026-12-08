@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="bg-elevation-1 rounded-md px-2.5 py-1 text-sm"
+    class="bg-elevation-1 bg-elevation-2-hover min-h-8 rounded-md px-2.5 text-sm"
     aria-haspopup="dialog"
     @click="openPanel"
   >
