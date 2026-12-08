@@ -4,6 +4,8 @@ Brewlane is a fork of [Kanri](https://github.com/trobonox/kanri), originally cre
 
 Open **Help** from the app sidebar for guides to boards, Trello sync, maps, AI, and keyboard shortcuts. The **Support and credits** section links to the original Kanri project resources and Brewlane’s issue tracker.
 
+In **Settings → Theme**, browse board previews for Harbor Glass, Amber Dusk, Moss & Stone, and Rose Paper. The chosen theme applies across Brewlane.
+
 ## Screenshots
 
 Screenshots show sample projects and a demonstration agent conversation.

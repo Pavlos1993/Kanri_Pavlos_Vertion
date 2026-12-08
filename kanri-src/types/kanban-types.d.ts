@@ -252,12 +252,7 @@ export declare interface Theme {
   textD4: string;
 }
 
-export declare type ThemeIdentifiers =
-  | "catppuccin"
-  | "custom"
-  | "dark"
-  | "light"
-  | "auto";
+export declare type ThemeIdentifiers = keyof typeof import("@/utils/themes").default | "custom" | "auto";
 
 export default {
   Board,

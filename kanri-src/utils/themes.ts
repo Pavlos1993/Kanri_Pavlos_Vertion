@@ -71,8 +71,72 @@ export const catppuccin: Theme = {
   textD4: "#71717a",
 } as const;
 
+const harborGlass: Theme = {
+  accent: "#126568",
+  accentDarker: "#0B4E50",
+  bgPrimary: "#EEF7F7",
+  elevation1: "#E2F0EF",
+  elevation2: "#D2E7E6",
+  elevation3: "#BDD8D7",
+  text: "#102E33",
+  textButtons: "#FFFFFF",
+  textD1: "#24474D",
+  textD2: "#31545A",
+  textD3: "#3B5D62",
+  textD4: "#35565D",
+};
+
+const amberDusk: Theme = {
+  accent: "#FFC477",
+  accentDarker: "#E9AB60",
+  bgPrimary: "#251B16",
+  elevation1: "#31241D",
+  elevation2: "#3D2D24",
+  elevation3: "#4B382C",
+  text: "#FFF1DF",
+  textButtons: "#2D1B10",
+  textD1: "#F0DEC5",
+  textD2: "#E5CAA9",
+  textD3: "#DBBC99",
+  textD4: "#CFAD87",
+};
+
+const mossAndStone: Theme = {
+  accent: "#BCE397",
+  accentDarker: "#A4CA83",
+  bgPrimary: "#19251E",
+  elevation1: "#223129",
+  elevation2: "#2C3E32",
+  elevation3: "#3A4D3D",
+  text: "#EFF4E9",
+  textButtons: "#1A2B1D",
+  textD1: "#DCE9D6",
+  textD2: "#C9DCC2",
+  textD3: "#B8CDB0",
+  textD4: "#A9C0A2",
+};
+
+const rosePaper: Theme = {
+  accent: "#963D59",
+  accentDarker: "#7E2D47",
+  bgPrimary: "#FFF4F3",
+  elevation1: "#F8E8E8",
+  elevation2: "#F0DCDD",
+  elevation3: "#E7CDCF",
+  text: "#3B2530",
+  textButtons: "#FFFFFF",
+  textD1: "#583B48",
+  textD2: "#614451",
+  textD3: "#694957",
+  textD4: "#694957",
+};
+
 export default {
   catppuccin,
   dark,
   light,
+  harborGlass,
+  amberDusk,
+  mossAndStone,
+  rosePaper,
 };

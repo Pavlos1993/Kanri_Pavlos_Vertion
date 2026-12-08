@@ -77,6 +77,7 @@
       "customThemeImportHeadingSubtext": "Note: imports override your current theme so export any custom theme which you don't want to lose in advance!",
       "colorResetText": "If the colors do not update, please click ",
       "colorResetLink": "here",
+      "reloadTheme": "Reload theme",
       "preferencesHeading": "Board Preferences",
       "preferencesSubtext": "Change the behaviour of your Kanban boards.",
       "preferencesZoomHeading": "Zoom",

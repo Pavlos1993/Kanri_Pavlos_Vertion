@@ -43,61 +43,39 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       <h2 class="mb-2 mt-6 text-2xl font-bold">
         {{ $t("pages.settings.sectionThemeHeading") }}
       </h2>
-      <div id="theme-selection" class="flex flex-row gap-4" v-if="!autoThemeEnabled">
-        <div
-          class="bg-elevation-1 bg-elevation-2-hover flex min-w-36 cursor-pointer flex-col items-center justify-center rounded-md p-2 text-xl font-semibold"
-          @click="setTheme('light')"
+      <div id="theme-selection" v-if="!autoThemeEnabled" class="theme-library" role="group" :aria-label="$t('pages.settings.sectionThemeHeading')">
+        <button
+          v-for="option in themeOptions"
+          :key="option.id"
+          type="button"
+          class="theme-option"
+          :aria-pressed="activeTheme === option.id"
+          @click="setTheme(option.id)"
         >
-          <SunIcon :class="themeIconClass('light')" class="size-8" />
-          <label class="cursor-pointer" for="light-mode-icon">{{
-            $t("pages.settings.lightThemeOption")
-          }}</label>
-        </div>
-
-        <div
-          class="bg-elevation-1 bg-elevation-2-hover flex min-w-36 cursor-pointer flex-col items-center justify-center rounded-md p-2 text-xl font-semibold"
-          @click="setTheme('dark')"
-        >
-          <MoonIcon :class="themeIconClass('dark')" class="size-8" />
-          <label class="cursor-pointer" for="dark-mode-icon">{{
-            $t("pages.settings.darkThemeOption")
-          }}</label>
-        </div>
-
-        <div
-          class="bg-elevation-1 bg-elevation-2-hover flex min-w-36 cursor-pointer flex-col items-center justify-center rounded-md p-2 text-xl font-semibold"
-          @click="setTheme('catppuccin')"
-        >
-          <IconCatppuccin
-            :class="themeIconClass('catppuccin')"
-            class="size-8"
-          />
-          <label class="cursor-pointer" for="catppuccin-mode-icon">{{
-            $t("pages.settings.catppuccinThemeOption")
-          }}</label>
-        </div>
-
-        <div
-          class="bg-elevation-1 bg-elevation-2-hover flex min-w-36 cursor-pointer flex-col items-center justify-center rounded-md p-2 text-xl font-semibold"
-          @click="setTheme('custom')"
-        >
-          <SwatchIcon :class="themeIconClass('custom')" class="size-8" />
-          <label class="cursor-pointer" for="custom-mode-icon">{{
-            $t("pages.settings.customThemeOption")
-          }}</label>
-        </div>
+          <span v-if="option.id !== 'custom'" class="theme-board-preview" :style="previewColors(option.id)" aria-hidden="true">
+            <span class="theme-preview-rail" />
+            <span v-for="column in 3" :key="column" class="theme-preview-column">
+              <span class="theme-preview-card" />
+              <span v-if="column !== 3" class="theme-preview-card" />
+            </span>
+          </span>
+          <span v-else class="theme-custom-preview" aria-hidden="true">
+            <SwatchIcon class="size-7" />
+          </span>
+          <span class="theme-option-label">
+            <component v-if="option.id !== 'custom'" :is="option.icon" class="size-5 shrink-0" aria-hidden="true" />
+            <span>{{ option.label }}</span>
+            <CheckIcon v-if="activeTheme === option.id" class="theme-selected size-4 shrink-0" aria-hidden="true" />
+          </span>
+        </button>
       </div>
 
-      <button class="text-dim-3 transition-button mt-2" @click="$router.go(0)" v-if="!autoThemeEnabled">
-        {{ $t("pages.settings.colorResetText")
-        }}<span class="underline">{{
-          $t("pages.settings.colorResetLink")
-        }}</span
-        >.
+      <button v-if="!autoThemeEnabled" type="button" class="theme-reload text-dim-2" @click="$router.go(0)">
+        {{ $t("pages.settings.reloadTheme") }}
       </button>
 
       <div class="mt-3">
-        <div class="mt-4 flex w-[48rem] flex-row items-start justify-between">
+        <div class="mt-4 flex w-full max-w-[48rem] items-start justify-between gap-4">
           <span
             class="text-lg"
           >
@@ -105,7 +83,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           </span>
           <SwitchRoot
             v-model:checked="autoThemeEnabled"
-            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
+            :aria-label="$t('pages.settings.setThemeAuto')"
+            class="bg-elevation-2 bg-accent-checked relative flex h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full shadow-sm focus-within:outline focus-within:outline-black"
             @update:checked="setTheme('auto')"
           >
             <SwitchThumb
@@ -306,7 +285,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
                 {{ $t("pages.settings.miscellaneousDeleteAllDataHeading") }}
               </h3>
               <span class="text-dim-2"
-                ><span class="text-red-500">{{
+                ><span class="text-normal font-semibold">{{
                   $t("pages.settings.miscellaneousDeleteAllDataSubtextRed")
                 }}</span>
                 {{
@@ -334,10 +313,13 @@ import type { Ref } from "vue";
 import { useTauriStore } from "@/stores/tauriStore";
 import { kanriThemeSchema } from "@/types/json-schemas";
 import emitter from "@/utils/emitter";
-import { catppuccin, dark, light } from "@/utils/themes";
+import themes from "@/utils/themes";
+import IconCatppuccin from "@/components/icon/Catppuccin.vue";
+import { PhFlowerLotus, PhMountains, PhSunHorizon, PhWaves } from "@phosphor-icons/vue";
 import {
   ArrowDownTrayIcon,
   ArrowUpTrayIcon,
+  CheckIcon,
   MoonIcon,
   SunIcon,
   SwatchIcon,
@@ -360,6 +342,27 @@ const activeTheme: Ref<null | string> = ref("");
 const themeEditorDisplayed = ref(false);
 const autoThemeEnabled = ref(false);
 const systemTheme = useDark();
+
+const themeOptions = computed(() => [
+  { id: "light", label: t("pages.settings.lightThemeOption"), icon: SunIcon },
+  { id: "dark", label: t("pages.settings.darkThemeOption"), icon: MoonIcon },
+  { id: "catppuccin", label: t("pages.settings.catppuccinThemeOption"), icon: IconCatppuccin },
+  { id: "harborGlass", label: "Harbor Glass", icon: PhWaves },
+  { id: "amberDusk", label: "Amber Dusk", icon: PhSunHorizon },
+  { id: "mossAndStone", label: "Moss & Stone", icon: PhMountains },
+  { id: "rosePaper", label: "Rose Paper", icon: PhFlowerLotus },
+  { id: "custom", label: t("pages.settings.customThemeOption"), icon: SwatchIcon },
+] as const);
+
+function previewColors(id: keyof typeof themes) {
+  const { bgPrimary, elevation2, elevation3, accent } = themes[id];
+  return {
+    "--preview-canvas": bgPrimary,
+    "--preview-lane": elevation2,
+    "--preview-card": elevation3,
+    "--preview-accent": accent,
+  };
+}
 
 const columnZoomLevel = ref(0);
 
@@ -410,43 +413,20 @@ onMounted(async () => {
   }
 });
 
-const setTheme = (themeName: ThemeIdentifiers) => {
+const setTheme = async (themeName: ThemeIdentifiers) => {
   activeTheme.value = themeName;
   themeEditorDisplayed.value = false;
-
-  const themes = { catppuccin, dark, light };
 
   if (themeName === "custom") {
     themeEditorDisplayed.value = true;
     return;
   }
 
-  if (themeName === "auto") {
-    const resolvedTheme = systemTheme.value ? "dark" : "light";
-    if (autoThemeEnabled.value) {
-      store.set("activeTheme", "auto");
-      autoThemeEnabled.value = true;
-      themeEditorDisplayed.value = false;
-    }
-    else {
-      store.set("activeTheme", resolvedTheme);
-    }
-
-    store.set("colors", themes[resolvedTheme]);
-    emitter.emit("updateColors");
-
-    activeTheme.value = resolvedTheme;
-    return;
-  }
-
-  store.set("activeTheme", themeName);
-  store.set("colors", themes[themeName]);
+  const resolvedTheme = themeName === "auto" ? (systemTheme.value ? "dark" : "light") : themeName;
+  activeTheme.value = resolvedTheme;
+  await store.set("activeTheme", themeName === "auto" && autoThemeEnabled.value ? "auto" : resolvedTheme);
+  await store.set("colors", themes[resolvedTheme]);
   emitter.emit("updateColors");
-};
-
-const themeIconClass = (theme: string) => {
-  if (theme === activeTheme.value) return "text-accent";
-  else return "";
 };
 
 const deleteAllData = async () => {
@@ -584,5 +564,118 @@ const importThemeFromJson = async () => {
 
 .bg-text {
   background-color: var(--text);
+}
+</style>
+
+
+<style scoped>
+/* Hallmark · app component: Brewlane theme library · v2.0.0 */
+/* Critique: Show the actual board palette and give each choice an identifiable icon. */
+/* waive 39b: Theme options include a board preview, which doubles as a generous click target. */
+.theme-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  max-width: 48rem;
+  margin-inline-end: 1rem;
+}
+
+.theme-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.375rem;
+  padding: 0.375rem;
+  border: 1px solid var(--desktop-edge);
+  border-radius: 0.625rem;
+  background: var(--elevation-1);
+  text-align: start;
+}
+
+.theme-option:hover {
+  background: var(--elevation-2);
+}
+
+.theme-option[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.theme-option:focus-visible,
+.theme-reload:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.theme-board-preview {
+  display: grid;
+  grid-template-columns: 0.5rem repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.375rem;
+  border: 1px solid var(--desktop-edge);
+  border-radius: 0.375rem;
+  background: var(--preview-canvas);
+}
+
+.theme-custom-preview {
+  display: grid;
+  min-height: 3.75rem;
+  place-items: center;
+  border-radius: 0.375rem;
+  background: var(--desktop-inset);
+  color: var(--text-dim-1);
+}
+
+.theme-reload {
+  min-height: 2rem;
+  margin-top: 0.375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.theme-preview-rail,
+.theme-preview-column {
+  border-radius: 0.2rem;
+  background: var(--preview-lane);
+}
+
+.theme-preview-rail {
+  border-top: 0.375rem solid var(--preview-accent);
+}
+
+.theme-preview-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.25rem 0.2rem;
+}
+
+.theme-preview-card {
+  height: 0.55rem;
+  border-radius: 0.125rem;
+  background: var(--preview-card);
+}
+
+.theme-preview-column:nth-child(2) .theme-preview-card:first-child {
+  border-inline-start: 2px solid var(--preview-accent);
+}
+
+.theme-option-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.theme-selected {
+  margin-inline-start: auto;
+  color: var(--accent);
 }
 </style>
