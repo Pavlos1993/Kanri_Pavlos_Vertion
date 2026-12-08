@@ -169,29 +169,29 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         </div>
       </div>
 
-      <div v-else class="mb-8 mt-6 flex flex-row flex-wrap gap-6">
+      <div v-else class="mb-8 mt-6">
         <TransitionGroup
           v-if="!loading"
-          class="flex flex-row flex-wrap gap-6"
+          class="board-preview-grid"
           name="list"
           tag="div"
         >
           <nuxt-link
             v-for="(board, index) in boards"
-            id="board-preview"
             :key="board.id"
             :to="'/kanban/' + board.id"
-            class="bg-board-preview border-elevation-1 flex flex-col rounded-md border-2 shadow-xl transition-transform hover:-translate-y-1"
+            class="bg-board-preview border-elevation-1 flex min-w-0 flex-col rounded-md border-2 shadow-xl transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transform-none motion-reduce:transition-none"
           >
             <LazyKanbanBoardPreview
               :board="board"
               :is-simple-preview-mode="boards.length >= 25"
             />
             <div
-              class="border-accent flex flex-row justify-between border-t px-1 py-2"
+              class="border-accent flex min-w-0 items-center gap-1 border-t px-1 py-2"
             >
               <span
-                class="text-no-overflow w-fit max-w-[180px] px-1 text-lg font-semibold"
+                class="min-w-0 flex-1 truncate px-1 text-lg font-semibold"
+                :title="board.title"
               >
                 {{ board.title }}
               </span>
@@ -533,9 +533,17 @@ const sortBoardsByEditDate = () => {
 </script>
 
 <style scoped>
+/* Hallmark · component: board tile grid · theme: Kanri · v2.0.0 */
+/* Critique: Keep preview width and title height independent of board contents. */
+.board-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+  gap: 1.5rem;
+}
+
 .list-move,
 .list-leave-active {
-  transition: all 0.5s ease;
+  transition: transform 0.5s ease, opacity 0.5s ease;
 }
 
 .list-leave-to {
@@ -545,6 +553,11 @@ const sortBoardsByEditDate = () => {
 
 .list-leave-active {
   position: absolute;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-move,
+  .list-leave-active { transition: none; }
 }
 
 .bg-board-preview {

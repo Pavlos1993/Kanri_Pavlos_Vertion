@@ -22,7 +22,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
   <div
     v-if="!isSimplePreviewMode"
     :style="cssVars"
-    class="bg-custom flex aspect-video h-32 flex-row gap-1.5 overflow-hidden rounded-t-md"
+    class="bg-custom flex h-32 w-full flex-row gap-1.5 overflow-hidden rounded-t-md"
   >
     <div
       class="flex h-full w-max min-w-full flex-col rounded-t-md p-2"
@@ -66,7 +66,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
   </div>
   <div
     v-else
-    class="bg-elevation-2 flex aspect-video h-32 flex-row gap-4 overflow-hidden rounded-t-md p-2"
+    class="bg-elevation-2 flex h-32 w-full flex-row gap-4 overflow-hidden rounded-t-md p-2"
   >
     <div
       v-for="column in board.columns"

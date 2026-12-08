@@ -125,9 +125,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       <span role="status">{{ undoStatus }}</span>
       <button v-if="undoLabel && undoStatus === undoLabel" type="button" class="rounded-md bg-elevation-2 px-2 py-1 font-semibold" @click="applyBoardUndo()">Undo</button>
     </div>
-    <div :inert="editCardModalVisible" :class="{ 'kanri-structured-workspace': boardView === 'map' || boardView === 'notes' }">
+    <div :inert="editCardModalVisible" :class="{ 'kanri-structured-workspace': usesStructuredWorkspace }">
       <div class="kanri-board-toolbar z-50 rounded-xl p-2.5"
-        :class="boardView === 'map' || boardView === 'notes' ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
+        :class="usesStructuredWorkspace ? 'relative shrink-0' : 'absolute left-20 right-4 top-3'">
         <h1
           v-if="!boardTitleEditing"
           class="mb-1 w-full truncate rounded-md bg-transparent px-1 text-xl font-semibold tracking-tight"
@@ -267,6 +267,17 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
               :pending="boardAgentPending"
               @send="sendBoardDictation"
             />
+            <button
+              type="button"
+              class="grid size-8 shrink-0 place-items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+              :class="boardView === 'notes' ? 'bg-elevation-3' : 'bg-elevation-1 bg-elevation-2-hover'"
+              :aria-pressed="boardView === 'notes'"
+              aria-label="Project notes"
+              title="Project notes"
+              @click="boardView = 'notes'"
+            >
+              <PhNotePencil class="size-5" aria-hidden="true" />
+            </button>
             <KanbanNotificationBell
               :state="notificationState"
               @default-reminder="setDefaultReminder"
@@ -295,10 +306,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           :routes="board.mapEnabled ? board.mapRoutes ?? [] : []" :repository="board.gitHistory?.repository"
           @open-card="openRelatedCard" @navigate="boardView = $event" />
       </div>
-      <div v-else-if="boardView === 'agentQueue'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
-        <KanbanAgentQueue :items="agentQueue" :agent-name="board.agentName || 'ChatGPT'"
-          @open-card="openRelatedCard" @start="startQueuedCard" />
-      </div>
+      <KanbanAgentQueue v-else-if="boardView === 'agentQueue'"
+        :items="agentQueue" :agent-name="board.agentName || 'ChatGPT'"
+        @open-card="openRelatedCard" @start="startQueuedCard" />
       <KanbanProjectNotes v-else-if="boardView === 'notes'" :key="board.id"
         :notes="notebook" :save-note="saveProjectNote" :delete-note="deleteProjectNote" />
       <div v-else-if="boardView === 'git'" class="kanri-board-content h-screen overflow-auto px-4 pb-8">
@@ -690,6 +700,7 @@ const boardFilters: BoardFilter[] = [
 const boardTime = useNow({ interval: 60_000 });
 type ManagementView = "archive" | "templates" | "fields";
 const boardView = ref<"board" | "table" | "calendar" | "celebrations" | "workflow" | "bulk" | "timeline" | "activity" | "recovery" | "git" | "map" | "overview" | "agentQueue" | "notes" | ManagementView>("board");
+const usesStructuredWorkspace = computed(() => ["map", "notes", "agentQueue"].includes(boardView.value));
 const managementMode = computed(() => {
   const view = boardView.value;
   return view === "archive" || view === "templates" || view === "fields" ? view : undefined;
