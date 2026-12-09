@@ -105,7 +105,7 @@
                 List name
                 <input v-model="column.title" maxlength="100" />
               </label>
-              <button type="button" class="planner-button" :disabled="draft.columns.length <= 1" :aria-label="`Remove list ${column.title}`" @click="draft.columns.splice(columnIndex, 1)">Remove list</button>
+              <button type="button" class="planner-button" :disabled="draft.columns.length <= 1" :aria-label="`Remove list ${column.title}`" @click="removeDraftColumn(columnIndex)">Remove list</button>
             </div>
             <details v-for="(card, cardIndex) in column.cards" :key="cardIndex" class="planner-card">
               <summary>{{ card.title || "Untitled card" }}</summary>
@@ -130,6 +130,18 @@
             <button type="button" class="planner-button" :disabled="cardCount >= 40" @click="column.cards.push({ title: '', description: '', checklist: [], dueDate: null })">Add card</button>
           </div>
           <button type="button" class="planner-button" :disabled="draft.columns.length >= 8" @click="draft.columns.push({ title: '', cards: [] })">Add list</button>
+          <section v-if="draft.linkedCardRules?.length" class="planner-list space-y-3">
+            <h2>Linked-card rules</h2>
+            <p class="planner-message">Review the rules before creating the board. Remove any rule you do not want to enable.</p>
+            <details v-for="(rule, index) in draft.linkedCardRules" :key="index" class="planner-card" open>
+              <summary>{{ draft.columns[rule.sourceListIndex]?.title }} → {{ draft.columns[rule.destinationListIndex]?.title }}</summary>
+              <label>Template name <input v-model="rule.template.title" maxlength="160" /></label>
+              <label>Checklist items, one per line
+                <textarea :value="rule.template.checklist.join('\n')" rows="4" @change="setChecklist(rule.template, $event)" />
+              </label>
+              <button type="button" class="planner-button" @click="draft.linkedCardRules.splice(index, 1)">Remove rule</button>
+            </details>
+          </section>
           <p v-if="!validDraft" class="planner-message">Enter a name for the board and a title for each list and card.</p>
         </fieldset>
       </section>
@@ -336,6 +348,18 @@ async function requestDraft() {
   } finally {
     busy.value = false;
   }
+}
+
+function removeDraftColumn(index: number) {
+  const current = draft.value;
+  if (!current) return;
+  current.columns.splice(index, 1);
+  current.linkedCardRules = current.linkedCardRules?.filter((rule) =>
+    rule.sourceListIndex !== index && rule.destinationListIndex !== index).map((rule) => ({
+      ...rule,
+      sourceListIndex: rule.sourceListIndex > index ? rule.sourceListIndex - 1 : rule.sourceListIndex,
+      destinationListIndex: rule.destinationListIndex > index ? rule.destinationListIndex - 1 : rule.destinationListIndex,
+    }));
 }
 
 async function createBoard() {

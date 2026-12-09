@@ -333,7 +333,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         />
       </div>
       <div v-else-if="boardView === 'workflow'" class="kanri-project-pane">
-        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" />
+        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" @add-linked-rule="addLinkedRule" @remove-linked-rule="removeLinkedRule" />
       </div>
       <div v-else-if="boardView === 'bulk'" class="kanri-project-pane">
         <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
@@ -553,6 +553,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import type { LinkedCardRule } from "@/types/kanban-types";
+import { createLinkedCards, validLinkedCardRule } from "@/utils/linkedCardRules";
 import { pruneBoardArchive, removeFromBoardArchive, type ArchiveDeletion } from "@/utils/boardArchive";
 import KanbanProjectNotes from "@/components/kanban/ProjectNotes.vue";
 import { projectNotebook, type ProjectNote } from "@/utils/projectNotes";
@@ -1502,6 +1504,21 @@ function setCompletionDestination(id: string) {
   updateStorage();
 }
 
+function addLinkedRule(fields: Omit<LinkedCardRule, "id">) {
+  const rule = { ...fields, id: generateUniqueID() };
+  if (!validLinkedCardRule(board.value, rule)) return;
+  const existing = board.value.linkedCardRules ?? [];
+  if (existing.some((item) => item.sourceListId === rule.sourceListId &&
+      item.destinationListId === rule.destinationListId && item.templateId === rule.templateId)) return;
+  board.value.linkedCardRules = [...existing, rule];
+  void updateStorage();
+}
+
+function removeLinkedRule(id: string) {
+  board.value.linkedCardRules = board.value.linkedCardRules?.filter((rule) => rule.id !== id);
+  void updateStorage();
+}
+
 function setStartOnArrival(id: string, enabled: boolean) {
   const column = activeColumns.value.find((entry) => entry.id === id);
   if (!column) return;
@@ -1549,7 +1566,13 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   }
 
   source.cards = source.cards.filter((item) => item !== card);
-  destination.cards = [card, ...destination.cards];
+  if (destinationBoard.id !== board.value.id && destinationBoard.linkedCardRules?.length) {
+    const previous = { columns: destinationBoard.columns.map((column) => ({ ...column })) };
+    destination.cards = [card, ...destination.cards];
+    createLinkedCards(destinationBoard, previous);
+  } else {
+    destination.cards = [card, ...destination.cards];
+  }
   recordCardActivity(card, "moved", destination.title);
   applyListArrival(card, destination);
   if (batch) return true;
@@ -2700,6 +2723,7 @@ async function commitTrelloBoard(next: Board) {
     throw new Error("Kanri changed while syncing. Wait for the next check.");
   }
   next = pruneBoardArchive(next);
+  createLinkedCards(next, board.value);
   next.lastEdited = new Date().toISOString();
   saved[index] = next;
   await store.writeBoards(saved, { checkpoint: true });
@@ -2715,6 +2739,9 @@ const updateStorage = (
 ) => {
   const index = boards.value.findIndex((entry) => entry.id === board.value.id);
   if (index < 0) return;
+  if (lastBoardState && board.value.linkedCardRules?.length) {
+    createLinkedCards(board.value, JSON.parse(lastBoardState) as Board);
+  }
   const next = boardState(board.value);
   if (next !== lastBoardState) {
     if (label && lastBoardState) {

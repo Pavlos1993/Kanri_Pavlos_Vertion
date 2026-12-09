@@ -83,6 +83,13 @@ export interface CardWorkflowButton {
   agentInstruction?: string;
 }
 
+export interface LinkedCardRule {
+  id: string;
+  sourceListId: string;
+  destinationListId: string;
+  templateId: string;
+}
+
 export declare interface Board {
   trelloMembers?: TrelloMember[];
   trelloViewerId?: string;
@@ -100,6 +107,7 @@ export declare interface Board {
   globalTags?: Array<Tag> | null;
   customFields?: CustomField[];
   cardTemplates?: Card[];
+  linkedCardRules?: LinkedCardRule[];
   cardWorkflowButtons?: CardWorkflowButton[];
   projectNotes?: string;
   projectNotebook?: ProjectNote[];
@@ -212,6 +220,7 @@ export declare interface Card {
   trelloDescription?: { markdown: string; html: string };
   trelloMemberIds?: string[];
   parentCardId?: string;
+  appliedLinkedCardRules?: string[];
   blockedBy?: string[];
   assignees?: CardAssignee[];
   agentAssignedAt?: string;

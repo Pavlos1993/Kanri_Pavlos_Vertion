@@ -790,7 +790,6 @@ const addCard = () => {
   newCardName.value = "";
   cardAddMode.value = false;
   cardAddModeAddToTopOfColumn.value = false;
-  void animateCardArrival(newCard.id);
   updateStorage();
 };
 
@@ -807,6 +806,7 @@ const duplicateCard = (cardId: string | undefined) => {
   cardDuplicate.remindedFor = undefined;
   cardDuplicate.repeat = undefined;
   delete cardDuplicate.parentCardId;
+  delete cardDuplicate.appliedLinkedCardRules;
   delete cardDuplicate.blockedBy;
   recordCardActivity(cardDuplicate, "duplicated", original.name);
   cards.value.splice(index + 1, 0, cardDuplicate);

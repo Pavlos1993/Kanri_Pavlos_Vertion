@@ -11,6 +11,11 @@ const cardSchema = z.object({
 
 export const boardDraftSchema = z.object({
   title: z.string().trim().min(1).max(160),
+  linkedCardRules: z.array(z.object({
+    sourceListIndex: z.number().int().min(0).max(7),
+    destinationListIndex: z.number().int().min(0).max(7),
+    template: cardSchema,
+  })).max(8).optional(),
   columns: z.array(z.object({
     title: z.string().trim().min(1).max(100),
     cards: z.array(cardSchema).max(40),
@@ -30,20 +35,26 @@ export type DraftCard = z.infer<typeof cardSchema>;
 export function draftToBoard(input: BoardDraft, id: string): Board {
   const draft = boardDraftSchema.parse(input);
   const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return {
-    id,
-    title: draft.title,
-    lastEdited: new Date().toISOString(),
-    columns: draft.columns.map((column) => ({
-      id: generateUniqueID(),
-      title: column.title,
-      cards: column.cards.map((card) => ({
-        id: generateUniqueID(),
-        name: card.title,
-        description: card.description ? `<p>${escape(card.description).replace(/\r?\n/g, "<br>")}</p>` : "",
-        dueDate: card.dueDate ? new Date(`${card.dueDate}T23:59:00`).toISOString() : undefined,
-        tasks: card.checklist.map((name) => ({ id: generateUniqueID(), name, finished: false })),
-      })),
-    })),
-  };
+  const makeCard = (card: DraftCard) => ({
+    id: generateUniqueID(),
+    name: card.title,
+    description: card.description ? `<p>${escape(card.description).replace(/\r?\n/g, "<br>")}</p>` : "",
+    dueDate: card.dueDate ? new Date(`${card.dueDate}T23:59:00`).toISOString() : undefined,
+    tasks: card.checklist.map((name) => ({ id: generateUniqueID(), name, finished: false })),
+  });
+  const columns = draft.columns.map((column) => ({
+    id: generateUniqueID(), title: column.title, cards: column.cards.map(makeCard),
+  }));
+  const board: Board = { id, title: draft.title, lastEdited: new Date().toISOString(), columns };
+  for (const rule of draft.linkedCardRules ?? []) {
+    const source = columns[rule.sourceListIndex];
+    const destination = columns[rule.destinationListIndex];
+    if (!source || !destination || source === destination) continue;
+    const template = makeCard(rule.template);
+    (board.cardTemplates ??= []).push(template);
+    (board.linkedCardRules ??= []).push({
+      id: generateUniqueID(), sourceListId: source.id, destinationListId: destination.id, templateId: template.id,
+    });
+  }
+  return board;
 }
