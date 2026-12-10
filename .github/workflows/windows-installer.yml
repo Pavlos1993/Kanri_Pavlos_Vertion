@@ -26,7 +26,7 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - run: yarn install --frozen-lockfile
       - run: yarn generate
-      - run: yarn tauri build --bundles nsis --ci -- --locked
+      - run: .\node_modules\.bin\tauri.cmd build --bundles nsis --ci '--' --locked
       - name: Stage verified installer
         run: |
           $artifacts = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
