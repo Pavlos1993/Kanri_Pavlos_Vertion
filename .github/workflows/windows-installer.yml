@@ -3,7 +3,7 @@ name: Build Brewlane Windows installer
 on:
   push:
     branches:
-      - build/windows-b86c7b1
+      - build/windows-bf8f583
 
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: b86c7b1a87cd7ae4ad76c99289fa17e8ebde1efe
+          ref: bf8f583a0a9b74bd2e2ee0e380be63234139c3af
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,11 +31,11 @@ jobs:
         run: |
           $artifacts = @(Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe')
           if ($artifacts.Count -ne 1) { throw "Expected one NSIS installer" }
-          $path = Join-Path $env:RUNNER_TEMP 'Brewlane-0.8.2-b86c7b1-Windows-x64-Setup.exe'
+          $path = Join-Path $env:RUNNER_TEMP 'Brewlane-0.8.2-bf8f583-Windows-x64-Setup.exe'
           Copy-Item $artifacts[0].FullName $path
           Get-FileHash $path -Algorithm SHA256
       - uses: actions/upload-artifact@v4
         with:
           name: brewlane-windows-x64
-          path: ${{ runner.temp }}/Brewlane-0.8.2-b86c7b1-Windows-x64-Setup.exe
+          path: ${{ runner.temp }}/Brewlane-0.8.2-bf8f583-Windows-x64-Setup.exe
           if-no-files-found: error
