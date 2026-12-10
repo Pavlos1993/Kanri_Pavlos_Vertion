@@ -83,11 +83,15 @@ export interface CardWorkflowButton {
   agentInstruction?: string;
 }
 
+export type LinkedCardTitleMode = "parent-template" | "automation" | "parent" | "parent-automation" | "automation-parent";
+
 export interface LinkedCardRule {
   id: string;
   sourceListId: string;
   destinationListId: string;
   templateId: string;
+  name?: string;
+  titleMode?: LinkedCardTitleMode;
 }
 
 export declare interface Board {

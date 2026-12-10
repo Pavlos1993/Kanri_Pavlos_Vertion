@@ -333,7 +333,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         />
       </div>
       <div v-else-if="boardView === 'workflow'" class="kanri-project-pane">
-        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" @add-linked-rule="addLinkedRule" @remove-linked-rule="removeLinkedRule" />
+        <KanbanWorkflowRules :board="board" :columns="activeColumns" @agent-name="setAgentName" @completion="setChecklistCompletion" @destination="setChecklistDestination" @completion-destination="setCompletionDestination" @start="setStartOnArrival" @save-button="saveCardWorkflow" @remove-button="removeCardWorkflow" @save-linked-rule="saveLinkedRule" @create-template="createWorkflowTemplate" @remove-linked-rule="removeLinkedRule" />
       </div>
       <div v-else-if="boardView === 'bulk'" class="kanri-project-pane">
         <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
@@ -1504,13 +1504,17 @@ function setCompletionDestination(id: string) {
   updateStorage();
 }
 
-function addLinkedRule(fields: Omit<LinkedCardRule, "id">) {
-  const rule = { ...fields, id: generateUniqueID() };
+function saveLinkedRule(rule: LinkedCardRule) {
   if (!validLinkedCardRule(board.value, rule)) return;
   const existing = board.value.linkedCardRules ?? [];
-  if (existing.some((item) => item.sourceListId === rule.sourceListId &&
-      item.destinationListId === rule.destinationListId && item.templateId === rule.templateId)) return;
-  board.value.linkedCardRules = [...existing, rule];
+  const index = existing.findIndex((item) => item.id === rule.id);
+  if (index < 0) board.value.linkedCardRules = [...existing, rule];
+  else existing.splice(index, 1, rule);
+  void updateStorage();
+}
+
+function createWorkflowTemplate(template: Card) {
+  board.value.cardTemplates = [...(board.value.cardTemplates ?? []), template];
   void updateStorage();
 }
 
