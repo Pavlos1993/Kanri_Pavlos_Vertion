@@ -69,6 +69,8 @@ This repository contains source code. Build and install Brewlane using the [Ubun
 - [Trello sync guide](docs/TRELLO.md) covers account setup, linked projects, supported fields, and conflict resolution.
 - [Agent and MCP connection guide](docs/CONNECTIONS.md) covers provider setup and local tools.
 
+In **Import & Export**, choose **Import from Brewlane / Kanri** to open a full backup or individual board JSON file. New backup and board export filenames use the Brewlane name.
+
 ## Repository layout
 
 | Directory | Contents |

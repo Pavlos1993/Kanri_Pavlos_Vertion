@@ -473,7 +473,7 @@ const exportBoardToJson = async (index: number | undefined) => {
   if (!boardToExport) return;
 
   const filePath = await save({
-    defaultPath: `./${new Date().toISOString().slice(0, 10)}_kanri_board_${boardToExport.id}_export.json`,
+    defaultPath: `./${new Date().toISOString().slice(0, 10)}_brewlane_board_${boardToExport.id}_export.json`,
     filters: [
       {
         extensions: ["json"],

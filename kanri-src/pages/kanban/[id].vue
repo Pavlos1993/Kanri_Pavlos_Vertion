@@ -2724,7 +2724,7 @@ async function commitTrelloBoard(next: Board) {
   const index = saved.findIndex((entry) => entry.id === next.id);
   if (index < 0 || board.value.id !== next.id ||
       JSON.stringify(saved[index]) !== JSON.stringify(board.value)) {
-    throw new Error("Kanri changed while syncing. Wait for the next check.");
+    throw new Error("Brewlane changed while syncing. Wait for the next check.");
   }
   next = pruneBoardArchive(next);
   createLinkedCards(next, board.value);
@@ -2775,7 +2775,7 @@ const updateStorage = (
 
 const exportBoardToJson = async () => {
   const filePath = await save({
-    defaultPath: `./${new Date().toISOString().slice(0, 10)}_kanri_board_${board.value.id}_export.json`,
+    defaultPath: `./${new Date().toISOString().slice(0, 10)}_brewlane_board_${board.value.id}_export.json`,
     filters: [
       {
         extensions: ["json"],

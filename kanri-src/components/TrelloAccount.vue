@@ -30,10 +30,10 @@
             </option>
           </select>
         </label>
-        <p>Kanri opens an existing link or creates a new local project for the selected board.</p>
+        <p>Brewlane opens an existing link or creates a new local project for the selected board.</p>
         <div class="flex flex-wrap gap-2">
           <button :disabled="busy || !selected" class="bg-elevation-2 rounded p-2 disabled:opacity-50">
-            {{ linkedLocalId(selected) ? "Open linked project" : "Create linked Kanri project" }}
+            {{ linkedLocalId(selected) ? "Open linked project" : "Create linked Brewlane project" }}
           </button>
           <button type="button" :disabled="busy" class="bg-elevation-2 rounded p-2" @click="refresh">Refresh boards</button>
           <button type="button" :disabled="busy" class="bg-elevation-2 rounded p-2" @click="connected = false">Reconnect account</button>
@@ -98,7 +98,7 @@ async function connect() {
   if (busy.value) return;
   busy.value = true;
   try {
-    status.value = token.value ? "Connecting…" : "Approve Kanri in your browser, then return here.";
+    status.value = token.value ? "Connecting…" : "Approve Brewlane in your browser, then return here.";
     connected.value = token.value
       ? await invoke("trello_credentials", { credentials: { key: key.value, token: token.value }, remove: false })
       : await invoke("trello_browser_connect", { key: key.value });

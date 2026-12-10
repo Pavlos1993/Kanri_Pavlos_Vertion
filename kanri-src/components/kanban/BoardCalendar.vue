@@ -35,7 +35,7 @@
     <details class="mb-3 rounded-md border border-elevation-3 p-2 text-sm">
       <summary class="cursor-pointer font-semibold">Google Calendar and iCal</summary>
       <div class="mt-2 grid gap-2">
-        <p>Connect a Google iCal feed to show read-only events on this board. Export Kanri dates as an .ics file to import into Google Calendar.</p>
+        <p>Connect a Google iCal feed to show read-only events on this board. Export Brewlane dates as an .ics file to import into Google Calendar.</p>
         <form v-if="!feedConnected" class="flex flex-wrap items-end gap-2" @submit.prevent="connectCalendar">
           <label class="grid min-w-0 flex-1 gap-1">
             Google iCal address
@@ -225,7 +225,7 @@ async function downloadCalendar() {
   if (exporting.value) return;
   exporting.value = true;
   try {
-    const path = await save({ defaultPath: "Kanri board.ics", filters: [{ name: "iCalendar", extensions: ["ics"] }] });
+    const path = await save({ defaultPath: "Brewlane board.ics", filters: [{ name: "iCalendar", extensions: ["ics"] }] });
     if (!path) return;
     await writeTextFile(path, exportBoardCalendar(props.boardId, props.boardTitle, props.allRows));
     calendarStatus.value = "Board calendar exported.";

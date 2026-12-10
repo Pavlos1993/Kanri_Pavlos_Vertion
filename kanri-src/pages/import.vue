@@ -194,7 +194,7 @@ onMounted(async () => {
 
 const exportJSON = async () => {
   const filePath = await save({
-    defaultPath: `./${new Date().toISOString().slice(0, 10)}_kanri_data_export.json`,
+    defaultPath: `./${new Date().toISOString().slice(0, 10)}_brewlane_data_export.json`,
     filters: [
       {
         extensions: ["json"],
@@ -256,7 +256,7 @@ const exportJSON = async () => {
 
 const exportSingleBoard = async (boardId: string) => {
   const filePath = await save({
-    defaultPath: `./${new Date().toISOString().slice(0, 10)}_kanri_board_export_${boardId}.json`,
+    defaultPath: `./${new Date().toISOString().slice(0, 10)}_brewlane_board_export_${boardId}.json`,
     filters: [
       {
         extensions: ["json"],
@@ -308,7 +308,7 @@ const importFromKanriFull = async () => {
   } catch (error) {
     console.error("Could not parse imported JSON;", error);
     await message(t("pages.import.importErrorBadJson"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -328,13 +328,13 @@ const importFromKanriFull = async () => {
       error.issues[0].received === "null"
     ) {
       return await message(t("pages.import.importErrorNoBoards"), {
-        title: "Kanri",
+        title: "Brewlane",
         kind: "error",
       });
     }
 
     await message(t("pages.import.importErrorGoodJsonFaultyData"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -393,7 +393,7 @@ const importFromKanbanElectronFull = async () => {
   } catch (error) {
     console.error("Could not parse imported JSON;", error);
     await message(t("pages.import.importErrorBadJson"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -414,13 +414,13 @@ const importFromKanbanElectronFull = async () => {
       error.issues[0].received === "null"
     ) {
       return await message(t("pages.import.importErrorNoBoards"), {
-        title: "Kanri",
+        title: "Brewlane",
         kind: "error",
       });
     }
 
     await message(t("pages.import.importErrorKanbanElectron"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -474,7 +474,7 @@ const importFromKanriBoard = async () => {
     if (checkForDuplicates.length !== 0) {
       const confirmation = await ask(
         t("pages.import.importDuplicateBoard", { boardName: result.title }),
-        { title: "Kanri", kind: "info" }
+        { title: "Brewlane", kind: "info" }
       );
       if (!confirmation) {
         return;
@@ -501,7 +501,7 @@ const importFromKanriBoard = async () => {
       if (checkForDuplicates.length !== 0) {
         const confirmation = await ask(
           t("pages.import.importDuplicateBoard", { boardName: result.title }),
-          { title: "Kanri", kind: "info" }
+          { title: "Brewlane", kind: "info" }
         );
 
         if (!confirmation) {
@@ -536,7 +536,7 @@ const kanriParse = async (board: string) => {
   } catch (error) {
     console.error("Could not parse imported JSON;", error);
     await message(t("pages.import.importErrorBadJson"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -558,13 +558,13 @@ const kanriParse = async (board: string) => {
       error.issues[0].received === "null"
     ) {
       return await message(t("pages.import.importErrorNoBoards"), {
-        title: "Kanri",
+        title: "Brewlane",
         kind: "error",
       });
     }
 
     await message(t("pages.import.importErrorGoodJsonFaultyData"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -623,7 +623,7 @@ const trelloParse = async (board: string) => {
   } catch (error) {
     console.error("Could not parse imported JSON;", error);
     await message(t("pages.import.importErrorBadJson"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
     return undefined;
@@ -646,14 +646,14 @@ const trelloParse = async (board: string) => {
       error.issues[0].received === "null"
     ) {
       await message(t("pages.import.importErrorNoBoards"), {
-        title: "Kanri",
+        title: "Brewlane",
         kind: "error",
       });
       return undefined;
     }
 
     await message(t("pages.import.importErrorTrello"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
     return undefined;
@@ -747,7 +747,7 @@ const trelloParse = async (board: string) => {
   } catch (error) {
     console.error(error);
     await message(t("pages.import.importErrorTrelloConversion"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
     return undefined;

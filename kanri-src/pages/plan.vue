@@ -209,7 +209,7 @@ const budgetText = computed(() => {
   const kb = Math.ceil(budget.value.bytes / 1000).toLocaleString();
   return overBudget.value
     ? `${kb} / 800 KB. Shorten this brief or remove a file before sending.`
-    : `${kb} / 800 KB Kanri request budget. Your selected model may have a lower limit.`;
+    : `${kb} / 800 KB Brewlane request budget. Your selected model may have a lower limit.`;
 });
 
 async function pickSources() {

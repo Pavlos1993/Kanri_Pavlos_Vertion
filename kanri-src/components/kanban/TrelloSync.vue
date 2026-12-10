@@ -15,9 +15,9 @@
         <button type="button" class="bg-elevation-2 rounded px-2 py-1" @click="panel?.close()">Close</button>
       </div>
       <template v-if="!link">
-        <p v-if="!credentialsSaved">Connect your Trello account from Kanri’s main page first.</p>
+        <p v-if="!credentialsSaved">Connect your Trello account from Brewlane’s main page first.</p>
         <form v-else class="flex flex-col gap-3" @submit.prevent="createProject">
-          <p>Creates a new private Trello board for this Kanri project.</p>
+          <p>Creates a new private Trello board for this Brewlane project.</p>
           <template v-if="!pendingCreation">
             <label>New Trello board name
               <input v-model.trim="newTitle" class="bg-elevation-2 w-full rounded p-2" required maxlength="250" />
@@ -36,7 +36,7 @@
         </form>
       </template>
       <template v-else>
-        <p>Local edits sync shortly after saving. Kanri checks Trello for updates every 30 seconds while this board is open.</p>
+        <p>Local edits sync shortly after saving. Brewlane checks Trello for updates every 30 seconds while this board is open.</p>
         <details>
           <summary class="cursor-pointer">Board settings</summary>
           <form class="mt-2 flex flex-wrap items-end gap-2" @submit.prevent="changeBackground">
@@ -50,7 +50,7 @@
           </form>
           <label class="mt-3 flex items-start gap-2">
             <input type="checkbox" :checked="Boolean(link.shareProjectData)" :disabled="busy" @change="toggleProjectData" />
-            Share map pins, routes, and Kanri workflow settings through this Trello board
+            Share map pins, routes, and Brewlane workflow settings through this Trello board
           </label>
         </details>
         <div v-if="conflicts.length" class="max-h-64 space-y-3 overflow-auto">
@@ -58,7 +58,7 @@
             <legend class="font-medium">{{ conflict.label }}</legend>
             <label class="block break-words">
               <input v-model="choices[conflict.id]" type="radio" value="local" :name="conflict.id" />
-              Kanri · {{ conflict.display?.local ?? display(conflict.local) }}
+              Brewlane · {{ conflict.display?.local ?? display(conflict.local) }}
             </label>
             <label class="block break-words">
               <input v-model="choices[conflict.id]" type="radio" value="remote" :name="conflict.id" />
@@ -179,7 +179,7 @@ async function createProject() {
         const boards = await listTrelloProjects();
         const matches = boards.filter((board) => board.desc === pending!.reference);
         if (matches.length !== 1) {
-          throw new Error("Kanri could not confirm the previous creation. Check Trello for the new board before creating another.");
+          throw new Error("Brewlane could not confirm the previous creation. Check Trello for the new board before creating another.");
         }
         remote = matches[0];
       } else {
@@ -274,7 +274,7 @@ async function run(manual = false, refreshComments = false) {
       link.value = checkpointed;
       localEditsQueued = true;
       status.value = props.blocked ? "Local changes sent. Close the editor to refresh the board."
-        : "Kanri changed during sync. Syncing the latest changes next.";
+        : "Brewlane changed during sync. Syncing the latest changes next.";
       return;
     }
     if (JSON.stringify(result.board) !== prepared) {
@@ -318,7 +318,7 @@ async function recover() {
     }
     const name = String(pending.fields.name);
     const prompt = matches.length
-      ? `Trello has a matching ${pending.kind} named “${name}”. Link it to the Kanri item?`
+      ? `Trello has a matching ${pending.kind} named “${name}”. Link it to the Brewlane item?`
       : `Trello has no matching ${pending.kind} named “${name}”. Retry creation? Check Trello first if the item was renamed or moved.`;
     if (!await ask(prompt, { title: "Resume Trello sync" }) || !active) return;
     if (matches.length) {
@@ -340,7 +340,7 @@ async function recover() {
 
 async function disconnect() {
   if (busy.value || synchronizationActive) return;
-  if (!await ask("Disconnect this Kanri board from Trello?", { title: "Trello sync" })) return;
+  if (!await ask("Disconnect this Brewlane board from Trello?", { title: "Trello sync" })) return;
   if (!active || busy.value || synchronizationActive) return;
   busy.value = true;
   synchronizationActive = true;
@@ -394,7 +394,7 @@ async function toggleProjectData(event: Event) {
   const control = event.target as HTMLInputElement;
   const enabled = control.checked;
   control.checked = Boolean(link.value?.shareProjectData);
-  if (enabled && !await ask("Store this project’s map pins, routes, and Kanri workflow settings in the linked Trello board description? Anyone with board access can read that data.", { title: "Share Kanri project data" })) return;
+  if (enabled && !await ask("Store this project’s map pins, routes, and Brewlane workflow settings in the linked Trello board description? Anyone with board access can read that data.", { title: "Share Brewlane project data" })) return;
   if (!link.value || busy.value || synchronizationActive) return;
   try {
     const next = (await readTrelloProjectLinks())[props.board.id];

@@ -2,8 +2,8 @@
   <section class="min-w-0 space-y-4 pt-6" aria-labelledby="connections-title">
     <h2 id="connections-title" class="text-2xl font-bold">Connections</h2>
     <div class="kanri-desktop-panel bg-elevation-1 space-y-2 p-4">
-      <h3 class="font-semibold">Kanri MCP connector</h3>
-      <p class="text-dim-1 text-sm">Connect an external MCP client to read Kanri boards, check assignments, and queue card jobs. The connector uses local stdio.</p>
+      <h3 class="font-semibold">Brewlane MCP connector</h3>
+      <p class="text-dim-1 text-sm">Connect an external MCP client to read Brewlane boards, check assignments, and queue card jobs. The connector uses local stdio.</p>
       <p class="text-dim-1 text-sm" role="status">{{ status }}</p>
       <template v-if="config">
         <label for="kanri-mcp-config" class="block text-sm">MCP client configuration</label>

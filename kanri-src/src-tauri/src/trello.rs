@@ -318,7 +318,7 @@ fn approve_in_browser(key: &str) -> Result<String, String> {
     let callback = format!("{ORIGIN}{callback_path}");
     let mut authorization = Url::parse("https://trello.com/1/authorize").map_err(|_| "Invalid Trello authorization URL.")?;
     authorization.query_pairs_mut().extend_pairs([
-        ("name", "Kanri"), ("key", key), ("scope", "read,write"), ("expiration", "30days"),
+        ("name", "Brewlane"), ("key", key), ("scope", "read,write"), ("expiration", "30days"),
         ("response_type", "token"), ("callback_method", "fragment"), ("return_url", &callback),
     ]);
     #[cfg(target_os = "macos")]

@@ -131,5 +131,5 @@ export async function syncKanriProjectData(options: {
     return;
   }
   conflicts.push({ id, label: "Kanri map and workflow settings", local, remote: remote ?? null,
-    display: { local: "This Kanri project’s map and workflow", remote: remote ? "Data stored on Trello" : "No data stored on Trello" } });
+    display: { local: "This Brewlane project’s map and workflow", remote: remote ? "Data stored on Trello" : "No data stored on Trello" } });
 }

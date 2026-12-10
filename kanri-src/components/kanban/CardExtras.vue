@@ -193,7 +193,7 @@ watch(
 
 async function queueCardDeletion() {
   const id = props.card.id;
-  if (await ask(`Permanently delete “${props.card.name}” in Kanri and Trello?`, { title: "Delete card" }) &&
+  if (await ask(`Permanently delete “${props.card.name}” in Brewlane and Trello?`, { title: "Delete card" }) &&
       props.card.id === id) emit("change", { trelloDelete: true }, "archived");
 }
 

@@ -29,7 +29,7 @@
     <ol v-if="comments.length" class="space-y-2 py-2">
       <li v-for="comment in comments" :key="comment.id" class="border-t border-elevation-3 pt-2 text-sm">
         <div class="flex flex-wrap items-baseline gap-2">
-          <span class="font-semibold">{{ comment.failed ? "Kanri" : comment.trelloAuthor ?? (comment.author === "me" ? "Me" : agentName) }}</span>
+          <span class="font-semibold">{{ comment.failed ? "Brewlane" : comment.trelloAuthor ?? (comment.author === "me" ? "Me" : agentName) }}</span>
           <span v-if="comment.request" class="bg-elevation-2 rounded px-2 py-0.5 text-xs" role="status">{{ requestStatus(comment.id) }}</span>
           <time :datetime="comment.at" class="text-dim-1 text-xs">{{ new Date(comment.at).toLocaleString() }}</time>
         </div>
@@ -47,7 +47,7 @@
           <span v-if="comment.trelloDelete" role="status">Waiting to delete from Trello</span>
           <template v-else>
             <button type="button" class="underline" @click="editing = comment.id; editedText = comment.text">Edit</button>
-            <button type="button" class="underline" @click="deleteComment(comment.id)">Delete in Kanri and Trello</button>
+            <button type="button" class="underline" @click="deleteComment(comment.id)">Delete in Brewlane and Trello</button>
           </template>
         </div>
       </li>
@@ -117,7 +117,7 @@ function saveComment(id: string) {
   editing.value = "";
 }
 async function deleteComment(id: string) {
-  if (await ask("Permanently delete this comment in Kanri and Trello?", { title: "Delete comment" })) emit("editComment", id);
+  if (await ask("Permanently delete this comment in Brewlane and Trello?", { title: "Delete comment" })) emit("editComment", id);
 }
 const memberQuery = ref("");
 const assignedTeam = computed(() => props.teamMembers.filter((member) => props.card.trelloMemberIds?.includes(member.id)));

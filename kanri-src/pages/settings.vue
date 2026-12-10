@@ -440,7 +440,7 @@ const deleteAllData = async () => {
 
   router.go(0);
 
-  await message("Successfully deleted data.", { title: "Kanri", kind: "info" });
+  await message("Successfully deleted data.", { title: "Brewlane", kind: "info" });
 };
 
 const toggleAutostart = async (autostartToggled: boolean) => {
@@ -487,7 +487,7 @@ const toggleDefaultRelativeDueDates = async (relativeToggled: boolean) => {
 
 const exportThemeToJson = async () => {
   const filePath = await save({
-    defaultPath: "./kanri_theme_export.json",
+    defaultPath: "./brewlane_theme_export.json",
     filters: [
       {
         extensions: ["json"],
@@ -527,7 +527,7 @@ const importThemeFromJson = async () => {
   } catch (error) {
     console.error("Could not parse imported JSON;", error);
     await message(t("pages.settings.loadJsonErrorMessage"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
@@ -539,7 +539,7 @@ const importThemeFromJson = async () => {
   } catch (error) {
     console.error(error);
     await message(t("pages.settings.parseJsonErrorMessage"), {
-      title: "Kanri",
+      title: "Brewlane",
       kind: "error",
     });
   }
