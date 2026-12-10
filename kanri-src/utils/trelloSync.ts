@@ -14,6 +14,7 @@ type Snapshot = Record<string, Entity>;
 type RemoteEntity = Entity & { pos?: number };
 
 export interface TrelloLink {
+  connectionId?: string;
   boardId: string;
   ids: Record<string, string>;
   base: Snapshot;
@@ -74,8 +75,10 @@ const commentKey = (cardId: string, id: string) => `${cardId}:comment:${id}`;
 
 export type TrelloRequest = <T>(method: "GET" | "POST" | "PUT" | "DELETE", endpoint: string, data?: Record<string, unknown>) => Promise<T>;
 
-export const trelloRequest: TrelloRequest = (method, endpoint, data) =>
-  invoke("trello_request", { method, endpoint, data });
+export const legacyTrelloConnection = "legacy";
+export const requestForTrelloConnection = (connectionId = legacyTrelloConnection): TrelloRequest =>
+  (method, endpoint, data) => invoke("trello_request", { method, endpoint, data, connectionId });
+export const trelloRequest = requestForTrelloConnection();
 
 const palette: Record<string, string> = {
   green: "#4bce97", yellow: "#f5cd47", orange: "#fea362", red: "#f87168",
@@ -433,7 +436,7 @@ function applyTrelloPreviews(board: Board, data: RemoteBoard, link: TrelloLink) 
           .sort((a, b) => a.width - b.width);
         const preview = variants.find((variant) => variant.width >= 300) ?? variants.at(-1);
         attachment.trelloPreview = preview && remote.isUpload
-          ? { cardId: trelloCard.id, attachmentId: remote.id, id: preview.id, url: preview.url } : undefined;
+          ? { cardId: trelloCard.id, attachmentId: remote.id, id: preview.id, url: preview.url, connectionId: link.connectionId } : undefined;
       }
     }
   }
@@ -493,7 +496,7 @@ function applySnapshot(board: Board, desired: Snapshot, link: TrelloLink) {
           ...(existing?.trelloDelete && { trelloDelete: true }) };
         if (typeof fields.url === "string") item.url = fields.url;
         if (fields.file && (!existing || existing.trelloFile) && typeof fields.download === "string" && link.ids[cardId] && link.ids[key]) {
-          item.trelloFile = { cardId: link.ids[cardId], attachmentId: link.ids[key], downloadUrl: fields.download };
+          item.trelloFile = { cardId: link.ids[cardId], attachmentId: link.ids[key], downloadUrl: fields.download, connectionId: link.connectionId };
         }
         files.set(id, item);
       }
@@ -525,7 +528,7 @@ export async function syncTrelloBoard(options: {
   request?: TrelloRequest;
   refreshComments?: boolean;
 }) {
-  const { board, link, choices, checkpoint, request = trelloRequest } = options;
+  const { board, link, choices, checkpoint, request = requestForTrelloConnection(options.link.connectionId) } = options;
   if (link.pending) throw new Error(`A Trello ${link.pending.kind} creation was interrupted. Check Trello for the item before retrying.`);
   const fullComments = options.refreshComments || !link.commentRefreshAt || Date.now() - link.commentRefreshAt > 120_000;
   const [data, commentFeed, viewer] = await Promise.all([
@@ -803,8 +806,9 @@ export async function inspectPendingCreation(link: TrelloLink) {
   if (!pending) return [];
   const checkedLink: TrelloLink = { ...link, ids: { ...link.ids } };
   const existing = new Set(Object.keys(link.ids));
+  const request = requestForTrelloConnection(link.connectionId);
   const [board, comments] = await Promise.all([
-    readTrelloBoard(link.boardId), pending.kind === "comment" ? readTrelloComments(link.boardId, link.commentCursor, trelloRequest) : undefined,
+    readTrelloBoard(link.boardId, request), pending.kind === "comment" ? readTrelloComments(link.boardId, link.commentCursor, request) : undefined,
   ]);
   const remote = remoteSnapshot(board, checkedLink, comments?.comments);
   return Object.entries(remote).filter(([id, entity]) => !existing.has(id) && entity.kind === pending.kind &&

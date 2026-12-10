@@ -27,7 +27,7 @@ const attachment = computed(() => props.file
   : props.card ? cardPreviewAttachment(props.card) : undefined);
 const previewKey = computed(() => {
   const file = attachment.value;
-  return file ? `${file.id}:${file.trelloPreview?.id ?? file.name}` : "";
+  return file ? `${file.id}:${file.trelloPreview?.connectionId ?? ""}:${file.trelloPreview?.id ?? file.name}` : "";
 });
 
 watch(preview, (button, _, cleanup) => {

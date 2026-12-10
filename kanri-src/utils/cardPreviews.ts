@@ -21,7 +21,7 @@ let running = 0;
 
 export function loadCardPreview(file: CardAttachment): Promise<ArrayBuffer> {
   const remote = file.trelloPreview;
-  const key = remote ? `trello:${remote.id}` : `local:${file.id}:${file.name}`;
+  const key = remote ? `trello:${remote.connectionId ?? "legacy"}:${remote.id}` : `local:${file.id}:${file.name}`;
   const existing = active.get(key);
   if (existing) return existing;
   const request = new Promise<ArrayBuffer>((resolve, reject) => {
@@ -29,7 +29,7 @@ export function loadCardPreview(file: CardAttachment): Promise<ArrayBuffer> {
       running++;
       const load = remote
         ? invoke<ArrayBuffer>("trello_attachment_preview", {
-          cardId: remote.cardId, attachmentId: remote.attachmentId, previewId: remote.id, previewUrl: remote.url,
+          cardId: remote.cardId, attachmentId: remote.attachmentId, previewId: remote.id, previewUrl: remote.url, connectionId: remote.connectionId,
         })
         : invoke<ArrayBuffer>("local_attachment_preview", { id: file.id, name: file.name });
       load.then(resolve, reject).finally(() => {

@@ -7,68 +7,153 @@ use std::{
 };
 use tauri::{AppHandle, Manager, Url};
 
+const LEGACY_CONNECTION: &str = "legacy";
+static CREDENTIAL_WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[derive(Deserialize, Serialize)]
 pub struct Credentials {
     key: String,
     token: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    member_id: String,
 }
 
-fn path(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|error| error.to_string())?.join("trello-credentials.json"))
+#[derive(Serialize)]
+pub struct Connection {
+    id: String,
+    name: String,
 }
 
-#[tauri::command]
-pub fn trello_credentials(app: AppHandle, credentials: Option<Credentials>, remove: bool) -> Result<bool, String> {
-    let path = path(&app)?;
-    if remove {
-        match fs::remove_file(&path) {
-            Ok(()) => (),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
-            Err(_) => return Err("Could not remove Trello credentials.".into()),
-        }
-    }
-    if let Some(credentials) = credentials {
-        if !trello_callback::credential_part_valid(&credentials.key) ||
-            !trello_callback::credential_part_valid(&credentials.token) {
-            return Err("Enter a valid Trello API key and token.".into());
-        }
-        let folder = path.parent().ok_or("Could not find Kanri’s data directory.")?;
-        fs::create_dir_all(folder).map_err(|_| "Could not open Kanri’s data directory.")?;
-        let mut options = fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let stage = path.with_extension(format!("{}.tmp", std::process::id()));
-        let mut file = options.open(&stage).map_err(|_| "Could not save Trello credentials.")?;
-        let result = serde_json::to_writer(&mut file, &credentials).is_ok() && file.sync_all().is_ok();
-        drop(file);
-        if !result || fs::rename(&stage, &path).is_err() {
-            let _ = fs::remove_file(&stage);
-            return Err("Could not save Trello credentials.".into());
-        }
-    }
-    Ok(path.is_file())
+fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_data_dir().map_err(|error| error.to_string())
 }
 
-fn trello_auth_header(app: &AppHandle) -> Result<String, String> {
-    let raw = fs::read(path(app)?).map_err(|_| "Save your Trello API key and token first.")?;
-    let credentials: Credentials = serde_json::from_slice(&raw).map_err(|_| "Could not read the Trello credentials.")?;
+fn profile_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
+
+fn credential_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    let folder = data_dir(app)?;
+    if id == LEGACY_CONNECTION { return Ok(folder.join("trello-credentials.json")); }
+    if !profile_id(id) { return Err("Invalid Trello connection ID.".into()); }
+    Ok(folder.join("trello-connections").join(format!("{id}.json")))
+}
+
+fn load_credentials(app: &AppHandle, id: &str) -> Result<Credentials, String> {
+    let raw = fs::read(credential_path(app, id)?).map_err(|_| "This Trello connection is unavailable.")?;
+    serde_json::from_slice(&raw).map_err(|_| "Could not read the Trello connection.".into())
+}
+
+fn auth_header(credentials: &Credentials) -> Result<String, String> {
     if !trello_callback::credential_part_valid(&credentials.key) || !trello_callback::credential_part_valid(&credentials.token) {
-        return Err("The saved Trello connection is invalid.".into());
+        return Err("Enter a valid Trello API key and token.".into());
     }
     Ok(format!("header = {}\n", json!(format!(
         "Authorization: OAuth oauth_consumer_key=\"{}\", oauth_token=\"{}\"", credentials.key, credentials.token
     ))))
 }
 
+fn save_credentials(app: &AppHandle, id: &str, credentials: &Credentials) -> Result<(), String> {
+    let path = credential_path(app, id)?;
+    let folder = path.parent().ok_or("Could not find Brewlane’s data directory.")?;
+    fs::create_dir_all(folder).map_err(|_| "Could not open Brewlane’s data directory.")?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let stage = path.with_extension(format!("{}-{:?}.tmp", std::process::id(), thread::current().id()));
+    let mut file = options.open(&stage).map_err(|_| "Could not save Trello credentials.")?;
+    let result = serde_json::to_writer(&mut file, credentials).is_ok() && file.sync_all().is_ok();
+    drop(file);
+    if !result || fs::rename(&stage, &path).is_err() {
+        let _ = fs::remove_file(&stage);
+        return Err("Could not save Trello credentials.".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn trello_connections(app: AppHandle) -> Result<Vec<Connection>, String> {
+    let mut connections = Vec::new();
+    if let Ok(legacy) = load_credentials(&app, LEGACY_CONNECTION) {
+        let name = if legacy.name.is_empty() { "Existing Trello connection".into() } else { legacy.name };
+        connections.push(Connection { id: LEGACY_CONNECTION.into(), name });
+    }
+    let entries = match fs::read_dir(data_dir(&app)?.join("trello-connections")) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(connections),
+        Err(_) => return Err("Could not list Trello connections.".into()),
+    };
+    for entry in entries {
+        let path = entry.map_err(|_| "Could not list Trello connections.")?.path();
+        if path.extension().and_then(|part| part.to_str()) != Some("json") { continue; }
+        let Some(id) = path.file_stem().and_then(|part| part.to_str()).filter(|id| profile_id(id)) else { continue; };
+        let credentials = load_credentials(&app, id)?;
+        connections.push(Connection { id: id.into(), name: credentials.name });
+    }
+    connections.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.id.cmp(&b.id)));
+    Ok(connections)
+}
+
+fn connection_member(app: &AppHandle, credentials: &Credentials) -> Result<(String, String), String> {
+    let member = request(app, auth_header(credentials)?, "GET", "members/me", Some(json!({"fields":"id,fullName,username"})))?;
+    let id = member["id"].as_str().filter(|id| trello_id(id)).ok_or("Trello did not confirm the account identity.")?;
+    let name = member["fullName"].as_str().filter(|name| !name.trim().is_empty())
+        .or_else(|| member["username"].as_str()).unwrap_or("Trello account");
+    Ok((id.into(), name.into()))
+}
+
+fn connect(app: &AppHandle, mut credentials: Credentials, name: String, connection_id: Option<String>, new_connection_id: Option<String>) -> Result<Connection, String> {
+    let (member_id, account_name) = connection_member(app, &credentials)?;
+    let _guard = CREDENTIAL_WRITES.lock().map_err(|_| "Could not save the Trello connection.")?;
+    let id = if let Some(id) = connection_id {
+        let existing = load_credentials(app, &id)?;
+        let expected = if id == LEGACY_CONNECTION && existing.member_id.is_empty() {
+            connection_member(app, &existing).map_err(|_| "Could not verify the original Trello account. Add this account as a separate connection.")?.0
+        } else { existing.member_id };
+        if expected != member_id { return Err("Authorize the same Trello account to reconnect this profile.".into()); }
+        id
+    } else {
+        let id = new_connection_id.ok_or("Missing new Trello connection ID.")?;
+        if credential_path(app, &id)?.try_exists().map_err(|_| "Could not check the new Trello connection.")? {
+            return Err("This Trello connection ID is already in use.".into());
+        }
+        id
+    };
+    credentials.member_id = member_id;
+    credentials.name = name.trim().chars().take(80).collect();
+    if credentials.name.is_empty() { credentials.name = account_name; }
+    save_credentials(app, &id, &credentials)?;
+    Ok(Connection { id, name: credentials.name })
+}
+
+#[tauri::command]
+pub async fn trello_save_connection(app: AppHandle, key: String, token: String, name: String, connection_id: Option<String>, new_connection_id: Option<String>) -> Result<Connection, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        connect(&app, Credentials { key, token, name: String::new(), member_id: String::new() }, name, connection_id, new_connection_id)
+    }).await.map_err(|_| "Could not save the Trello connection.".to_owned())?
+}
+
+fn curl_command() -> Command {
+    if cfg!(target_os = "windows") {
+        let executable = std::env::var_os("SystemRoot").map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\Windows")).join("System32").join("curl.exe");
+        Command::new(executable)
+    } else {
+        Command::new("/usr/bin/curl")
+    }
+}
+
 fn trello_id(value: &str) -> bool {
     value.len() == 24 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn request(app: &AppHandle, method: &str, endpoint: &str, data: Option<Value>) -> Result<Value, String> {
+fn request(app: &AppHandle, mut config: String, method: &str, endpoint: &str, data: Option<Value>) -> Result<Value, String> {
     let valid_path = endpoint.len() <= 400 && endpoint.split('/').all(|segment|
         !segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'));
     let account_read = method == "GET" && matches!(endpoint, "members/me" | "members/me/boards" | "members/me/organizations");
@@ -85,7 +170,6 @@ fn request(app: &AppHandle, method: &str, endpoint: &str, data: Option<Value>) -
         return Err("Invalid Trello request.".into());
     }
     let mut url = Url::parse(&format!("https://api.trello.com/1/{endpoint}")).map_err(|_| "Invalid Trello endpoint.")?;
-    let mut config = trello_auth_header(app)?;
     let mut form = Vec::new();
     if let Some(data) = data {
         if method == "GET" || (method == "POST" && (endpoint == "boards" || matches!(parts.as_slice(), ["cards", _, "idMembers"]))) ||
@@ -122,7 +206,7 @@ fn request(app: &AppHandle, method: &str, endpoint: &str, data: Option<Value>) -
             config.push_str(&format!("data-binary = {}\n", json!(data.to_string())));
         }
     }
-    let mut child = Command::new("/usr/bin/curl")
+    let mut child = curl_command()
         .args(["-q", "--silent", "--connect-timeout", "6", "--max-time", if form.is_empty() { "20" } else { "180" },
             "--max-filesize", "16000000", "--proto", "=https", "--write-out", "\n%{http_code}",
             "--config", "-", "--request", method])
@@ -151,15 +235,40 @@ fn request(app: &AppHandle, method: &str, endpoint: &str, data: Option<Value>) -
 }
 
 #[tauri::command]
-pub async fn trello_request(app: AppHandle, method: String, endpoint: String, data: Option<Value>) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || request(&app, &method, &endpoint, data))
+pub async fn trello_request(app: AppHandle, method: String, endpoint: String, data: Option<Value>, connection_id: Option<String>) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let id = connection_id.as_deref().unwrap_or(LEGACY_CONNECTION);
+        let credentials = load_credentials(&app, id)?;
+        let result = request(&app, auth_header(&credentials)?, &method, &endpoint, data)?;
+        // Record the identity of the original connection while its token is still valid.
+        if id == LEGACY_CONNECTION && credentials.member_id.is_empty() && method == "GET" {
+            let member = if endpoint == "members/me" {
+                result["id"].as_str().filter(|id| trello_id(id)).map(str::to_owned)
+            } else if endpoint == "members/me/boards" {
+                connection_member(&app, &credentials).ok().map(|(id, _)| id)
+            } else {
+                None
+            };
+            if let Some(member_id) = member {
+                if let Ok(_guard) = CREDENTIAL_WRITES.lock() {
+                    if let Ok(mut current) = load_credentials(&app, id) {
+                        if current.key == credentials.key && current.token == credentials.token && current.member_id.is_empty() {
+                            current.member_id = member_id;
+                            let _ = save_credentials(&app, id, &current);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(result)
+    })
         .await.map_err(|_| "The Trello request could not finish.".to_owned())?
 }
 
-fn download_trello_file(app: &AppHandle, url: &Url, stage: &std::path::Path, limit: &str, timeout: &str) -> Result<(), String> {
+fn download_trello_file(config: String, url: &Url, stage: &std::path::Path, limit: &str, timeout: &str) -> Result<(), String> {
     let download = |url: &Url, mut config: String, redirects: bool| -> Result<(u16, String), String> {
         config.push_str(&format!("url = {}\n", json!(url.as_str())));
-        let mut command = Command::new("/usr/bin/curl");
+        let mut command = curl_command();
         command.args(["-q", "--silent", "--fail", "--connect-timeout", "6", "--max-time", timeout,
             "--max-filesize", limit, "--proto", "=https", "--proto-redir", "=https",
             "--config", "-", "--write-out", "%{http_code}\n%{redirect_url}", "--output"]).arg(stage);
@@ -176,7 +285,7 @@ fn download_trello_file(app: &AppHandle, url: &Url, stage: &std::path::Path, lim
         Ok((status.parse().map_err(|_| "Invalid Trello download status.")?, redirect.to_owned()))
     };
     let downloaded = (|| {
-        let (status, redirect) = download(url, trello_auth_header(app)?, false)?;
+        let (status, redirect) = download(url, config, false)?;
         if status == 200 { return Ok(()); }
         if !(300..400).contains(&status) { return Err("Trello returned an unexpected download response.".to_owned()); }
         let redirect = Url::parse(&redirect).map_err(|_| "Invalid Trello attachment redirect.")?;
@@ -205,7 +314,7 @@ fn raster_preview(bytes: Vec<u8>) -> Result<tauri::ipc::Response, String> {
 
 #[tauri::command]
 pub async fn trello_attachment_preview(
-    app: AppHandle, card_id: String, attachment_id: String, preview_id: String, preview_url: String,
+    app: AppHandle, card_id: String, attachment_id: String, preview_id: String, preview_url: String, connection_id: Option<String>,
 ) -> Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move || {
         if [&card_id, &attachment_id, &preview_id].iter().any(|id| !trello_id(id)) {
@@ -219,14 +328,16 @@ pub async fn trello_attachment_preview(
             !url.path().strip_prefix(&prefix).is_some_and(|suffix| suffix.is_empty() || suffix.starts_with('/')) {
             return Err("The Trello preview URL does not match the attachment.".into());
         }
-        let folder = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("trello-previews");
+        let id = connection_id.as_deref().unwrap_or(LEGACY_CONNECTION);
+        let auth = auth_header(&load_credentials(&app, id)?)?;
+        let folder = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("trello-previews").join(id);
         fs::create_dir_all(&folder).map_err(|_| "Could not open the Trello preview cache.")?;
         let target = folder.join(&preview_id);
         if fs::metadata(&target).is_ok_and(|record| record.len() <= 2_000_000) {
             if let Ok(bytes) = fs::read(&target) { return raster_preview(bytes); }
         }
         let stage = folder.join(format!("pending-{preview_id}-{:?}-{}", thread::current().id(), std::process::id()));
-        download_trello_file(&app, &url, &stage, "2000000", "16")?;
+        download_trello_file(auth, &url, &stage, "2000000", "16")?;
         let result = fs::read(&stage).map_err(|_| "Could not read the image preview.".to_owned()).and_then(raster_preview);
         if result.is_ok() {
             if fs::rename(&stage, &target).is_err() { let _ = fs::remove_file(&stage); }
@@ -275,7 +386,7 @@ pub async fn local_attachment_preview(app: AppHandle, id: String, name: String) 
 }
 
 #[tauri::command]
-pub async fn trello_open_attachment(app: AppHandle, card_id: String, attachment_id: String, download_url: String) -> Result<(), String> {
+pub async fn trello_open_attachment(app: AppHandle, card_id: String, attachment_id: String, download_url: String, connection_id: Option<String>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         if !trello_id(&card_id) || !trello_id(&attachment_id) { return Err("Invalid Trello attachment ID.".into()); }
         let url = Url::parse(&download_url).map_err(|_| "Invalid Trello download URL.")?;
@@ -289,14 +400,16 @@ pub async fn trello_open_attachment(app: AppHandle, card_id: String, attachment_
         if suffix.is_empty() || suffix.contains('/') {
             return Err("Invalid Trello attachment file name.".into());
         }
-        let folder = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("trello-files").join(&attachment_id);
+        let id = connection_id.as_deref().unwrap_or(LEGACY_CONNECTION);
+        let auth = auth_header(&load_credentials(&app, id)?)?;
+        let folder = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("trello-files").join(id).join(&attachment_id);
         fs::create_dir_all(&folder).map_err(|_| "Could not open the Trello download cache.")?;
         let file_name: String = suffix.chars().filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.')).take(180).collect();
         let file_name = if file_name.is_empty() || file_name == "." || file_name == ".." { "attachment" } else { &file_name };
         // A separate temporary file keeps concurrent downloads and failed requests from exposing partial files.
         let stage = folder.join(format!("pending-{:?}-{}", thread::current().id(), std::process::id()));
         let target = folder.join(file_name);
-        download_trello_file(&app, &url, &stage, "250000000", "180")?;
+        download_trello_file(auth, &url, &stage, "250000000", "180")?;
         fs::rename(&stage, &target).map_err(|_| "Could not save the Trello file.")?;
         card_files::open_target(target.as_os_str())
     }).await.map_err(|_| "Could not open the Trello attachment.".to_owned())?
@@ -345,17 +458,17 @@ fn approve_in_browser(key: &str) -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn trello_browser_connect(app: AppHandle, key: String) -> Result<bool, String> {
+pub async fn trello_browser_connect(app: AppHandle, key: String, name: String, connection_id: Option<String>, new_connection_id: Option<String>) -> Result<Connection, String> {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         tauri::async_runtime::spawn_blocking(move || {
             let token = approve_in_browser(&key)?;
-            trello_credentials(app, Some(Credentials { key, token }), false)
+            connect(&app, Credentials { key, token, name: String::new(), member_id: String::new() }, name, connection_id, new_connection_id)
         }).await.map_err(|_| "Could not finish Trello browser approval.".to_owned())?
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
-        let _ = (app, key);
+        let _ = (app, key, name, connection_id, new_connection_id);
         Err("Browser approval is available on macOS and Linux. Enter a token manually on this system.".into())
     }
 }

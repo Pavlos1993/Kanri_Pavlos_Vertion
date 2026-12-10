@@ -15,10 +15,15 @@
         <button type="button" class="bg-elevation-2 rounded px-2 py-1" @click="panel?.close()">Close</button>
       </div>
       <template v-if="!link">
-        <p v-if="!credentialsSaved">Connect your Trello account from Brewlane’s main page first.</p>
-        <form v-else class="flex flex-col gap-3" @submit.prevent="createProject">
+        <p v-if="!connections.length && !busy">Connect your Trello account from Brewlane’s main page first.</p>
+        <form v-else-if="connections.length || pendingCreation" class="flex flex-col gap-3" @submit.prevent="createProject">
           <p>Creates a new private Trello board for this Brewlane project.</p>
           <template v-if="!pendingCreation">
+            <label>Trello connection
+              <select v-model="connectionId" class="bg-elevation-2 w-full rounded p-2" :disabled="busy" @change="changeConnection" required>
+                <option v-for="connection in connections" :key="connection.id" :value="connection.id">{{ connection.name }}</option>
+              </select>
+            </label>
             <label>New Trello board name
               <input v-model.trim="newTitle" class="bg-elevation-2 w-full rounded p-2" required maxlength="250" />
             </label>
@@ -36,6 +41,7 @@
         </form>
       </template>
       <template v-else>
+        <p>Connection · {{ connectionName(link.connectionId) }}</p>
         <p>Local edits sync shortly after saving. Brewlane checks Trello for updates every 30 seconds while this board is open.</p>
         <details>
           <summary class="cursor-pointer">Board settings</summary>
@@ -102,12 +108,12 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import type { Board } from "@/types/kanban-types";
 import { removeMissingLocalCopy, type TrelloMissingItem } from "@/utils/trelloDeletions";
 import {
-  inspectPendingCreation, prepareTrelloBoard, syncTrelloBoard, trelloBackgroundColors,
+  inspectPendingCreation, legacyTrelloConnection, prepareTrelloBoard, syncTrelloBoard, trelloBackgroundColors,
   type TrelloLink, type SyncConflict,
 } from "@/utils/trelloSync";
 import {
-  createTrelloProject, hasTrelloCredentials, listTrelloProjects, listTrelloWorkspaces,
-  readTrelloProjectLinks, withTrelloProjectSetup, writeTrelloProjectLink,
+  createTrelloProject, listTrelloConnections, listTrelloProjects, listTrelloWorkspaces,
+  readTrelloProjectLinks, selectedTrelloConnection, withTrelloProjectSetup, writeTrelloProjectLink, type TrelloConnection,
 } from "@/utils/trelloProjects";
 
 const props = defineProps<{
@@ -120,11 +126,14 @@ const store = useTauriStore().store;
 const creationKey = () => `trelloPendingBoard:${props.board.id}`;
 const link = ref<TrelloLink>();
 const busy = ref(false);
-const credentialsSaved = ref(false);
+const connections = ref<TrelloConnection[]>([]);
+const connectionId = ref("");
+const connectionName = (id = legacyTrelloConnection) => connections.value.find((connection) => connection.id === id)?.name
+  ?? (id === legacyTrelloConnection ? "Existing Trello connection" : "Saved Trello connection");
 const newTitle = ref("");
 const workspaceId = ref("");
 const workspaces = ref<Array<{ id: string; displayName: string }>>([]);
-const pendingCreation = ref<{ name: string; workspaceId: string; reference: string }>();
+const pendingCreation = ref<{ name: string; workspaceId: string; reference: string; connectionId?: string }>();
 const status = ref("");
 const syncError = ref(false);
 let localSyncTimer: ReturnType<typeof setTimeout> | undefined;
@@ -138,24 +147,39 @@ let active = true;
 const snapshot = (board: Board): Board => JSON.parse(JSON.stringify(board));
 const display = (value: SyncConflict["local"]) => Array.isArray(value) ? value.join(", ") : String(value ?? "None");
 
-async function openPanel() {
-  panel.value?.showModal();
-  if (link.value || busy.value) return;
+async function loadWorkspaces() {
+  workspaceId.value = "";
+  workspaces.value = [];
+  if (!connectionId.value) return;
+  workspaces.value = await listTrelloWorkspaces(connectionId.value);
+  if (workspaces.value.length === 1) workspaceId.value = workspaces.value[0].id;
+  status.value = workspaces.value.length ? "" : "No Trello workspaces are available for this account.";
+}
+
+async function changeConnection() {
   busy.value = true;
   try {
-    credentialsSaved.value = await hasTrelloCredentials();
-    if (!credentialsSaved.value) return;
-    pendingCreation.value = (await store.get<typeof pendingCreation.value>(creationKey())) ?? undefined;
-    newTitle.value ||= props.board.title.slice(0, 250);
-    if (!pendingCreation.value) {
-      workspaces.value = await listTrelloWorkspaces();
-      if (workspaces.value.length === 1) workspaceId.value = workspaces.value[0].id;
-      status.value = workspaces.value.length ? "" : "No Trello workspaces are available for this account.";
-    }
+    await loadWorkspaces();
   } catch (error) {
     status.value = error instanceof Error ? error.message : String(error);
   } finally {
     busy.value = false;
+  }
+}
+
+async function openPanel() {
+  panel.value?.showModal();
+  try {
+    connections.value = await listTrelloConnections();
+    if (link.value || busy.value) return;
+    pendingCreation.value = (await store.get<typeof pendingCreation.value>(creationKey())) ?? undefined;
+    newTitle.value ||= props.board.title.slice(0, 250);
+    connectionId.value = pendingCreation.value
+      ? pendingCreation.value.connectionId ?? legacyTrelloConnection
+      : await selectedTrelloConnection(connections.value);
+    if (!pendingCreation.value) await changeConnection();
+  } catch (error) {
+    status.value = error instanceof Error ? error.message : String(error);
   }
 }
 
@@ -176,7 +200,7 @@ async function createProject() {
       let pending = await store.get<NonNullable<typeof pendingCreation.value>>(pendingKey);
       let remote;
       if (pending) {
-        const boards = await listTrelloProjects();
+        const boards = await listTrelloProjects(pending.connectionId ?? legacyTrelloConnection);
         const matches = boards.filter((board) => board.desc === pending!.reference);
         if (matches.length !== 1) {
           throw new Error("Brewlane could not confirm the previous creation. Check Trello for the new board before creating another.");
@@ -184,7 +208,7 @@ async function createProject() {
         remote = matches[0];
       } else {
         pending = {
-          name: newTitle.value, workspaceId: workspaceId.value,
+          name: newTitle.value, workspaceId: workspaceId.value, connectionId: connectionId.value,
           reference: `Created by Kanri · ${crypto.randomUUID()}`,
         };
         await store.set(pendingKey, pending);
@@ -192,7 +216,7 @@ async function createProject() {
         pendingCreation.value = pending;
         status.value = "Creating a new private Trello board…";
         try {
-          remote = await createTrelloProject(pending);
+          remote = await createTrelloProject(pending, connectionId.value);
         } catch (error) {
           if (/^(Trello rejected|Trello could not find|Trello rate limit|Trello returned HTTP 4)/.test(String(error))) {
             await store.delete(pendingKey);
@@ -203,7 +227,7 @@ async function createProject() {
         }
       }
       if (!remote.id) throw new Error("Trello did not confirm the new board ID.");
-      const next: TrelloLink = { boardId: remote.id, ids: {}, base: {} };
+      const next: TrelloLink = { boardId: remote.id, connectionId: pending.connectionId ?? legacyTrelloConnection, ids: {}, base: {} };
       await saveLink(localId, next);
       await store.delete(pendingKey);
       await store.save();
@@ -435,8 +459,6 @@ onMounted(async () => {
     if (!active) return;
     link.value = saved;
     if (link.value?.pending) status.value = "An item creation was interrupted. Review it to resume sync.";
-    credentialsSaved.value = await hasTrelloCredentials();
-    if (!active) return;
     timer = setInterval(() => void run(), 30_000);
     void run();
   } catch (error) {

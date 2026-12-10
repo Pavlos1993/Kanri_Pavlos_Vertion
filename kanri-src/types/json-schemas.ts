@@ -89,8 +89,8 @@ const kanriCardSchema = z.object({
         name: z.string(),
         kind: z.enum(["file", "link"]),
         trelloDelete: z.boolean().optional(),
-        trelloFile: z.object({ cardId: z.string(), attachmentId: z.string(), downloadUrl: z.string().url() }).optional(),
-        trelloPreview: z.object({ cardId: z.string(), attachmentId: z.string(), id: z.string(), url: z.string().url() }).optional(),
+        trelloFile: z.object({ cardId: z.string(), attachmentId: z.string(), downloadUrl: z.string().url(), connectionId: z.string().optional() }).optional(),
+        trelloPreview: z.object({ cardId: z.string(), attachmentId: z.string(), id: z.string(), url: z.string().url(), connectionId: z.string().optional() }).optional(),
         url: z.string().optional(),
       })
     )

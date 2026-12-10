@@ -49,7 +49,7 @@ Screenshots show the current Brewlane interface with demonstration boards, route
 - Kanban, table, calendar, and timeline views, with a Ctrl+K command palette and a dedicated screen for searching and filtering cards across boards. Save frequently used searches and filters.
 - Undo and redo for supported board edits and agent batches, plus local snapshots you can preview and restore as separate boards. The board menu groups these tools and scrolls inside smaller windows.
 - Rich card descriptions, attachments, colored tags, checklists, due dates, priorities, and assignees.
-- Two-way Trello sync with a board picker on Home, separate linked projects, and private Trello board creation from Brewlane projects. Linked boards sync while open.
+- Two-way Trello sync with named connections and an account-specific board picker on Home. Each linked project keeps its original connection and syncs while open. You can also create a new private Trello board from a Brewlane project.
 - Trello team avatars, image previews on board cards and inside cards, synced covers, comments, custom fields, and checklist item assignments and dates.
 - Workflow rules, a board activity log, deadline and agent-reply notifications, and optional list celebrations.
 - An AI Board Designer with editable drafts, long briefs, PDF and spreadsheet references, visual image input, and local board backgrounds.

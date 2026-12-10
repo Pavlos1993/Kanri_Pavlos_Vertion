@@ -167,8 +167,8 @@ export interface CardAttachment {
   name: string;
   kind: "file" | "link";
   url?: string;
-  trelloFile?: { cardId: string; attachmentId: string; downloadUrl: string };
-  trelloPreview?: { cardId: string; attachmentId: string; id: string; url: string };
+  trelloFile?: { cardId: string; attachmentId: string; downloadUrl: string; connectionId?: string };
+  trelloPreview?: { cardId: string; attachmentId: string; id: string; url: string; connectionId?: string };
 }
 
 export interface CustomField {
