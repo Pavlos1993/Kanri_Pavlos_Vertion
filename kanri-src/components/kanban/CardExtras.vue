@@ -115,45 +115,46 @@
     </KanbanCardEditorPanel>
 
     <KanbanCardEditorPanel title="Reminders and repeat">
-      <div class="flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span>Deadline reminder</span>
-          <ThemedPicker
-            :model-value="
-              card.reminderMinutes === undefined
-                ? 'board'
-                : card.reminderMinutes === null ? 'off' : String(card.reminderMinutes)
-            "
-            :options="reminderOptions"
-            label="Deadline reminder"
-            @update:model-value="updateReminder"
-          />
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span>Repeat</span>
-          <ThemedPicker
-            :model-value="card.repeat?.interval ?? 'off'"
-            :options="repeatOptions"
-            label="Repeat"
-            @update:model-value="updateRepeat"
-          />
-        </div>
-        <label
-          v-if="card.repeat"
-          class="flex flex-wrap items-center justify-between gap-2"
-        >
-          <span>Next copy</span>
-          <input
-            type="datetime-local"
-            class="feature-input"
-            required
-            :value="nextRepeatLocal"
-            @change="updateRepeatDate"
-          />
-        </label>
-        <p class="text-dim-1 text-xs">
-          Reminders and repeats run while this board is open.
-        </p>
+      <div class="reminder-settings">
+        <section class="reminder-settings-row" aria-label="Deadline reminder">
+          <div class="min-w-0">
+            <h3 class="font-medium">Deadline reminder</h3>
+            <p v-if="!card.dueDate" class="text-dim-1 text-xs">Set a due date first.</p>
+          </div>
+          <div class="ml-auto">
+            <ThemedPicker
+              :model-value="
+                card.reminderMinutes === undefined
+                  ? 'board'
+                  : card.reminderMinutes === null ? 'off' : String(card.reminderMinutes)
+              "
+              :options="reminderOptions"
+              label="Deadline reminder"
+              @update:model-value="updateReminder"
+            />
+          </div>
+        </section>
+        <KanbanCardReminderEditor v-if="card.id" :key="`${boardId}:${card.id}`" class="reminder-settings-section"
+          :board-id="boardId" :card-id="card.id" :title="card.name" />
+        <section class="reminder-settings-section" aria-label="Repeat">
+          <div class="reminder-settings-row">
+            <h3 class="font-medium">Repeat</h3>
+            <div class="ml-auto">
+              <ThemedPicker
+                :model-value="card.repeat?.interval ?? 'off'"
+                :options="repeatOptions"
+                label="Repeat"
+                @update:model-value="updateRepeat"
+              />
+            </div>
+          </div>
+          <label v-if="card.repeat" class="reminder-settings-row mt-2">
+            <span>Next copy</span>
+            <input type="datetime-local" class="feature-input min-w-0" required
+              :value="nextRepeatLocal" @change="updateRepeatDate" />
+          </label>
+          <p v-if="card.repeat" class="text-dim-1 mt-2 text-xs">Repeats while this board is open.</p>
+        </section>
       </div>
     </KanbanCardEditorPanel>
 
@@ -173,7 +174,7 @@ import { deadlineReminderOptions } from "@/utils/boardNotifications";
 type CardDetails = Partial<
   Pick<Card, "timeBlock" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
-const props = defineProps<{ card: Card; fields: CustomField[]; trelloLinked?: boolean }>();
+const props = defineProps<{ card: Card; boardId: string; fields: CustomField[]; trelloLinked?: boolean }>();
 const emit = defineEmits<{
   change: [patch: CardDetails, action: string, detail?: string];
   archive: [];
@@ -355,6 +356,25 @@ function updateRepeatDate(event: Event) {
 </script>
 
 <style scoped>
+/* Hallmark · component: reminder settings · genre: modern-minimal · theme: Brewlane · v2.0.0 */
+/* Keep each reminder distinct with a heading and divider inside the shared panel. */
+.reminder-settings { @apply flex min-w-0 flex-col gap-3; }
+.reminder-settings-row { @apply flex min-w-0 flex-wrap items-center justify-between gap-2; }
+.reminder-settings-section {
+  @apply border-t pt-3;
+  border-color: var(--elevation-3);
+}
+.reminder-settings :deep(:is(button, input):focus-visible) {
+  outline: 2px solid var(--kanri-focus-light);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--kanri-focus-dark);
+}
+.reminder-settings :deep(button:active:not(:disabled)) { transform: translateY(1px); }
+.reminder-settings :deep(:is(button, input):disabled) {
+  background: var(--elevation-2);
+  color: var(--text-dim-1);
+  cursor: not-allowed;
+}
 .feature-button {
   background: var(--elevation-3);
   color: var(--text);

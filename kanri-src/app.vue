@@ -21,6 +21,24 @@ import {
   error,
 } from "@tauri-apps/plugin-log";
 
+const { load, loaded, tick } = useCardReminders();
+let reminderTimer;
+function refreshReminders() {
+  tick();
+  if (!loaded.value) void load();
+}
+
+onMounted(() => {
+  refreshReminders();
+  reminderTimer = setInterval(refreshReminders, 10_000);
+  window.addEventListener("focus", refreshReminders);
+});
+
+onBeforeUnmount(() => {
+  clearInterval(reminderTimer);
+  window.removeEventListener("focus", refreshReminders);
+});
+
 onMounted(async () => {
   setTimeout(() => {
     show();

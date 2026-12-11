@@ -128,6 +128,15 @@ limitations under the License.
             >
           </div>
 
+          <button v-if="reminder" type="button"
+            class="bg-elevation-2 bg-elevation-3-hover text-normal flex items-center gap-1 rounded px-1.5 py-0.5 text-xs"
+            :class="{ 'font-semibold': reminderDue && !reminder.read }"
+            :title="new Date(reminder.at).toLocaleString()"
+            @click.stop="emit('openEditCardModal', card)">
+            <PhBell class="size-3.5" aria-hidden="true" />
+            <span>{{ reminderDue ? "Reminder due" : "Reminder set" }}</span>
+          </button>
+
           <span
             v-if="card.priority"
             class="rounded-md px-1.5 py-0.5 text-xs font-medium priority-ink"
@@ -194,10 +203,12 @@ import type { Card, TrelloMember } from "@/types/kanban-types";
 import { useTauriStore } from "@/stores/tauriStore";
 import { getContrast } from "~/utils/colorUtils";
 import { ArchiveBoxIcon } from "@heroicons/vue/24/solid";
+import { reminderAlertTime } from "@/composables/useCardReminders";
 import {
   PhCheckCircle,
   PhChecks,
   PhClock,
+  PhBell,
   PhListChecks,
   PhTextAlignLeft,
 } from "@phosphor-icons/vue";
@@ -218,6 +229,11 @@ const props = defineProps<{
   subcardProgress?: { complete: number; total: number };
   zoomLevel: number;
 }>();
+
+const route = useRoute();
+const { find: findReminder, now: reminderClock } = useCardReminders();
+const reminder = computed(() => findReminder(String(route.params.id ?? ""), props.card.id));
+const reminderDue = computed(() => reminder.value && reminderAlertTime(reminder.value) <= reminderClock.value);
 
 const localAssignees = computed(() => props.trelloMembers?.length ? props.card.assignees ?? [] : cardAssignees(props.card));
 const teamAssignees = computed(() => {

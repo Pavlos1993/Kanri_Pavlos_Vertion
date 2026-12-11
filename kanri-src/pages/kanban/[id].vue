@@ -715,6 +715,7 @@ function undoShortcut(event: KeyboardEvent) {
 
 const boards: Ref<Array<Board>> = ref([]);
 const board: Ref<Board> = ref({ columns: [], id: "123", title: "" });
+const { move: movePersonalReminder } = useCardReminders();
 const notificationState = ref<BoardNotifications>({
   defaultReminder: "off",
   desktop: true,
@@ -1633,13 +1634,24 @@ function bulkMove(cardIds: string[], destinationId: string) {
 
 async function moveOpenCard(destinationBoardId: string, destinationId: string) {
   const cardId = currentlyActiveCardInfo.card?.id;
+  const sourceBoardId = board.value.id;
   const destinationBoard = boards.value.find((entry) => entry.id === destinationBoardId);
   if (!cardId || !destinationBoard) return;
   const saved = moveBoardCard(currentlyActiveCardInfo.columnId, cardId, destinationBoard, destinationId);
   if (!saved) return;
   closeEditCardModal();
-  await saved;
-  if (destinationBoardId !== board.value.id) router.push({ path: `/kanban/${destinationBoardId}`, query: { card: currentlyActiveCardInfo.card?.id } });
+  if (!await saved || destinationBoardId === sourceBoardId) return;
+  const movedId = currentlyActiveCardInfo.card?.id;
+  if (movedId) {
+    try {
+      await movePersonalReminder(sourceBoardId, cardId, destinationBoardId, movedId);
+    } catch (error) {
+      announceUndo("Could not move the card reminder");
+      console.warn(error);
+      return;
+    }
+  }
+  await router.push({ path: `/kanban/${destinationBoardId}`, query: { card: movedId } });
 }
 
 function setChecklists(columnId: string, cardId: string | undefined, checklists: Card["checklists"]) {

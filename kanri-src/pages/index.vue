@@ -56,6 +56,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
           Search cards
         </NuxtLink>
         <TrelloAccount />
+        <KanbanNotificationBell />
         <NuxtLink to="/plan" class="kanri-home-action kanri-home-action-primary">
           <PhSparkle class="size-4" aria-hidden="true" />
           Plan with AI

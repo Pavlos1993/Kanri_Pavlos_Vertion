@@ -655,6 +655,7 @@ limitations under the License.
               v-if="props.card && props.card.name !== '---'"
               :key="props.card.id"
               :card="props.card"
+              :board-id="props.boardId"
               :fields="fields"
               @change="
                 (patch, action, detail) =>

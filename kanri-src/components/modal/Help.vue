@@ -92,7 +92,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <details class="help-article">
               <summary>Inside a card</summary>
               <div class="help-copy">
-                <p>Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Open Assignees directly below Places on map to manage who is assigned. Expand Move card or Reminders and repeat for those settings.</p>
+                <p>Use the description toolbar for formatting, images, and inline files. Open Attachments to preview images or open a file. Create named checklists and use To card to convert an item. Open Assignees directly below Places on map to manage who is assigned. Open <strong>Reminders and repeat → Follow-up reminder → Set reminder</strong> to pick a separate follow-up time, add a comment, and choose when to be notified. The card shows the reminder status, and due reminders appear in the notification bell on Home and boards while Brewlane is running. The same panel contains <strong>Deadline reminder</strong> and <strong>Repeat</strong>.</p>
               </div>
             </details>
             <details class="help-article">
