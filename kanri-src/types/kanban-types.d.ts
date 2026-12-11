@@ -107,6 +107,7 @@ export declare interface Board {
   columns: Array<Column>;
   id: string;
   lastEdited?: Date | string;
+  projectDeadline?: string;
   title: string;
   globalTags?: Array<Tag> | null;
   customFields?: CustomField[];

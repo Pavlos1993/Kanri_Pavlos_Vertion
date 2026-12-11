@@ -192,12 +192,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
             <div
               class="border-accent flex min-w-0 items-center gap-1 border-t px-1 py-2"
             >
-              <span
-                class="min-w-0 flex-1 truncate px-1 text-lg font-semibold"
-                :title="board.title"
-              >
-                {{ board.title }}
-              </span>
+              <div class="flex min-w-0 flex-1 flex-col justify-center px-1" :class="{ 'min-h-12': hasProjectDeadlines }">
+                <span class="truncate text-lg font-semibold" :title="board.title">{{ board.title }}</span>
+                <time v-if="board.projectDeadline" :datetime="board.projectDeadline"
+                  class="text-dim-1 flex items-center gap-1 text-sm">
+                  <PhCalendar class="size-4 shrink-0" aria-hidden="true" />
+                  <span class="truncate">Due {{ formatProjectDeadline(board.projectDeadline) }}</span>
+                </time>
+              </div>
               <Dropdown align="end" :side-offset="-10">
                 <template #trigger>
                   <button
@@ -255,7 +257,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
-import { PhMagnifyingGlass, PhSparkle } from "@phosphor-icons/vue";
+import { PhCalendar, PhMagnifyingGlass, PhSparkle } from "@phosphor-icons/vue";
 import type { Board, Column, GitHistorySettings } from "@/types/kanban-types";
 import type { Ref } from "vue";
 
@@ -283,7 +285,16 @@ const reverseSortOrder = ref(false);
 const sortingOptionText = ref("Sort by creation date");
 
 const boardToBeDeletedIndex = ref(-1);
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const hasProjectDeadlines = computed(() => boards.value.some((board) => board.projectDeadline));
+const deadlineFormat = computed(() => new Intl.DateTimeFormat(locale.value, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+}));
+function formatProjectDeadline(date: string) {
+  const parsed = new Date(date + "T00:00:00Z");
+  return Number.isNaN(parsed.getTime()) ? date : deadlineFormat.value.format(parsed);
+}
 
 const handleCreateBoard = ({ columns, title, gitHistory, mapEnabled }: { columns?: Column[]; title: string; gitHistory?: GitHistorySettings; mapEnabled?: boolean }) => createNewBoard(title, columns, gitHistory, mapEnabled);
 

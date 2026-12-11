@@ -208,6 +208,7 @@ export const kanriBoardSchema = z.object({
   columns: z.array(kanriColumnSchema),
   id: z.string(),
   lastEdited: z.string().optional(),
+  projectDeadline: z.string().date().optional(),
   title: z.string(),
 });
 

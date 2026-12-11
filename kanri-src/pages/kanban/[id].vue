@@ -88,6 +88,30 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
       @addGlobalTag="addGlobalTag"
       @openTagEdit="editTagModalVisible = true"
     />
+    <dialog
+      ref="projectDeadlineDialog"
+      aria-labelledby="project-deadline-heading"
+      class="bg-elevation-1 text-normal mx-auto my-auto w-[calc(100%_-_2rem)] max-w-[26rem] rounded-lg border p-5 shadow-xl backdrop:bg-black/50"
+      @keydown.stop
+      @cancel="deadlineSaving && $event.preventDefault()"
+    >
+      <form class="flex flex-col gap-4" @submit.prevent="saveProjectDeadline(deadlineDraft || undefined)">
+        <h2 id="project-deadline-heading" class="text-xl font-semibold">Project deadline</h2>
+        <label class="flex flex-col gap-1">
+          <span>Due date</span>
+          <input v-model="deadlineDraft" type="date" min="0001-01-01" max="9999-12-31"
+            class="bg-elevation-2 border-elevation-3 rounded-md border p-2" :disabled="deadlineSaving" autofocus />
+        </label>
+        <p v-if="deadlineError" role="alert" class="text-sm">{{ deadlineError }}</p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button v-if="board.projectDeadline" type="button" class="bg-elevation-2 mr-auto rounded-md px-3 py-2"
+            :disabled="deadlineSaving" @click="saveProjectDeadline()">Remove deadline</button>
+          <button type="button" class="bg-elevation-2 rounded-md px-3 py-2" :disabled="deadlineSaving"
+            @click="projectDeadlineDialog?.close()">Cancel</button>
+          <button type="submit" class="bg-accent text-buttons rounded-md px-3 py-2" :disabled="deadlineSaving">Save</button>
+        </div>
+      </form>
+    </dialog>
     <ModalRenameBoard
       v-show="renameBoardModalVisible"
       @closeModal="renameBoardModalVisible = false"
@@ -596,6 +620,7 @@ import {
   PhArrowClockwise,
   PhArrowCounterClockwise,
   PhClock,
+  PhCalendar,
   PhFunnelSimple,
   PhImage,
   PhInfo,
@@ -754,6 +779,7 @@ const boardMenuGroups = computed<BoardMenuGroup[]>(() => {
       { id: "redo", label: "Redo", icon: PhArrowClockwise, shortcut: "Ctrl+Shift+Z", disabled: !redoLabel.value, select: () => applyBoardUndo(true) },
     ] },
     { label: "Board settings", items: [
+      { id: "deadline", label: "Project deadline", icon: PhCalendar, select: openProjectDeadline },
       { id: "rename", label: t("pages.kanban.renameBoardAction"), icon: PhPencil, select: () => renameBoardModal(getBoardIndex()) },
       { id: "pin", label: t(isPinned.value ? "pages.kanban.unpinBoardAction" : "pages.kanban.pinBoardAction"), icon: isPinned.value ? PhPushPinSlash : PhPushPin, select: toggleBoardPin },
       { id: "map-toggle", label: board.value.mapEnabled ? "Hide Map view" : "Enable Map view", icon: PhMapTrifold, select: toggleBoardMap },
@@ -1766,6 +1792,41 @@ const removeColumnModalVisible = ref(false);
 const archiveCardModalVisible = ref(false);
 const deleteBoardModalVisible = ref(false);
 const renameBoardModalVisible = ref(false);
+const projectDeadlineDialog = ref<HTMLDialogElement>();
+const deadlineDraft = ref("");
+const deadlineSaving = ref(false);
+const deadlineError = ref("");
+
+function openProjectDeadline() {
+  deadlineDraft.value = board.value.projectDeadline ?? "";
+  deadlineError.value = "";
+  projectDeadlineDialog.value?.showModal();
+}
+
+async function saveProjectDeadline(date?: string) {
+  if (deadlineSaving.value) return;
+  const previous = board.value.projectDeadline;
+  if (previous === date) {
+    projectDeadlineDialog.value?.close();
+    return;
+  }
+
+  deadlineSaving.value = true;
+  deadlineError.value = "";
+  const project = board.value;
+  project.projectDeadline = date;
+  try {
+    if (await updateStorage("Project deadline")) {
+      projectDeadlineDialog.value?.close();
+    } else {
+      project.projectDeadline = previous;
+      lastBoardState = boardState(project);
+      deadlineError.value = "Could not save the deadline. Try again.";
+    }
+  } finally {
+    deadlineSaving.value = false;
+  }
+}
 
 const editTagModalVisible = ref(false);
 
