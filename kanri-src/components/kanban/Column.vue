@@ -255,6 +255,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import { recordColumnEntry } from "@/utils/cardStatusHistory";
 import type { Card, Column, TrelloMember } from "@/types/kanban-types";
 import {
   cardDueAt,
@@ -692,6 +693,7 @@ const onDrop = (dropResult: any) => {
     dropResult.removedIndex === null && dropResult.addedIndex !== null &&
     dropResult.payload && dropResult.payload.name !== "---";
   if (enteredList) {
+    recordColumnEntry(dropResult.payload, { id: props.id, title: boardTitle.value });
     recordCardActivity(dropResult.payload, "moved", boardTitle.value);
   }
   cards.value = [

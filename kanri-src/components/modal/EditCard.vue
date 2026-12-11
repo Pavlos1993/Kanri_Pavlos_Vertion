@@ -650,6 +650,8 @@ limitations under the License.
               :column-id="columnID"
               @move="(boardId, listId) => emit('moveCard', boardId, listId)"
             />
+            <KanbanCardStatusHistory v-if="props.card?.id && props.card.name !== '---' && currentColumn"
+              :key="`status:${props.card.id}`" :card="props.card" :column="currentColumn" />
             <KanbanCardExtras
               :trello-linked="Boolean(props.trelloMembers?.length)"
               v-if="props.card && props.card.name !== '---'"
@@ -842,7 +844,7 @@ const emit = defineEmits<{
     columnId: string,
     cardId: string | undefined,
     patch: Partial<
-      Pick<Card, "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
+      Pick<Card, "timeBlock" | "timeEntries" | "timerStartedAt" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
     >,
     action: string,
     detail?: string
@@ -850,6 +852,8 @@ const emit = defineEmits<{
 }>();
 
 const columnID = ref("");
+const currentColumn = computed(() => props.boards.find((board) => board.id === props.boardId)
+  ?.columns.find((column) => column.id === columnID.value));
 const { textarea: titleTextArea, input: title } = useTextareaAutosize();
 const description = ref("");
 const tasks = ref<Task[]>([]);

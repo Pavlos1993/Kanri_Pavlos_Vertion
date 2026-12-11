@@ -114,6 +114,8 @@
       </div>
     </KanbanCardEditorPanel>
 
+    <KanbanCardTimeTracking v-if="card.id" :card="card" @change="(patch, action) => emit('change', patch, action)" />
+
     <KanbanCardEditorPanel title="Reminders and repeat">
       <div class="reminder-settings">
         <section class="reminder-settings-row" aria-label="Deadline reminder">
@@ -172,7 +174,7 @@ import { localDateKey, nextOccurrence } from "@/utils/cardFeatures";
 import { deadlineReminderOptions } from "@/utils/boardNotifications";
 
 type CardDetails = Partial<
-  Pick<Card, "timeBlock" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
+  Pick<Card, "timeBlock" | "timeEntries" | "timerStartedAt" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
 const props = defineProps<{ card: Card; boardId: string; fields: CustomField[]; trelloLinked?: boolean }>();
 const emit = defineEmits<{

@@ -363,7 +363,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
         <KanbanBulkMove :columns="activeColumns" @move="bulkMove" />
       </div>
       <div v-else-if="boardView === 'timeline'" class="kanri-project-pane">
-        <KanbanBoardTimeline :rows="matchingRows" :blockers="blockerLabels" @open-card="openEditCardModal" />
+        <KanbanBoardTimeline :rows="matchingRows" :blockers="blockerLabels" :project-deadline="board.projectDeadline"
+          :logged-seconds="projectLoggedSeconds" @open-card="openEditCardModal" />
       </div>
       <div v-else-if="boardView === 'activity'" class="kanri-project-pane">
         <KanbanBoardActivity :columns="board.columns" @open-card="openEditCardModal" />
@@ -577,6 +578,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>. -->
 </template>
 
 <script setup lang="ts">
+import { recordBoardColumnChanges, recordColumnEntry } from "@/utils/cardStatusHistory";
+import { loggedCardSeconds } from "@/utils/cardTimeTracking";
 import type { LinkedCardRule } from "@/types/kanban-types";
 import { createLinkedCards, validLinkedCardRule } from "@/utils/linkedCardRules";
 import { pruneBoardArchive, removeFromBoardArchive, type ArchiveDeletion } from "@/utils/boardArchive";
@@ -1604,6 +1607,7 @@ function moveBoardCard(sourceId: string, cardId: string, destinationBoard: Board
   } else {
     destination.cards = [card, ...destination.cards];
   }
+  recordColumnEntry(card, destination);
   recordCardActivity(card, "moved", destination.title);
   applyListArrival(card, destination);
   if (batch) return true;
@@ -1683,6 +1687,9 @@ function convertTaskToCard(columnId: string, cardId: string | undefined, taskId:
 
 const tableSort = ref<"due" | "priority" | null>(null);
 const priorities = { low: 1, normal: 2, high: 3, urgent: 4 };
+
+const projectLoggedSeconds = computed(() => board.value.columns.reduce((total, column) =>
+  total + column.cards.reduce((subtotal, card) => subtotal + loggedCardSeconds(card), 0), 0));
 
 const matchingRows = computed(() =>
   activeColumns.value.flatMap((column) =>
@@ -2363,7 +2370,7 @@ const updateTagName = (tagId: string, newName: string) => {
 };
 
 type CardDetails = Partial<
-  Pick<Card, "timeBlock" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
+  Pick<Card, "timeBlock" | "timeEntries" | "timerStartedAt" | "attachments" | "fieldValues" | "repeat" | "reminderMinutes" | "trelloCoverRequest" | "trelloDelete">
 >;
 
 function setCardDetails(
@@ -2801,6 +2808,7 @@ async function commitTrelloBoard(next: Board) {
   }
   next = pruneBoardArchive(next);
   createLinkedCards(next, board.value);
+  recordBoardColumnChanges(next, board.value);
   next.lastEdited = new Date().toISOString();
   saved[index] = next;
   await store.writeBoards(saved, { checkpoint: true });
@@ -2816,8 +2824,10 @@ const updateStorage = (
 ) => {
   const index = boards.value.findIndex((entry) => entry.id === board.value.id);
   if (index < 0) return;
-  if (lastBoardState && board.value.linkedCardRules?.length) {
-    createLinkedCards(board.value, JSON.parse(lastBoardState) as Board);
+  if (lastBoardState) {
+    const previous = JSON.parse(lastBoardState) as Board;
+    if (board.value.linkedCardRules?.length) createLinkedCards(board.value, previous);
+    recordBoardColumnChanges(board.value, previous);
   }
   const next = boardState(board.value);
   if (next !== lastBoardState) {

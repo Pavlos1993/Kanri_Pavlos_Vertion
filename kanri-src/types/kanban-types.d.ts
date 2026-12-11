@@ -186,6 +186,12 @@ export interface RepeatRule {
   nextAt: string;
 }
 
+export interface CardColumnVisit {
+  at: string;
+  title: string;
+  columnId?: string;
+}
+
 export interface CardActivity {
   at: string;
   action: string;
@@ -218,6 +224,9 @@ export interface CardComment {
 
 export declare interface Card {
   timeBlock?: CardTimeBlock;
+  timeEntries?: CardTimeEntry[];
+  columnVisits?: CardColumnVisit[];
+  timerStartedAt?: string;
   projectPageId?: string;
   trelloDelete?: boolean;
   trelloCoverAttachmentId?: string;
@@ -274,3 +283,9 @@ export default {
   Column,
   ThemeIdentifiers,
 };
+
+export interface CardTimeEntry {
+  id: string;
+  seconds: number;
+  loggedAt: string;
+}

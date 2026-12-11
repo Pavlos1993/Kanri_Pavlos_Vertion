@@ -72,6 +72,11 @@ const kanriCardSchema = z.object({
   assignees: z.array(z.enum(["me", "agent"])).optional(),
   agentAssignedAt: z.string().optional(),
   comments: z.array(agentMessageSchema).optional(),
+  columnVisits: z.array(z.object({
+    at: z.string().datetime({ offset: true }),
+    title: z.string(),
+    columnId: z.string().optional(),
+  })).optional(),
   activity: z
     .array(
       z.object({
@@ -129,6 +134,12 @@ const kanriCardSchema = z.object({
   isDueDateCompleted: z.boolean().optional(),
   priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
   startDate: z.string().date().optional(),
+  timeEntries: z.array(z.object({
+    id: z.string(),
+    seconds: z.number().int().positive().safe(),
+    loggedAt: z.string().datetime({ offset: true }),
+  })).optional(),
+  timerStartedAt: z.string().datetime({ offset: true }).optional(),
   timeBlock: z.object({
     startsAt: z.string().datetime({ offset: true }),
     durationMinutes: z.number().int().min(1).max(1440),
